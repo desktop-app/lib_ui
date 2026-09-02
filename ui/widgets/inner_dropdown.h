@@ -63,6 +63,10 @@ public:
 	void setHiddenCallback(Fn<void()> callback) {
 		_hiddenCallback = std::move(callback);
 	}
+	// Fired once the dropdown is fully shown, with its content visible.
+	void setShownCallback(Fn<void()> callback) {
+		_shownCallback = std::move(callback);
+	}
 
 	bool isHiding() const {
 		return _hiding && _a_opacity.animating();
@@ -104,6 +108,7 @@ private:
 	void maybeReturnFocus();
 	void hideFinished();
 	void showStarted();
+	void showFinished();
 
 	void scrolled();
 
@@ -125,6 +130,7 @@ private:
 	Fn<void()> _showStartCallback;
 	Fn<void()> _hideStartCallback;
 	Fn<void()> _hiddenCallback;
+	Fn<void()> _shownCallback;
 
 	object_ptr<ScrollArea> _scroll;
 
