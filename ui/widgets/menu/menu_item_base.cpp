@@ -63,6 +63,17 @@ void ItemBase::setSelected(
 	}
 }
 
+void ItemBase::takeAccessibilityFocus() {
+	if (focusPolicy() != Qt::NoFocus && !(_submenu && _submenu->isVisible())) {
+		const auto guard = QPointer(this);
+		setFocus();
+		if (guard && isSelected() && !(_submenu && _submenu->isVisible())) {
+			QAccessibleEvent event(this, QAccessible::Focus);
+			QAccessible::updateAccessibility(&event);
+		}
+	}
+}
+
 bool ItemBase::isSelected() const {
 	return _selected.current();
 }
