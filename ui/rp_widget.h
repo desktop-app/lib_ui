@@ -449,6 +449,11 @@ public:
 	[[nodiscard]] virtual std::optional<AccessibilityValueRange> accessibilityValueRange() const;
 	// The platform may deliver the new value on a background thread.
 	virtual void accessibilitySetValue(double value);
+	// A message a screen reader speaks as it is, without a focus change:
+	// the emoji just inserted while the focus stays in the panel, say.
+	// Assertive interrupts what is being spoken, polite waits for it.
+	// Nothing where Qt has no announcement event.
+	void accessibilityAnnounce(const QString &message, bool assertive = false);
 	[[nodiscard]] virtual QStringList accessibilityActionNames();
 	virtual void accessibilityDoAction(const QString &name);
 	[[nodiscard]] virtual int accessibilityChildCount() const;
