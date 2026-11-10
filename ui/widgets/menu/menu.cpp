@@ -441,7 +441,9 @@ void Menu::handleMousePress(QPoint globalPosition) {
 		? findSelectedAction()
 		: nullptr;
 	if (pressed) {
-		pressed->setClicked();
+		if (pressed->geometry().contains(localPosition)) {
+			pressed->setClicked();
+		}
 	} else {
 		if (_mousePressDelegate) {
 			_mousePressDelegate(globalPosition);
@@ -450,19 +452,22 @@ void Menu::handleMousePress(QPoint globalPosition) {
 }
 
 void Menu::handleMouseRelease(QPoint globalPosition) {
+	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
+	const auto visible = visibleRect();
+	const auto inner = rect().marginsRemoved(margins).intersected(visible);
+	const auto localPosition = mapFromGlobal(globalPosition);
 	if (_pressedOutside) {
 		_pressedOutside = false;
 		updateSelected(globalPosition);
-		if (const auto selected = findSelectedAction()) {
+		const auto selected = findSelectedAction();
+		if (selected
+			&& inner.contains(localPosition)
+			&& selected->geometry().contains(localPosition)) {
 			selected->setClicked(TriggeredSource::Mouse);
 		}
 		return;
 	}
-	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
-	const auto visible = visibleRect();
-	const auto inner = rect().marginsRemoved(margins).intersected(visible);
-	if (!inner.contains(mapFromGlobal(globalPosition))
-		&& _mouseReleaseDelegate) {
+	if (!inner.contains(localPosition) && _mouseReleaseDelegate) {
 		_mouseReleaseDelegate(globalPosition);
 	}
 }
