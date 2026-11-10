@@ -92,6 +92,23 @@ void RestoreChildren(const std::vector<ChildState> &states) {
 	}
 }
 
+void RestoreSelectedFocus(not_null<PopupMenu*> popup) {
+	if (!ScreenReaderModeActive()
+		|| QApplication::activePopupWidget() != popup.get()) {
+		return;
+	}
+	// setFocus() on a row hidden by the show animation remembers it on the
+	// popup, but Qt only grants application focus once the row is visible.
+	const auto item = popup->menu()->findSelectedAction();
+	if (item
+		&& item == popup->focusWidget()
+		&& item->lastTriggeredSource() == Menu::TriggeredSource::Keyboard
+		&& item->focusPolicy() != Qt::NoFocus
+		&& item->isVisible()) {
+		item->setFocus(Qt::PopupFocusReason);
+	}
+}
+
 } // namespace
 
 struct PopupMenu::SubmenuAim {
@@ -171,6 +188,22 @@ void PopupMenu::init() {
 		setAttribute(Qt::WA_TranslucentBackground, false);
 		setAttribute(Qt::WA_OpaquePaintEvent, true);
 	}
+
+	// Register with FocusManager before a focused row can suppress ClickFocus.
+	QAccessible::queryAccessibleInterface(this);
+	const auto connection = QObject::connect(
+		qApp,
+		&QApplication::focusChanged,
+		this,
+		[=] {
+		const auto policy = ScreenReaderModeActive()
+			? accessibilityFocusPolicy()
+			: Qt::NoFocus;
+		if (focusPolicy() != policy) {
+			setFocusPolicy(policy);
+		}
+	});
+	lifetime().add([=] { QObject::disconnect(connection); });
 }
 
 not_null<PopupMenu*> PopupMenu::ensureSubmenu(
@@ -193,12 +226,22 @@ not_null<PopupMenu*> PopupMenu::attachSubmenu(
 	const auto raw = submenu.get();
 	_submenus.emplace(item, std::move(submenu));
 	raw->deleteOnHide(false);
+	raw->_owningAction = item.get();
+	raw->shownValue(
+	) | rpl::skip(1) | rpl::on_next([=] {
+		if (const auto owner = raw->_owningAction.data()) {
+			owner->accessibilityStateChanged({
+				.collapsed = true,
+				.expanded = true,
+			});
+		}
+	}, raw->lifetime());
 	connect(
 		item.get(),
 		&QObject::destroyed,
 		raw,
 		[=] { _submenus.take(item); });
-	item->setHasSubmenu(true);
+	item->setSubmenu(raw);
 	return raw;
 }
 
@@ -207,9 +250,13 @@ void PopupMenu::removeSubmenu(not_null<Menu::ItemBase*> action) {
 	if (!menu) {
 		return;
 	}
-	action->setHasSubmenu(false);
-	if (menu->get() == _activeSubmenu) {
-		base::take(_activeSubmenu)->hideMenu(true);
+	const auto active = (menu->get() == _activeSubmenu)
+		? base::take(_activeSubmenu)
+		: QPointer<PopupMenu>();
+	(*menu)->_owningAction = nullptr;
+	action->setSubmenu(nullptr);
+	if (active) {
+		active->hideMenu(true);
 	}
 }
 
@@ -411,9 +458,19 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 		_showAnimation.reset();
 		_showStateChanges.fire({});
 		PostponeCall(this, [=] {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (!weak) {
+				return;
+			}
 			Platform::AcceptAllMouseInput(this);
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		});
 	} else {
 		paintBg(p);
@@ -547,6 +604,19 @@ void PopupMenu::handleTriggered(const Menu::CallbackData &data) {
 	}
 }
 
+bool PopupMenu::showSubmenuFromKeyboard(
+		not_null<Menu::ItemBase*> item) {
+	if (!item->isEnabled() || item->isDisabled()) {
+		return false;
+	}
+	// Opening a submenu must not trigger the item's own click handlers.
+	return popupSubmenuFromAction({
+		.action = item,
+		.actionTop = item->y(),
+		.source = Menu::TriggeredSource::Keyboard,
+	});
+}
+
 bool PopupMenu::popupSubmenuFromAction(const Menu::CallbackData &data) {
 	if (!data.action) {
 		return false;
@@ -581,7 +651,8 @@ void PopupMenu::popupSubmenu(
 		if (_activeSubmenu->prepareGeometryFor(
 				geometry().topLeft() + p,
 				this,
-				action)) {
+				action,
+				source)) {
 			// showPrepared() reaches the platform window, deep enough for
 			// the owner to destroy us from inside it.
 			const auto weak = base::make_weak(this);
@@ -609,6 +680,9 @@ void PopupMenu::forwardKeyPress(not_null<QKeyEvent*> e) {
 bool PopupMenu::handleKeyPress(int key) {
 	// Keyboard takes over, pending mouse aim must not switch items.
 	clearSubmenuAim();
+	for (auto menu = this; menu; menu = menu->_parent) {
+		menu->_menu->setInputSource(TriggeredSource::Keyboard);
+	}
 	if (_activeSubmenu) {
 		_activeSubmenu->handleKeyPress(key);
 		return true;
@@ -622,9 +696,7 @@ bool PopupMenu::handleKeyPress(int key) {
 		}
 	} else if (key == (style::RightToLeft() ? Qt::Key_Left : Qt::Key_Right)) {
 		if (const auto item = _menu->findSelectedAction()) {
-			if (_submenus.contains(item)) {
-				item->setClicked(Menu::TriggeredSource::Keyboard);
-			}
+			return showSubmenuFromKeyboard(item);
 		}
 	}
 	return false;
@@ -940,8 +1012,15 @@ void PopupMenu::opacityAnimationCallback() {
 		if (_hiding) {
 			hideFinished();
 		} else {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		}
 	}
 }
@@ -996,8 +1075,12 @@ QPoint PopupMenu::ConstrainToParentScreen(
 }
 
 void PopupMenu::popup(const QPoint &p) {
-	if (!empty() && prepareGeometryFor(p)) {
-		popupPrepared();
+	popup(p, TriggeredSource::Mouse);
+}
+
+void PopupMenu::popup(const QPoint &p, TriggeredSource source) {
+	if (!empty() && prepareGeometryFor(p, nullptr, nullptr, source)) {
+		showPrepared(source);
 		return;
 	}
 	_hiding = false;
@@ -1053,13 +1136,15 @@ rpl::producer<PopupMenu::ShowState> PopupMenu::showStateValue() const {
 }
 
 bool PopupMenu::prepareGeometryFor(const QPoint &p) {
-	return prepareGeometryFor(p, nullptr, nullptr);
+	return prepareGeometryFor(p, nullptr, nullptr, TriggeredSource::Mouse);
 }
 
 bool PopupMenu::prepareGeometryFor(
 		const QPoint &p,
 		PopupMenu *parent,
-		QWidget *parentActionWidget) {
+		QWidget *parentActionWidget,
+		TriggeredSource source) {
+	_menu->setInputSource(source);
 	if (_clearLastSeparator) {
 		_menu->clearLastSeparator();
 		for (const auto &[action, submenu] : _submenus) {
@@ -1225,6 +1310,9 @@ void PopupMenu::showPrepared(TriggeredSource source) {
 	activateWindow();
 	if (Ui::ScreenReaderModeActive()) {
 		_menu->setShowSource(TriggeredSource::Keyboard);
+		if (weak && !_hiding && !_activeSubmenu) {
+			RestoreSelectedFocus(this);
+		}
 	} else {
 		_menu->setShowSource(source);
 	}
@@ -1553,8 +1641,21 @@ int PopupMenu::computePositionShift(int targetScrollHeight) const {
 	return targetY - y();
 }
 
+Qt::FocusPolicy PopupMenu::accessibilityFocusPolicy() {
+	// A click on a disabled row would otherwise move focus to the popup.
+	const auto focus = QApplication::focusWidget();
+	const auto onRow = focus
+		&& focus->window() == this
+		&& dynamic_cast<Menu::ItemBase*>(focus);
+	return onRow
+		? Qt::NoFocus
+		: Qt::ClickFocus;
+}
+
 RpWidget *PopupMenu::accessibilityParent() const {
-	return qobject_cast<RpWidget*>(parentWidget());
+	return _owningAction
+		? _owningAction.data()
+		: qobject_cast<RpWidget*>(parentWidget());
 }
 
 PopupMenu::~PopupMenu() {
