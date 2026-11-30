@@ -105,15 +105,12 @@ void AbstractButton::keyPressEvent(QKeyEvent *e) {
 void AbstractButton::keyReleaseEvent(QKeyEvent *e) {
 	if (isSubmitEvent(e)) {
 		e->accept();
-		if (isDown()) {
-			setDown(
-				false,
-				StateChangeSource::ByPress,
-				e->modifiers(),
-				Qt::LeftButton);
-
-			clicked(e->modifiers(), Qt::LeftButton);
-		}
+		setDown(
+			false,
+			StateChangeSource::ByPress,
+			e->modifiers(),
+			Qt::LeftButton,
+			false);
 	} else {
 		RpWidget::keyReleaseEvent(e);
 	}
@@ -162,7 +159,8 @@ bool AbstractButton::setDown(
 		bool down,
 		StateChangeSource source,
 		Qt::KeyboardModifiers modifiers,
-		Qt::MouseButton button) {
+		Qt::MouseButton button,
+		bool requireHover) {
 	if (down
 		&& !(_state & StateFlag::Down)
 		&& (_acceptBoth || button == Qt::LeftButton)) {
@@ -174,7 +172,7 @@ bool AbstractButton::setDown(
 		if (weak) {
 			accessibilityStateChanged({ .pressed = true });
 		}
-		if (_triggerOnPress && button != Qt::LeftButton) {
+		if (weak && _triggerOnPress && button != Qt::LeftButton) {
 			_state &= ~State(StateFlag::Down);
 			clicked(modifiers, button);
 		}
@@ -187,7 +185,9 @@ bool AbstractButton::setDown(
 		onStateChanged(was, source);
 		if (weak) {
 			accessibilityStateChanged({ .pressed = true });
-			if (was & StateFlag::Over) {
+		}
+		if (weak) {
+			if (!requireHover || (was & StateFlag::Over)) {
 				clicked(modifiers, button);
 			} else {
 				setOver(false, source);
@@ -227,11 +227,18 @@ AccessibilityState AbstractButton::accessibilityState() const {
 	return { .pressed = isDown() };
 }
 
+QStringList AbstractButton::accessibilityActionNames() {
+	if (isPageTab() && isEnabled() && !isDisabled()) {
+		return { QAccessibleActionInterface::pressAction() };
+	}
+	return {};
+}
+
 void AbstractButton::accessibilityDoAction(const QString &name) {
-	if (name == QAccessibleActionInterface::pressAction()) {
-		if (!isDisabled()) {
-			clicked(Qt::NoModifier, Qt::LeftButton);
-		}
+	if (name == QAccessibleActionInterface::pressAction()
+		&& isEnabled()
+		&& !isDisabled()) {
+		clicked(Qt::NoModifier, Qt::LeftButton);
 	}
 }
 
