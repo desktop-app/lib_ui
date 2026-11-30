@@ -106,13 +106,17 @@ void AbstractButton::keyReleaseEvent(QKeyEvent *e) {
 	if (isSubmitEvent(e)) {
 		e->accept();
 		if (isDown()) {
+			const auto wasOver = isOver();
+			const auto weak = base::make_weak(this);
 			setDown(
 				false,
 				StateChangeSource::ByPress,
 				e->modifiers(),
 				Qt::LeftButton);
 
-			clicked(e->modifiers(), Qt::LeftButton);
+			if (!wasOver && weak) {
+				clicked(e->modifiers(), Qt::LeftButton);
+			}
 		}
 	} else {
 		RpWidget::keyReleaseEvent(e);
