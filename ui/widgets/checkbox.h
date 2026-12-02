@@ -12,7 +12,6 @@
 #include "styles/style_widgets.h"
 
 class QPainter;
-class Painter;
 
 namespace Ui {
 

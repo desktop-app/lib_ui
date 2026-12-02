@@ -24,7 +24,7 @@ class QMenu;
 class QShortcut;
 class QTextEdit;
 class QContextMenuEvent;
-class Painter;
+class QPainter;
 
 namespace Ui::Text {
 struct MarkedContext;

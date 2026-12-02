@@ -7,8 +7,8 @@
 #include "ui/paint/blob.h"
 
 #include "base/random.h"
-#include "ui/painter.h"
 
+#include <QtGui/QPainter>
 #include <QtGui/QPainterPath>
 #include <QtCore/QtMath>
 

@@ -8,7 +8,7 @@
 
 #include "styles/style_widgets.h"
 
-class Painter;
+class QPainter;
 
 namespace Ui::Paint {
 

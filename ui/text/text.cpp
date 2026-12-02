@@ -1416,64 +1416,139 @@ std::vector<LetterRect> String::countLetterRects(
 	return Renderer(*this).letterRects(range, request);
 }
 
-void String::draw(Painter &p, int32 left, int32 top, int32 w, style::align align, int32 yFrom, int32 yTo, TextSelection selection, bool fullWidthSelection) const {
+void String::draw(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 w,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		TextSelection selection,
+		bool fullWidthSelection) const {
 //	p.fillRect(QRect(left, top, w, countHeight(w)), QColor(0, 0, 0, 32)); // debug
-	Renderer(*this).draw(p, {
-		.position = { left, top },
-		.availableWidth = w,
-		.align = align,
-		.clip = (yTo >= 0
-			? QRect(left, top + yFrom, w, yTo - yFrom)
-			: QRect()),
-		.palette = &p.textPalette(),
-		.paused = p.inactive(),
-		.fullWidthSelection = fullWidthSelection,
-		.selection = selection,
-	});
+	draw(
+		p,
+		{
+			.position = { left, top },
+			.availableWidth = w,
+			.align = align,
+			.clip = (yTo >= 0
+				? QRect(left, top + yFrom, w, yTo - yFrom)
+				: QRect()),
+			.fullWidthSelection = fullWidthSelection,
+			.selection = selection,
+		});
 }
 
-void String::drawElided(Painter &p, int32 left, int32 top, int32 w, int32 lines, style::align align, int32 yFrom, int32 yTo, int32 removeFromEnd, bool breakEverywhere, TextSelection selection) const {
+void String::drawElided(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 w,
+		int32 lines,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		int32 removeFromEnd,
+		bool breakEverywhere,
+		TextSelection selection) const {
 //	p.fillRect(QRect(left, top, w, countHeight(w)), QColor(0, 0, 0, 32)); // debug
-	Renderer(*this).draw(p, {
-		.position = { left, top },
-		.availableWidth = w,
-		.align = align,
-		.clip = (yTo >= 0
-			? QRect(left, top + yFrom, w, yTo - yFrom)
-			: QRect()),
-		.palette = &p.textPalette(),
-		.paused = p.inactive(),
-		.selection = selection,
-		.elisionLines = lines,
-		.elisionRemoveFromEnd = removeFromEnd,
-	});
+	draw(
+		p,
+		{
+			.position = { left, top },
+			.availableWidth = w,
+			.align = align,
+			.clip = (yTo >= 0
+				? QRect(left, top + yFrom, w, yTo - yFrom)
+				: QRect()),
+			.selection = selection,
+			.elisionLines = lines,
+			.elisionRemoveFromEnd = removeFromEnd,
+		});
 }
 
-void String::drawLeft(Painter &p, int32 left, int32 top, int32 width, int32 outerw, style::align align, int32 yFrom, int32 yTo, TextSelection selection) const {
-	Renderer(*this).draw(p, {
-		.position = { left, top },
-		//.outerWidth = outerw,
-		.availableWidth = width,
-		.align = align,
-		.clip = (yTo >= 0
-			? QRect(left, top + yFrom, width, yTo - yFrom)
-			: QRect()),
-		.palette = &p.textPalette(),
-		.paused = p.inactive(),
-		.selection = selection,
-	});
+void String::drawLeft(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		TextSelection selection) const {
+	draw(p, left, top, width, align, yFrom, yTo, selection);
 }
 
-void String::drawLeftElided(Painter &p, int32 left, int32 top, int32 width, int32 outerw, int32 lines, style::align align, int32 yFrom, int32 yTo, int32 removeFromEnd, bool breakEverywhere, TextSelection selection) const {
-	drawElided(p, style::RightToLeft() ? (outerw - left - width) : left, top, width, lines, align, yFrom, yTo, removeFromEnd, breakEverywhere, selection);
+void String::drawLeftElided(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		int32 lines,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		int32 removeFromEnd,
+		bool breakEverywhere,
+		TextSelection selection) const {
+	const auto x = style::RightToLeft() ? (outerw - left - width) : left;
+	drawElided(
+		p,
+		x,
+		top,
+		width,
+		lines,
+		align,
+		yFrom,
+		yTo,
+		removeFromEnd,
+		breakEverywhere,
+		selection);
 }
 
-void String::drawRight(Painter &p, int32 right, int32 top, int32 width, int32 outerw, style::align align, int32 yFrom, int32 yTo, TextSelection selection) const {
-	drawLeft(p, (outerw - right - width), top, width, outerw, align, yFrom, yTo, selection);
+void String::drawRight(
+		QPainter &p,
+		int32 right,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		TextSelection selection) const {
+	draw(p, outerw - right - width, top, width, align, yFrom, yTo, selection);
 }
 
-void String::drawRightElided(Painter &p, int32 right, int32 top, int32 width, int32 outerw, int32 lines, style::align align, int32 yFrom, int32 yTo, int32 removeFromEnd, bool breakEverywhere, TextSelection selection) const {
-	drawLeftElided(p, (outerw - right - width), top, width, outerw, lines, align, yFrom, yTo, removeFromEnd, breakEverywhere, selection);
+void String::drawRightElided(
+		QPainter &p,
+		int32 right,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		int32 lines,
+		style::align align,
+		int32 yFrom,
+		int32 yTo,
+		int32 removeFromEnd,
+		bool breakEverywhere,
+		TextSelection selection) const {
+	drawLeftElided(
+		p,
+		outerw - right - width,
+		top,
+		width,
+		outerw,
+		lines,
+		align,
+		yFrom,
+		yTo,
+		removeFromEnd,
+		breakEverywhere,
+		selection);
 }
 
 StateResult String::getState(QPoint point, int width, StateRequest request) const {

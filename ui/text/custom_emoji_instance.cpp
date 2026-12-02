@@ -10,8 +10,10 @@
 #include "ui/effects/frame_generator.h"
 #include "ui/style/style_core_palette.h"
 #include "ui/dynamic_image.h"
-#include "ui/ui_utility.h"
 #include "ui/painter.h"
+#include "ui/ui_utility.h"
+
+#include "styles/style_basic.h"
 
 #include <crl/crl_async.h>
 #include <lz4.h>

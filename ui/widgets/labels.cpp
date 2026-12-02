@@ -195,7 +195,7 @@ void LabelSimple::setText(const QString &value, bool *outTextChanged) {
 }
 
 void LabelSimple::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	p.setFont(_st.font);
 	p.setPen(_st.textFg);
@@ -1087,14 +1087,13 @@ void FlatLabel::paintEvent(QPaintEvent *e) {
 		return;
 	}
 
-	Painter p(this);
+	auto p = QPainter(this);
 	p.setOpacity(_opacity);
 	if (_textColorOverride) {
 		p.setPen(*_textColorOverride);
 	} else {
 		p.setPen(_st.textFg);
 	}
-	p.setTextPalette(_st.palette);
 	const auto textWidth = _textWidth
 		? _textWidth
 		: (width() - _st.margin.left() - _st.margin.right());

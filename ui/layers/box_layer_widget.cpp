@@ -139,7 +139,7 @@ QRect BoxLayerWidget::loadingRect() const {
 }
 
 void BoxLayerWidget::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto clip = e->rect();
 	const auto paintTopRounded = !(_customCornersFilling & RectPart::FullTop)
@@ -174,7 +174,7 @@ void BoxLayerWidget::paintEvent(QPaintEvent *e) {
 	}
 }
 
-void BoxLayerWidget::paintAdditionalTitle(Painter &p) {
+void BoxLayerWidget::paintAdditionalTitle(QPainter &p) {
 	p.setFont(st::boxTitleAdditionalFont);
 	p.setPen(st().titleAdditionalFg);
 	Ui::DrawTextLeft(

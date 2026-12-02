@@ -10,7 +10,6 @@
 #include "ui/platform/ui_platform_window_title.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/shadow.h"
-#include "ui/painter.h"
 #include "ui/ui_utility.h"
 #include "base/debug_log.h"
 #include "styles/style_widgets.h"
@@ -116,7 +115,7 @@ void TitleWidget::init(int height) {
 }
 
 void TitleWidget::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto active = isActiveWindow();
 	p.fillRect(rect(), active ? _st->bgActive : _st->bg);

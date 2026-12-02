@@ -410,7 +410,7 @@ void DefaultWindowHelper::init() {
 	) | rpl::filter([=] {
 		return !hasShadow() && !resizeArea().isNull();
 	}) | rpl::on_next([=] {
-		Painter p(window());
+		auto p = QPainter(window());
 		paintBorders(p);
 	}, window()->lifetime());
 
@@ -472,7 +472,7 @@ void DefaultWindowHelper::updateRoundingOverlay() {
 				radiusSize
 			)) || !rect.contains(clip);
 	}) | rpl::on_next([=](QRect clip) {
-		Painter p(_roundingOverlay);
+		auto p = QPainter(_roundingOverlay);
 		const auto skip = resizeArea();
 		const auto outer = window()->rect();
 

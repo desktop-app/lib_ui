@@ -6,8 +6,9 @@
 //
 #include "ui/widgets/menu/menu_separator.h"
 
-#include "ui/painter.h"
 #include "styles/style_widgets.h"
+
+#include <QtGui/QPainter>
 
 namespace Ui::Menu {
 
@@ -25,7 +26,7 @@ Separator::Separator(
 	fitToMenuWidth();
 	paintRequest(
 	) | rpl::on_next([=] {
-		Painter p(this);
+		auto p = QPainter(this);
 
 		p.fillRect(0, 0, width(), _height, _bg);
 		p.fillRect(

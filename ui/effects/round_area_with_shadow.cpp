@@ -178,7 +178,7 @@ ImageSubrect RoundAreaWithShadow::validateOverlayShadow(
 
 	_overlayShadowScaled = Images::Blur(std::move(_overlayShadowScaled));
 
-	auto q = Painter(result.image);
+	auto q = QPainter(result.image);
 	if (result.image != &_overlayShadowScaled) {
 		q.setCompositionMode(QPainter::CompositionMode_Source);
 		q.drawImage(
