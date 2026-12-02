@@ -177,9 +177,14 @@ void BoxLayerWidget::paintEvent(QPaintEvent *e) {
 void BoxLayerWidget::paintAdditionalTitle(Painter &p) {
 	p.setFont(st::boxTitleAdditionalFont);
 	p.setPen(st().titleAdditionalFg);
-	p.drawTextLeft(
-		_titleLeft + (_title ? _title->width() : 0) + st::boxTitleAdditionalSkip,
-		_titleTop + st::boxTitleFont->ascent - st::boxTitleAdditionalFont->ascent,
+	Ui::DrawTextLeft(
+		p,
+		_titleLeft
+			+ (_title ? _title->width() : 0)
+			+ st::boxTitleAdditionalSkip,
+		_titleTop
+			+ st::boxTitleFont->ascent
+			- st::boxTitleAdditionalFont->ascent,
 		width(),
 		_additionalTitle.current());
 }

@@ -199,7 +199,7 @@ void LabelSimple::paintEvent(QPaintEvent *e) {
 
 	p.setFont(_st.font);
 	p.setPen(_st.textFg);
-	p.drawTextLeft(0, 0, width(), _text, _textWidth);
+	Ui::DrawTextLeft(p, 0, 0, width(), _text, _textWidth);
 }
 
 FlatLabel::FlatLabel(
