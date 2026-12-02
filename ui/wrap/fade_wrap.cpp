@@ -6,9 +6,12 @@
 //
 #include "ui/wrap/fade_wrap.h"
 
-#include "ui/widgets/shadow.h"
-#include "ui/painter.h"
 #include "styles/palette.h"
+#include "ui/widgets/shadow.h"
+
+#include "styles/style_basic.h"
+
+#include <QtGui/QPainter>
 
 namespace Ui {
 
@@ -104,7 +107,7 @@ FadeWrap<RpWidget> *FadeWrap<RpWidget>::toggleOn(
 }
 
 void FadeWrap<RpWidget>::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 	if (_animation.paint(p)) {
 		if (!_animation.animating()
 			&& _animation.visible()

@@ -230,7 +230,7 @@ void LayerStackWidget::BackgroundWidget::setLayerBoxes(const QRect &specialLayer
 }
 
 void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	_inPaintEvent = true;
 	auto guard = gsl::finally([this] {

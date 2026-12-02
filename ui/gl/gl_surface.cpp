@@ -8,8 +8,8 @@
 
 #include "ui/rhi/rhi_surface.h"
 #include "ui/rp_widget.h"
-#include "ui/painter.h"
 
+#include <QtGui/QPainter>
 #include <QtCore/QCoreApplication>
 #include <QtGui/QtEvents>
 #include <QtGui/QOpenGLContext>
@@ -140,7 +140,7 @@ SurfaceRaster::SurfaceRaster(
 }
 
 void SurfaceRaster::paintEvent(QPaintEvent *e) {
-	auto p = Painter(this);
+	auto p = QPainter(this);
 	_renderer->paintFallback(p, e->region(), Backend::Raster);
 }
 
@@ -149,7 +149,7 @@ void SurfaceRaster::paintEvent(QPaintEvent *e) {
 void Renderer::paint(
 		not_null<QOpenGLWidget*> widget,
 		QOpenGLFunctions &f) {
-	auto p = Painter(widget.get());
+	auto p = QPainter(widget.get());
 	paintFallback(p, widget->rect(), Backend::OpenGL);
 }
 

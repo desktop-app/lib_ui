@@ -9,7 +9,7 @@
 #include "ui/effects/animation_value.h"
 #include "ui/paint/blob.h"
 
-class Painter;
+class QPainter;
 
 namespace Ui::Paint {
 

@@ -244,7 +244,7 @@ void LabelWithNumbers::finishAnimating() {
 }
 
 void LabelWithNumbers::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	const auto beforeWidth = _beforeWidthAnimation.value(_beforeWidth);
 

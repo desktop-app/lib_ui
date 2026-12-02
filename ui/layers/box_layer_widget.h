@@ -13,7 +13,7 @@
 #include "ui/round_rect.h"
 #include "ui/rp_widget.h"
 
-class Painter;
+class QPainter;
 struct TextWithEntities;
 
 namespace anim {
@@ -115,7 +115,7 @@ protected:
 private:
 	struct LoadingProgress;
 
-	void paintAdditionalTitle(Painter &p);
+	void paintAdditionalTitle(QPainter &p);
 	void updateTitlePosition();
 
 	[[nodiscard]] const style::Box &st() const;

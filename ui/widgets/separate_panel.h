@@ -18,7 +18,7 @@
 
 #include <optional>
 
-class Painter;
+class QPainter;
 
 namespace style {
 struct IconButton;

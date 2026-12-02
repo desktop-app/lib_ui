@@ -17,7 +17,7 @@
 
 #include <any>
 
-class Painter;
+class QPainter;
 
 namespace anim {
 enum class type : uchar;
@@ -412,12 +412,74 @@ public:
 		TextSelection range,
 		const HighlightRectsRequest &request) const;
 
-	void draw(Painter &p, int32 left, int32 top, int32 width, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, TextSelection selection = { 0, 0 }, bool fullWidthSelection = true) const;
-	void drawElided(Painter &p, int32 left, int32 top, int32 width, int32 lines = 1, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, int32 removeFromEnd = 0, bool breakEverywhere = false, TextSelection selection = { 0, 0 }) const;
-	void drawLeft(Painter &p, int32 left, int32 top, int32 width, int32 outerw, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, TextSelection selection = { 0, 0 }) const;
-	void drawLeftElided(Painter &p, int32 left, int32 top, int32 width, int32 outerw, int32 lines = 1, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, int32 removeFromEnd = 0, bool breakEverywhere = false, TextSelection selection = { 0, 0 }) const;
-	void drawRight(Painter &p, int32 right, int32 top, int32 width, int32 outerw, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, TextSelection selection = { 0, 0 }) const;
-	void drawRightElided(Painter &p, int32 right, int32 top, int32 width, int32 outerw, int32 lines = 1, style::align align = style::al_left, int32 yFrom = 0, int32 yTo = -1, int32 removeFromEnd = 0, bool breakEverywhere = false, TextSelection selection = { 0, 0 }) const;
+	void draw(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		TextSelection selection = { 0, 0 },
+		bool fullWidthSelection = true) const;
+	void drawElided(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		int32 lines = 1,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		int32 removeFromEnd = 0,
+		bool breakEverywhere = false,
+		TextSelection selection = { 0, 0 }) const;
+	void drawLeft(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		TextSelection selection = { 0, 0 }) const;
+	void drawLeftElided(
+		QPainter &p,
+		int32 left,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		int32 lines = 1,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		int32 removeFromEnd = 0,
+		bool breakEverywhere = false,
+		TextSelection selection = { 0, 0 }) const;
+	void drawRight(
+		QPainter &p,
+		int32 right,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		TextSelection selection = { 0, 0 }) const;
+	void drawRightElided(
+		QPainter &p,
+		int32 right,
+		int32 top,
+		int32 width,
+		int32 outerw,
+		int32 lines = 1,
+		style::align align = style::al_left,
+		int32 yFrom = 0,
+		int32 yTo = -1,
+		int32 removeFromEnd = 0,
+		bool breakEverywhere = false,
+		TextSelection selection = { 0, 0 }) const;
 
 	[[nodiscard]] StateResult getState(QPoint point, int width, StateRequest request = StateRequest()) const;
 	[[nodiscard]] StateResult getStateLeft(QPoint point, int width, int outerw, StateRequest request = StateRequest()) const;

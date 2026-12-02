@@ -6,6 +6,11 @@
 //
 #include "ui/painter.h"
 
+#include "ui/style/style_core_direction.h"
+#include "ui/style/style_core_font.h"
+
+#include <QtGui/QPixmap>
+
 namespace Ui {
 namespace {
 

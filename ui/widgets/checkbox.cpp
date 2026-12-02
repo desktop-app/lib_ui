@@ -693,7 +693,7 @@ void Checkbox::updateNaturalWidth() {
 }
 
 void Checkbox::paintEvent(QPaintEvent *e) {
-	Painter p(this);
+	auto p = QPainter(this);
 
 	auto check = checkRect();
 	auto active = _check->currentAnimationValue();
@@ -875,7 +875,7 @@ QPixmap Checkbox::grabCheckCache() const {
 	image.fill(Qt::transparent);
 	image.setDevicePixelRatio(style::DevicePixelRatio());
 	{
-		Painter p(&image);
+		auto p = QPainter(&image);
 		_check->paint(p, 0, 0, checkSize.width());
 	}
 	return PixmapFromImage(std::move(image));

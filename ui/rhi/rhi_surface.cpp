@@ -9,7 +9,6 @@
 #include "ui/rhi/rhi_renderer.h"
 #include "ui/rp_widget.h"
 #include "ui/qt_object_factory.h"
-#include "ui/painter.h"
 #include "base/debug_log.h"
 #include "base/platform/base_platform_info.h"
 

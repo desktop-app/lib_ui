@@ -8,8 +8,6 @@
 
 #include "ui/widgets/menu/menu_item_base.h"
 
-class Painter;
-
 namespace style {
 struct Menu;
 struct MenuSeparator;
