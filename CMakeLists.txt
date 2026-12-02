@@ -328,6 +328,7 @@ PRIVATE
     ui/integration.h
     ui/main_queue_processor.cpp
     ui/main_queue_processor.h
+    ui/painter.cpp
     ui/painter.h
     ui/ph.cpp
     ui/ph.h

@@ -707,7 +707,12 @@ void Checkbox::paintEvent(QPaintEvent *e) {
 	auto realCheckRect = myrtlrect(check);
 	if (realCheckRect.intersects(e->rect())) {
 		if (isDisabled()) {
-			p.drawPixmapLeft(check.left(), check.top(), width(), _checkCache);
+			Ui::DrawPixmapLeft(
+				p,
+				check.left(),
+				check.top(),
+				width(),
+				_checkCache);
 		} else {
 			_check->paint(p, check.left(), check.top(), width());
 		}

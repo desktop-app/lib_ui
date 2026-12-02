@@ -157,7 +157,8 @@ void Action::paint(Painter &p) {
 		p.setPen(selected
 			? _st.itemFgShortcutOver
 			: (enabled ? _st.itemFgShortcut : _st.itemFgShortcutDisabled));
-		p.drawTextRight(
+		Ui::DrawTextRight(
+			p,
 			_st.itemPadding.right(),
 			_st.itemPadding.top(),
 			width(),
