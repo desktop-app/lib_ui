@@ -549,6 +549,14 @@ void RpWidget::accessibilityValueChanged() {
 	QAccessible::updateAccessibility(&event);
 }
 
+void RpWidget::accessibilityAnnounce(const QString &message, bool assertive) {
+	QAccessibleAnnouncementEvent event(this, message);
+	if (assertive) {
+		event.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+	}
+	QAccessible::updateAccessibility(&event);
+}
+
 QStringList RpWidget::accessibilityActionNames() {
 	return QStringList();
 }
