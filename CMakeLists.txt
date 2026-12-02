@@ -254,7 +254,6 @@ PRIVATE
     ui/widgets/menu/menu_add_action_callback.h
     ui/widgets/menu/menu_add_action_callback_factory.cpp
     ui/widgets/menu/menu_add_action_callback_factory.h
-    ui/widgets/menu/menu_common.cpp
     ui/widgets/menu/menu_common.h
     ui/widgets/menu/menu_item_base.cpp
     ui/widgets/menu/menu_item_base.h

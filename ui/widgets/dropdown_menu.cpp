@@ -53,16 +53,20 @@ void DropdownMenu::init() {
 	hide();
 }
 
-not_null<QAction*> DropdownMenu::addAction(
+not_null<Menu::ItemBase*> DropdownMenu::addAction(
 		base::unique_qptr<Menu::ItemBase> widget) {
 	return _menu->addAction(std::move(widget));
 }
 
-not_null<QAction*> DropdownMenu::addAction(const QString &text, Fn<void()> callback, const style::icon *icon, const style::icon *iconOver) {
+not_null<Menu::Action*> DropdownMenu::addAction(
+		const QString &text,
+		Fn<void()> callback,
+		const style::icon *icon,
+		const style::icon *iconOver) {
 	return _menu->addAction(text, std::move(callback), icon, iconOver);
 }
 
-not_null<QAction*> DropdownMenu::addSeparator(
+not_null<Menu::ItemBase*> DropdownMenu::addSeparator(
 		const style::MenuSeparator *st) {
 	return _menu->addSeparator(st);
 }
@@ -74,8 +78,9 @@ void DropdownMenu::clearActions() {
 	return _menu->clearActions();
 }
 
-const std::vector<not_null<QAction*>> &DropdownMenu::actions() const {
-	return _menu->actions();
+auto DropdownMenu::items() const
+-> const std::vector<base::unique_qptr<Menu::ItemBase>> & {
+	return _menu->items();
 }
 
 bool DropdownMenu::empty() const {
@@ -94,15 +99,21 @@ void DropdownMenu::handleActivated(const Menu::CallbackData &data) {
 
 void DropdownMenu::handleTriggered(const Menu::CallbackData &data) {
 	if (!popupSubmenuFromAction(data)) {
+		const auto weak = QPointer(this);
+		const auto item = QPointer(data.action);
+		_triggering = true;
 		if (!data.preventClose) {
 			hideMenu();
 		}
-		_triggering = true;
-		data.action->trigger();
-		_triggering = false;
-		if (_deleteLater) {
-			_deleteLater = false;
-			deleteLater();
+		if (item) {
+			item->trigger();
+		}
+		if (weak) {
+			_triggering = false;
+			if (_deleteLater) {
+				_deleteLater = false;
+				deleteLater();
+			}
 		}
 	}
 }

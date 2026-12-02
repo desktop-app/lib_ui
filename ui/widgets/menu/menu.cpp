@@ -23,24 +23,11 @@ Menu::Menu(QWidget *parent, const style::Menu &st)
 	init();
 }
 
-Menu::Menu(QWidget *parent, QMenu *menu, const style::Menu &st)
-: RpWidget(parent)
-, _st(st)
-, _wappedMenu(menu) {
-	init();
-
-	_wappedMenu->setParent(this);
-	for (auto action : _wappedMenu->actions()) {
-		addAction(action);
-	}
-	_wappedMenu->hide();
-}
-
 Menu::~Menu() {
 	// Detach before destroying: ~QWidget of a visible item re-enters us
 	// synchronously through sendSyntheticEnterLeave(), and MSVC's vector
 	// keeps its old size() while _Destroy_range nulls the entries.
-	base::take(_actionWidgets);
+	base::take(_items);
 }
 
 void Menu::init() {
@@ -63,79 +50,55 @@ void Menu::init() {
 	}, lifetime());
 }
 
-not_null<QAction*> Menu::addAction(
+not_null<Action*> Menu::addAction(
 		const QString &text,
 		Fn<void()> callback,
 		const style::icon *icon,
 		const style::icon *iconOver) {
-	auto action = CreateAction(this, text, std::move(callback));
-	return addAction(std::move(action), icon, iconOver);
-}
-
-not_null<QAction*> Menu::addAction(
-		const QString &text,
-		std::unique_ptr<QMenu> submenu,
-		const style::icon *icon,
-		const style::icon *iconOver) {
-	const auto action = new QAction(text, this);
-	action->setMenu(submenu.release());
-	return addAction(action, icon, iconOver);
-}
-
-not_null<QAction*> Menu::addAction(
-		not_null<QAction*> action,
-		const style::icon *icon,
-		const style::icon *iconOver) {
-	if (action->isSeparator()) {
-		return addSeparator();
-	}
 	auto item = base::make_unique_q<Action>(
 		this,
 		_st,
-		std::move(action),
+		text,
+		std::move(callback),
 		icon,
 		iconOver ? iconOver : icon);
-	return addAction(std::move(item));
+	const auto raw = item.get();
+	addAction(std::move(item));
+	return raw;
 }
 
-not_null<QAction*> Menu::addAction(base::unique_qptr<ItemBase> widget) {
-	return insertAction(_actions.size(), std::move(widget));
+not_null<ItemBase*> Menu::addAction(base::unique_qptr<ItemBase> widget) {
+	return insertAction(_items.size(), std::move(widget));
 }
 
-not_null<QAction*> Menu::insertAction(
+not_null<ItemBase*> Menu::insertAction(
 		int position,
 		base::unique_qptr<ItemBase> widget) {
-	Expects(position >= 0 && position <= _actions.size());
-	Expects(position >= 0 && position <= _actionWidgets.size());
+	Expects(position >= 0 && position <= _items.size());
 
 	const auto raw = widget.get();
-	const auto action = raw->action();
-	_actions.insert(begin(_actions) + position, action);
-
 	raw->show();
 	raw->setIndex(position);
-	for (auto i = position, to = int(_actionWidgets.size()); i != to; ++i) {
-		_actionWidgets[i]->setIndex(i + 1);
+	for (auto i = position, to = int(_items.size()); i != to; ++i) {
+		_items[i]->setIndex(i + 1);
 	}
-	_actionWidgets.insert(
-		begin(_actionWidgets) + position,
-		std::move(widget));
+	_items.insert(begin(_items) + position, std::move(widget));
 
 	raw->selects(
 	) | rpl::on_next([=](const CallbackData &data) {
 		if (!data.selected) {
 			if (!findSelectedAction()
-				&& data.index < _actionWidgets.size()
+				&& data.index < _items.size()
 				&& _childShownAction == data.action) {
-				const auto widget = _actionWidgets[data.index].get();
+				const auto widget = _items[data.index].get();
 				widget->setSelected(true, widget->lastTriggeredSource());
 			}
 			return;
 		}
 		_lastSelectedByMouse = (data.source == TriggeredSource::Mouse);
-		for (auto i = 0; i < _actionWidgets.size(); i++) {
+		for (auto i = 0; i < _items.size(); i++) {
 			if (i != data.index) {
-				_actionWidgets[i]->setSelected(false);
+				_items[i]->setSelected(false);
 			}
 		}
 		if (_activatedCallback) {
@@ -150,14 +113,15 @@ not_null<QAction*> Menu::insertAction(
 		}
 	}, raw->lifetime());
 
-	QObject::connect(action.get(), &QAction::changed, raw, [=] {
+	raw->events() | rpl::on_next([=](not_null<QEvent*> event) {
 		// Select an item under mouse that was disabled and became enabled.
-		if (_lastSelectedByMouse
+		if (event->type() == QEvent::EnabledChange
+			&& _lastSelectedByMouse
 			&& !findSelectedAction()
-			&& action->isEnabled()) {
+			&& raw->isEnabled()) {
 			updateSelected(QCursor::pos());
 		}
-	});
+	}, raw->lifetime());
 
 	raw->minWidthValue(
 	) | rpl::skip(1) | rpl::filter([=] {
@@ -175,17 +139,17 @@ not_null<QAction*> Menu::insertAction(
 
 	updateSelected(QCursor::pos());
 
-	return action;
+	return raw;
 }
 
 int Menu::recountWidth() const {
 	return _forceWidth
 		? _forceWidth
 		: std::clamp(
-			(_actionWidgets.empty()
+			(_items.empty()
 				? 0
 				: (*ranges::max_element(
-					_actionWidgets,
+					_items,
 					std::less<>(),
 					&ItemBase::minWidth))->minWidth()),
 			_st.widthMin,
@@ -194,7 +158,7 @@ int Menu::recountWidth() const {
 
 int Menu::recountHeight() const {
 	auto result = 0;
-	for (const auto &widget : _actionWidgets) {
+	for (const auto &widget : _items) {
 		if (widget->y() != result) {
 			widget->move(0, result);
 		}
@@ -204,79 +168,47 @@ int Menu::recountHeight() const {
 }
 
 void Menu::removeAction(int position) {
-	Expects(position >= 0 && position < actions().size());
+	Expects(position >= 0 && position < _items.size());
 
 	// Detached, not erased in place: erasing runs the widget's destructor
 	// while the vector is still shifting its tail down, so a re-entrant pass
 	// (destroying an item fires its selection stream) would walk a
 	// stale-size vector with moved-from entries in it.
-	auto widget = base::take(_actionWidgets[position]);
-	_actionWidgets.erase(begin(_actionWidgets) + position);
+	auto widget = base::take(_items[position]);
+	_items.erase(begin(_items) + position);
 
-	// The widget goes first, like in clearActions() and clearLastSeparator():
-	// an item reads action() while it is being torn down, so the action has
-	// to outlive it.
-	widget = nullptr;
-	if (_actions[position]->parent() == this) {
-		delete _actions[position];
+	for (auto i = position; i < _items.size(); ++i) {
+		_items[i]->setIndex(i);
 	}
-	_actions.erase(begin(_actions) + position);
+	widget = nullptr;
 	resizeFromInner(width(), recountHeight());
 }
 
-not_null<QAction*> Menu::addSeparator(const style::MenuSeparator *st) {
-	const auto separator = new QAction(this);
-	separator->setSeparator(true);
-	auto item = base::make_unique_q<Separator>(
-		this,
-		_st,
-		st ? *st : _st.separator,
-		separator);
-	return addAction(std::move(item));
+not_null<ItemBase*> Menu::addSeparator(const style::MenuSeparator *st) {
+	const auto &style = st ? *st : _st.separator;
+	return addAction(base::make_unique_q<Separator>(this, _st, style));
 }
 
 void Menu::clearActions() {
 	// Detached, not cleared: destroying an item widget can re-enter us.
-	base::take(_actionWidgets);
-	for (auto action : base::take(_actions)) {
-		if (action->parent() == this) {
-			delete action;
-		}
-	}
+	base::take(_items);
 	resizeFromInner(_forceWidth ? _forceWidth : _st.widthMin, _st.skip * 2);
 }
 
 void Menu::clearLastSeparator() {
-	if (_actionWidgets.empty() || _actions.empty()) {
-		return;
-	}
-	if (_actionWidgets.back()->action() == _actions.back()) {
-		if (_actions.back()->isSeparator()) {
-			resizeFromInner(
-				width(),
-				height() - _actionWidgets.back()->height());
-			// Detached, not popped in place: pop_back() runs the widget's
-			// destructor while the vector still reports the old size, so a
-			// re-entrant pass would walk a destroyed entry.
-			auto widget = base::take(_actionWidgets.back());
-			_actionWidgets.pop_back();
-			widget = nullptr;
-			if (_actions.back()->parent() == this) {
-				delete _actions.back();
-				_actions.pop_back();
-			}
-		}
+	if (!_items.empty() && _items.back()->isSeparator()) {
+		removeAction(_items.size() - 1);
 	}
 }
 
 void Menu::finishAnimating() {
-	for (const auto &widget : _actionWidgets) {
+	for (const auto &widget : _items) {
 		widget->finishAnimating();
 	}
 }
 
 bool Menu::empty() const {
-	return _actionWidgets.empty();
+	return _items.empty();
 }
 
 void Menu::resizeFromInner(int w, int h) {
@@ -311,23 +243,23 @@ void Menu::setShowSource(TriggeredSource source) {
 	_motions = 0;
 	_mousePopupPosition = QCursor::pos();
 	const auto mouseSelection = (source == TriggeredSource::Mouse);
-	setSelected([&] {
+	const auto selected = [&] {
 		if (mouseSelection) {
 			return -1;
 		}
-		for (auto i = 0, count = int(_actions.size()); i != count; ++i) {
-			const auto widget = _actionWidgets[i].get();
-			if (widget->isEnabled() && !widget->action()->isSeparator()) {
+		for (auto i = 0, count = int(_items.size()); i != count; ++i) {
+			const auto widget = _items[i].get();
+			if (widget->isEnabled() && !widget->isSeparator()) {
 				return i;
 			}
 		}
 		return -1;
-	}(), mouseSelection);
+	}();
+	setSelected(selected, mouseSelection);
 }
 
-
-const std::vector<not_null<QAction*>> &Menu::actions() const {
-	return _actions;
+const std::vector<base::unique_qptr<ItemBase>> &Menu::items() const {
+	return _items;
 }
 
 QPoint Menu::lastMouseGlobal() const {
@@ -341,11 +273,8 @@ void Menu::setLastMouseGlobal(QPoint position) {
 	}
 }
 
-ItemBase *Menu::itemForAction(not_null<QAction*> action) const {
-	const auto i = ranges::find(_actions, action);
-	return (i != end(_actions))
-		? _actionWidgets[std::distance(begin(_actions), i)].get()
-		: nullptr;
+void Menu::setChildShownAction(ItemBase *item) {
+	_childShownAction = item;
 }
 
 void Menu::setForceWidth(int forceWidth) {
@@ -358,7 +287,7 @@ void Menu::updateSelected(QPoint globalPosition) {
 		return;
 	}
 	const auto p = mapFromGlobal(globalPosition) - QPoint(0, _st.skip);
-	for (const auto &widget : _actionWidgets) {
+	for (const auto &widget : _items) {
 		const auto widgetRect = QRect(widget->pos(), widget->size());
 		if (widgetRect.contains(p)) {
 			_lastSelectedByMouse = true;
@@ -386,14 +315,14 @@ void Menu::keyPressEvent(QKeyEvent *e) {
 }
 
 ItemBase *Menu::findSelectedAction() const {
-	const auto it = ranges::find_if(_actionWidgets, &ItemBase::isSelected);
-	return (it == end(_actionWidgets)) ? nullptr : it->get();
+	const auto it = ranges::find_if(_items, &ItemBase::isSelected);
+	return (it == end(_items)) ? nullptr : it->get();
 }
 
 void Menu::handleKeyPress(not_null<QKeyEvent*> e) {
 	const auto key = e->key();
 	const auto selected = findSelectedAction();
-	if ((key != Qt::Key_Up && key != Qt::Key_Down) || _actions.empty()) {
+	if ((key != Qt::Key_Up && key != Qt::Key_Down) || _items.empty()) {
 		if (selected) {
 			selected->handleKeyPress(e);
 		}
@@ -402,21 +331,21 @@ void Menu::handleKeyPress(not_null<QKeyEvent*> e) {
 
 	const auto delta = (key == Qt::Key_Down ? 1 : -1);
 	auto start = selected ? selected->index() : -1;
-	if (start < 0 || start >= _actions.size()) {
-		start = (delta > 0) ? (_actions.size() - 1) : 0;
+	if (start < 0 || start >= _items.size()) {
+		start = (delta > 0) ? (_items.size() - 1) : 0;
 	}
 	auto newSelected = start;
 	do {
 		newSelected += delta;
 		if (newSelected < 0) {
-			newSelected += _actions.size();
-		} else if (newSelected >= _actions.size()) {
-			newSelected -= _actions.size();
+			newSelected += _items.size();
+		} else if (newSelected >= _items.size()) {
+			newSelected -= _items.size();
 		}
 	} while (newSelected != start
-		&& (!_actionWidgets[newSelected]->isEnabled()));
+		&& (!_items[newSelected]->isEnabled()));
 
-	if (_actionWidgets[newSelected]->isEnabled()) {
+	if (_items[newSelected]->isEnabled()) {
 		setSelected(newSelected, false);
 	}
 }
@@ -436,14 +365,14 @@ void Menu::clearMouseSelection() {
 }
 
 void Menu::setSelected(int selected, bool isMouseSelection) {
-	if (selected >= _actionWidgets.size()) {
+	if (selected >= _items.size()) {
 		selected = -1;
 	}
 	const auto source = isMouseSelection
 		? TriggeredSource::Mouse
 		: TriggeredSource::Keyboard;
 	if (selected >= 0 && source == TriggeredSource::Keyboard) {
-		const auto widget = _actionWidgets[selected].get();
+		const auto widget = _items[selected].get();
 		_scrollToRequests.fire({
 			widget->y(),
 			widget->y() + widget->height(),
@@ -456,7 +385,7 @@ void Menu::setSelected(int selected, bool isMouseSelection) {
 		selectedItem->setSelected(false, source);
 	}
 	if (selected >= 0) {
-		_actionWidgets[selected].get()->setSelected(true, source);
+		_items[selected].get()->setSelected(true, source);
 	}
 }
 

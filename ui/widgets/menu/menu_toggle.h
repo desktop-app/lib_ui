@@ -29,6 +29,7 @@ public:
 	void finishAnimating() override;
 
 protected:
+	void checkStateChanged() override;
 	void paintEvent(QPaintEvent *e) override;
 
 private:

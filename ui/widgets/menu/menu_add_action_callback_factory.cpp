@@ -10,13 +10,12 @@
 #include "ui/widgets/menu/menu_add_action_callback.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/popup_menu.h"
-#include "ui/qt_object_factory.h"
 #include "styles/style_widgets.h"
 
 namespace Ui::Menu {
 
 MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
-	return MenuCallback([=](MenuCallback::Args a) -> QAction* {
+	return MenuCallback([=](MenuCallback::Args a) -> ItemBase* {
 		if (a.hideRequests) {
 			std::move(
 				a.hideRequests
@@ -32,8 +31,6 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 				a.text,
 				std::move(a.handler),
 				a.icon);
-			// Dummy menu.
-			action->setMenu(Ui::CreateChild<QMenu>(menu->menu().get()));
 			a.fillSubmenu(menu->ensureSubmenu(
 				action,
 				a.submenuSt ? *a.submenuSt : menu->st()));
@@ -46,10 +43,8 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 				a.icon
 					? st::menuWithIconsAttention
 					: st::menuAttention,
-				Ui::Menu::CreateAction(
-					menu->menu().get(),
-					a.text,
-					std::move(a.handler)),
+				a.text,
+				std::move(a.handler),
 				a.icon,
 				a.icon));
 		} else if (auto owned = a.make ? a.make(menu) : nullptr) {
@@ -60,7 +55,7 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 }
 
 MenuCallback CreateAddActionCallback(not_null<Ui::DropdownMenu*> menu) {
-	return MenuCallback([=](MenuCallback::Args a) -> QAction* {
+	return MenuCallback([=](MenuCallback::Args a) -> ItemBase* {
 		if (a.hideRequests) {
 			Unexpected("Dropdown menu does not support hideRequests.");
 		// 	std::move(
@@ -75,24 +70,14 @@ MenuCallback CreateAddActionCallback(not_null<Ui::DropdownMenu*> menu) {
 			// return nullptr;
 		} else if (a.fillSubmenu) {
 			Unexpected("Dropdown menu does not support fillSubmenu.");
-			// const auto action = menu->addAction(
-			// 	a.text,
-			// 	std::move(a.handler),
-			// 	a.icon);
-			// // Dummy menu.
-			// action->setMenu(Ui::CreateChild<QMenu>(menu->menu().get()));
-			// a.fillSubmenu(menu->ensureSubmenu(action, menu->st()));
-			// return action;
 		} else if (a.separatorSt || a.isSeparator) {
 			return menu->addSeparator(a.separatorSt);
 		} else if (a.isAttention) {
 			auto owned = base::make_unique_q<Ui::Menu::Action>(
 				menu->menu(),
 				a.icon ? st::menuWithIconsAttention : st::menuAttention,
-				Ui::Menu::CreateAction(
-					menu->menu().get(),
-					a.text,
-					std::move(a.handler)),
+				a.text,
+				std::move(a.handler),
 				a.icon,
 				a.icon);
 			return menu->addAction(std::move(owned));

@@ -14,11 +14,11 @@ MenuCallback::MenuCallback(MenuCallback::Callback callback)
 : _callback(std::move(callback)) {
 }
 
-QAction *MenuCallback::operator()(Args &&args) const {
+ItemBase *MenuCallback::operator()(Args &&args) const {
 	return _callback(std::move(args));
 }
 
-QAction *MenuCallback::operator()(
+ItemBase *MenuCallback::operator()(
 		const QString &text,
 		Fn<void()> handler,
 		const style::icon *icon) const {

@@ -46,12 +46,12 @@ public:
 		bool isSeparator = false;
 		bool isAttention = false;
 	};
-	using Callback = Fn<QAction*(Args&&)>;
+	using Callback = Fn<ItemBase*(Args&&)>;
 
 	explicit MenuCallback(Callback callback);
 
-	QAction *operator()(Args &&args) const;
-	QAction *operator()(
+	ItemBase *operator()(Args &&args) const;
+	ItemBase *operator()(
 		const QString &text,
 		Fn<void()> handler,
 		const style::icon *icon) const;

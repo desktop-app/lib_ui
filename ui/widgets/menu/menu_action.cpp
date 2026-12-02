@@ -6,9 +6,11 @@
 //
 #include "ui/widgets/menu/menu_action.h"
 
+#include "base/invoke_queued.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/painter.h"
 
+#include <QAction>
 #include <QtGui/QtEvents>
 
 namespace Ui::Menu {
@@ -51,11 +53,14 @@ TextParseOptions MenuTextOptions = {
 Action::Action(
 	not_null<Menu*> parent,
 	const style::Menu &st,
-	not_null<QAction*> action,
+	const QString &text,
+	Fn<void()> callback,
 	const style::icon *icon,
 	const style::icon *iconOver)
 : ItemBase(parent, st)
-, _action(action)
+, _queuedCallback(callback
+	? std::make_shared<Fn<void()>>(std::move(callback))
+	: nullptr)
 , _st(st)
 , _icon(icon)
 , _iconOver(iconOver)
@@ -65,15 +70,24 @@ Action::Action(
 	setAcceptBoth(true);
 
 	fitToMenuWidth();
-	processAction();
+	setText(text);
+	setPointerCursor(isEnabled());
 
 	enableMouseSelecting();
-
-	connect(_action, &QAction::changed, [=] { processAction(); });
 }
 
-bool Action::hasSubmenu() const {
-	return _action->menu() != nullptr;
+void Action::invokeHandler() {
+	if (_queuedCallback) {
+		InvokeQueued(this, [callback = _queuedCallback] { (*callback)(); });
+	}
+	ItemBase::invokeHandler();
+}
+
+void Action::setHasSubmenu(bool value) {
+	if (hasSubmenu() != value) {
+		ItemBase::setHasSubmenu(value);
+		updateTextWidth();
+	}
 }
 
 int Action::accessibilityChildCount() const {
@@ -151,16 +165,12 @@ void Action::paint(Painter &p) {
 	}
 }
 
-void Action::processAction() {
-	accessibilityNameChanged();
-
-	setPointerCursor(isEnabled());
-	if (_action->text().isEmpty()) {
-		_shortcut = QString();
-		_text.clear();
+void Action::setText(const QString &value) {
+	if (value == text()) {
 		return;
 	}
-	const auto actionTextParts = _action->text().split('\t');
+	ItemBase::setText(value);
+	const auto actionTextParts = value.split('\t');
 	const auto actionText = actionTextParts.empty()
 		? QString()
 		: actionTextParts[0];
@@ -175,13 +185,18 @@ void Action::setMarkedText(
 		QString shortcut,
 		const Text::MarkedContext &context) {
 	_text.setMarkedText(_st.itemStyle, text, MenuTextOptions, context);
+	_shortcut = std::move(shortcut);
+	updateTextWidth();
+}
+
+void Action::updateTextWidth() {
 	const auto textWidth = _text.maxWidth();
 	const auto &padding = _st.itemPadding;
 
 	const auto additionalWidth = hasSubmenu()
 		? (_st.itemRightSkip + _st.arrow.width())
-		: (!shortcut.isEmpty())
-		? (_st.itemRightSkip + _st.itemStyle.font->width(shortcut))
+		: (!_shortcut.isEmpty())
+		? (_st.itemRightSkip + _st.itemStyle.font->width(_shortcut))
 		: 0;
 	const auto goodWidth = padding.left()
 		+ textWidth
@@ -190,7 +205,6 @@ void Action::setMarkedText(
 
 	const auto w = std::clamp(goodWidth, _st.widthMin, _st.widthMax);
 	_textWidth = w - (goodWidth - textWidth);
-	_shortcut = shortcut;
 	setMinWidth(w);
 	update();
 }
@@ -199,12 +213,12 @@ const style::Menu &Action::st() const {
 	return _st;
 }
 
-bool Action::isEnabled() const {
-	return _action->isEnabled();
-}
-
-not_null<QAction*> Action::action() const {
-	return _action;
+void Action::changeEvent(QEvent *e) {
+	ItemBase::changeEvent(e);
+	if (e->type() == QEvent::EnabledChange) {
+		setPointerCursor(isEnabled());
+		update();
+	}
 }
 
 QPoint Action::prepareRippleStartPosition() const {
@@ -238,6 +252,29 @@ void Action::setIcon(
 	_icon = icon;
 	_iconOver = iconOver ? iconOver : icon;
 	update();
+}
+
+ImportedAction::ImportedAction(
+	not_null<Menu*> parent,
+	const style::Menu &st,
+	not_null<QAction*> action)
+: Action(parent, st, action->text(), nullptr, nullptr, nullptr)
+, _action(action) {
+	const auto sync = [=] {
+		setText(action->text());
+		setEnabled(action->isEnabled());
+		setCheckable(action->isCheckable());
+		setChecked(action->isChecked());
+	};
+	sync();
+	connect(action, &QAction::changed, this, sync);
+	connect(action, &QAction::triggered, this, [=] { invokeHandler(); });
+}
+
+void ImportedAction::trigger() {
+	if (isEnabled()) {
+		_action->trigger();
+	}
 }
 
 } // namespace Ui::Menu

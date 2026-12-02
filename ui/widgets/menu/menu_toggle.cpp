@@ -20,30 +20,14 @@ Toggle::Toggle(
 : Action(
 	parent,
 	st,
-	CreateAction(parent, text, std::move(callback)),
+	text,
+	std::move(callback),
 	icon,
 	iconOver)
 , _padding(st.itemPadding)
 , _toggleShift(st.itemToggleShift)
 , _itemToggle(st.itemToggle)
 , _itemToggleOver(st.itemToggleOver) {
-	const auto processAction = [=] {
-		if (!action()->isCheckable()) {
-			_toggle.reset();
-			return;
-		}
-		if (_toggle) {
-			_toggle->setChecked(action()->isChecked(), anim::type::normal);
-		} else {
-			_toggle = std::make_unique<ToggleView>(
-				st.itemToggle,
-				action()->isChecked(),
-				[=] { update(); });
-		}
-	};
-	processAction();
-	connect(action(), &QAction::changed, [=] { processAction(); });
-
 	selects(
 	) | rpl::on_next([=](const CallbackData &data) {
 		if (!_toggle) {
@@ -54,6 +38,20 @@ Toggle::Toggle(
 }
 
 Toggle::~Toggle() = default;
+
+void Toggle::checkStateChanged() {
+	if (!isCheckable()) {
+		_toggle.reset();
+	} else if (_toggle) {
+		_toggle->setChecked(isChecked(), anim::type::normal);
+	} else {
+		_toggle = std::make_unique<ToggleView>(
+			_itemToggle,
+			isChecked(),
+			[=] { update(); });
+	}
+	update();
+}
 
 void Toggle::paintEvent(QPaintEvent *e) {
 	Action::paintEvent(e);
