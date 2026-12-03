@@ -11,6 +11,10 @@
 #include "ui/widgets/menu/menu_common.h"
 #include "styles/style_widgets.h"
 
+namespace Ui {
+class PopupMenu;
+} // namespace Ui
+
 namespace Ui::Menu {
 
 class Menu;
@@ -58,6 +62,8 @@ public:
 	virtual void setText(const QString &text);
 	[[nodiscard]] bool hasSubmenu() const;
 	virtual void setHasSubmenu(bool value);
+	void setSubmenu(PopupMenu *submenu);
+	std::vector<not_null<QWidget*>> accessibilityChildWidgets() const override;
 
 	[[nodiscard]] bool isCheckable() const;
 	[[nodiscard]] bool isChecked() const;
@@ -91,6 +97,7 @@ protected:
 
 private:
 	QString _label;
+	QPointer<PopupMenu> _submenu;
 	bool _hasSubmenu = false;
 	bool _checkable = false;
 	bool _checked = false;

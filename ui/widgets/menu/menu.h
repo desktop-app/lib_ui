@@ -74,6 +74,7 @@ public:
 	}
 
 	void setChildShownAction(ItemBase *item);
+	void setInputSource(TriggeredSource source);
 	void setShowSource(TriggeredSource source);
 	void setForceWidth(int forceWidth);
 
@@ -114,6 +115,8 @@ public:
 	void setSelected(int selected, bool isMouseSelection);
 
 	[[nodiscard]] bool hasMouseMoved(const QPoint &globalPosition) const;
+	[[nodiscard]] bool acceptMouseHover(QPoint globalPosition);
+	bool takeMouseControl();
 	void mouseMoved();
 
 	[[nodiscard]] rpl::producer<> resizesFromInner() const;
@@ -126,6 +129,12 @@ protected:
 	void mouseReleaseEvent(QMouseEvent *e) override;
 
 private:
+	enum class MouseState : uchar {
+		Opening,
+		KeyboardSelection,
+		Active,
+	};
+
 	void updateSelected(QPoint globalPosition);
 	void init();
 
@@ -161,6 +170,7 @@ private:
 	int _visibleBottom = 0;
 	bool _lastSelectedByMouse = false;
 	bool _pressedOutside = false;
+	MouseState _mouseState = MouseState::Opening;
 
 	int _motions = 0;
 	QPoint _mousePopupPosition;

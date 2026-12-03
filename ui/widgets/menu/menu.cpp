@@ -46,7 +46,9 @@ void Menu::init() {
 
 	positionValue(
 	) | rpl::on_next([=] {
-		handleMouseMove(QCursor::pos());
+		if (isVisible()) {
+			handleMouseMove(QCursor::pos());
+		}
 	}, lifetime());
 }
 
@@ -137,7 +139,9 @@ not_null<ItemBase*> Menu::insertAction(
 
 	resizeFromInner(recountWidth(), recountHeight());
 
-	updateSelected(QCursor::pos());
+	if (isVisible()) {
+		updateSelected(QCursor::pos());
+	}
 
 	return raw;
 }
@@ -239,9 +243,15 @@ rpl::producer<ScrollToRequest> Menu::scrollToRequests() const {
 	return _scrollToRequests.events();
 }
 
-void Menu::setShowSource(TriggeredSource source) {
+void Menu::setInputSource(TriggeredSource source) {
 	_motions = 0;
 	_mousePopupPosition = QCursor::pos();
+	_mouseState = (source == TriggeredSource::Keyboard)
+		? MouseState::KeyboardSelection
+		: MouseState::Opening;
+}
+
+void Menu::setShowSource(TriggeredSource source) {
 	const auto mouseSelection = (source == TriggeredSource::Mouse);
 	const auto selected = [&] {
 		if (mouseSelection) {
@@ -283,7 +293,7 @@ void Menu::setForceWidth(int forceWidth) {
 }
 
 void Menu::updateSelected(QPoint globalPosition) {
-	if (_mouseSelectionFrozen) {
+	if (_mouseSelectionFrozen || !acceptMouseHover(globalPosition)) {
 		return;
 	}
 	const auto p = mapFromGlobal(globalPosition) - QPoint(0, _st.skip);
@@ -390,12 +400,33 @@ void Menu::setSelected(int selected, bool isMouseSelection) {
 }
 
 bool Menu::hasMouseMoved(const QPoint &globalPosition) const {
+	if (_mouseState != MouseState::Opening) {
+		return (_mouseState == MouseState::Active);
+	}
 	// determines if the mouse has moved (ie its initial position has
 	// changed by more than QApplication::startDragDistance()
 	// or if there were at least 6 mouse motions)
 	return _motions > 6
 		|| QApplication::startDragDistance()
 			< (_mousePopupPosition - globalPosition).manhattanLength();
+}
+
+bool Menu::acceptMouseHover(QPoint globalPosition) {
+	// Showing or scrolling a menu can deliver Enter under a stationary mouse.
+	if (_mouseState == MouseState::KeyboardSelection
+		&& _mousePopupPosition == globalPosition) {
+		return false;
+	}
+	takeMouseControl();
+	return true;
+}
+
+bool Menu::takeMouseControl() {
+	if (_mouseState == MouseState::KeyboardSelection) {
+		_mouseState = MouseState::Active;
+		return true;
+	}
+	return false;
 }
 
 void Menu::mouseMoved() {
@@ -407,6 +438,9 @@ void Menu::mouseMoveEvent(QMouseEvent *e) {
 }
 
 void Menu::handleMouseMove(QPoint globalPosition) {
+	if (!acceptMouseHover(globalPosition)) {
+		return;
+	}
 	setLastMouseGlobal(globalPosition);
 	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
 	const auto visible = visibleRect();
@@ -431,6 +465,7 @@ void Menu::mouseReleaseEvent(QMouseEvent *e) {
 }
 
 void Menu::handleMousePress(QPoint globalPosition) {
+	takeMouseControl();
 	handleMouseMove(globalPosition);
 	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
 	const auto visible = visibleRect();
@@ -473,6 +508,7 @@ void Menu::handleMouseRelease(QPoint globalPosition) {
 }
 
 void Menu::handlePressedOutside(QPoint globalPosition) {
+	takeMouseControl();
 	_pressedOutside = true;
 	updateSelected(globalPosition);
 }
