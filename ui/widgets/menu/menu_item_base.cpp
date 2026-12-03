@@ -6,6 +6,7 @@
 //
 #include "ui/widgets/menu/menu_item_base.h"
 
+#include "ui/screen_reader_mode.h"
 #include "ui/widgets/menu/menu.h"
 #include "ui/widgets/popup_menu.h"
 
@@ -29,8 +30,18 @@ void ItemBase::setSelected(
 	if (_selected.current() != selected) {
 		setMouseTracking(!selected);
 		_lastTriggeredSource = source;
-		// Selecting the parent can synchronously open and focus its submenu.
 		const auto guard = QPointer(this);
+		if (selected
+			&& focusPolicy() == Qt::NoFocus
+			&& ScreenReaderModeActive()
+			&& accessibilityFocusPolicy() != Qt::NoFocus) {
+			// A new row's accessible interface installs its focus policy.
+			QAccessible::queryAccessibleInterface(this);
+			if (!guard) {
+				return;
+			}
+		}
+		// Selecting the parent can synchronously open and focus its submenu.
 		const auto focus = selected && focusPolicy() != Qt::NoFocus;
 		if (focus && !(_submenu && _submenu->isVisible())) {
 			setFocus();
