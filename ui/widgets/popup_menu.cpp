@@ -92,6 +92,23 @@ void RestoreChildren(const std::vector<ChildState> &states) {
 	}
 }
 
+void RestoreSelectedFocus(not_null<PopupMenu*> popup) {
+	if (!ScreenReaderModeActive()
+		|| QApplication::activePopupWidget() != popup.get()) {
+		return;
+	}
+	// setFocus() on a row hidden by the show animation remembers it on the
+	// popup, but Qt only grants application focus once the row is visible.
+	const auto item = popup->menu()->findSelectedAction();
+	if (item
+		&& item == popup->focusWidget()
+		&& item->lastTriggeredSource() == Menu::TriggeredSource::Keyboard
+		&& item->focusPolicy() != Qt::NoFocus
+		&& item->isVisible()) {
+		item->setFocus(Qt::PopupFocusReason);
+	}
+}
+
 } // namespace
 
 struct PopupMenu::SubmenuAim {
@@ -422,9 +439,19 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 		_showAnimation.reset();
 		_showStateChanges.fire({});
 		PostponeCall(this, [=] {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (!weak) {
+				return;
+			}
 			Platform::AcceptAllMouseInput(this);
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		});
 	} else {
 		paintBg(p);
@@ -955,8 +982,15 @@ void PopupMenu::opacityAnimationCallback() {
 		if (_hiding) {
 			hideFinished();
 		} else {
+			const auto weak = base::make_weak(this);
 			showChildren();
+			if (!weak) {
+				return;
+			}
 			_animatePhase = AnimatePhase::Shown;
+			if (weak && !_hiding && !_activeSubmenu) {
+				RestoreSelectedFocus(this);
+			}
 		}
 	}
 }
@@ -1246,6 +1280,9 @@ void PopupMenu::showPrepared(TriggeredSource source) {
 	activateWindow();
 	if (Ui::ScreenReaderModeActive()) {
 		_menu->setShowSource(TriggeredSource::Keyboard);
+		if (weak && !_hiding && !_activeSubmenu) {
+			RestoreSelectedFocus(this);
+		}
 	} else {
 		_menu->setShowSource(source);
 	}
