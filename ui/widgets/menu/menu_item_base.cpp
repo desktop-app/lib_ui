@@ -280,7 +280,16 @@ void ItemBase::accessibilityDoAction(const QString &name) {
 		} else if (_submenu->isVisible()) {
 			_submenu->hideMenu(true);
 		} else {
-			setClicked(TriggeredSource::Keyboard);
+			const auto guard = QPointer(this);
+			const auto submenu = _submenu;
+			setSelected(true, TriggeredSource::Keyboard);
+			if (guard
+				&& submenu
+				&& _submenu == submenu
+				&& isSelected()
+				&& !submenu->isVisible()) {
+				setClicked(TriggeredSource::Keyboard);
+			}
 		}
 	} else if (name == QAccessibleActionInterface::pressAction()) {
 		setClicked(TriggeredSource::Keyboard);
