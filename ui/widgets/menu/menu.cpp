@@ -89,6 +89,9 @@ not_null<ItemBase*> Menu::insertAction(
 	raw->selects(
 	) | rpl::on_next([=](const CallbackData &data) {
 		if (!data.selected) {
+			if (focusProxy() == raw) {
+				setFocusProxy(nullptr);
+			}
 			if (!findSelectedAction()
 				&& data.index < _items.size()
 				&& _childShownAction == data.action) {
@@ -96,6 +99,11 @@ not_null<ItemBase*> Menu::insertAction(
 				widget->setSelected(true, widget->lastTriggeredSource());
 			}
 			return;
+		}
+		// A click on a disabled row walks up the widget hierarchy looking
+		// for a focus target. Keep it on the selected row when it has focus.
+		if (raw->focusPolicy() != Qt::NoFocus) {
+			setFocusProxy(raw);
 		}
 		_lastSelectedByMouse = (data.source == TriggeredSource::Mouse);
 		for (auto i = 0; i < _items.size(); i++) {
