@@ -113,7 +113,8 @@ public:
 	// Returns whether the release should click the original pressed row.
 	bool handleMouseRelease(
 		QPoint globalPosition,
-		ItemBase *pressedItem = nullptr);
+		ItemBase *pressedItem = nullptr,
+		Qt::MouseButton button = Qt::LeftButton);
 
 	void handlePressedOutside(QPoint globalPosition);
 

@@ -103,7 +103,6 @@ private:
 	bool _hasSubmenu = false;
 	bool _checkable = false;
 	bool _checked = false;
-	bool _mousePressed = false;
 	int _index = -1;
 
 	rpl::variable<bool> _selected = false;

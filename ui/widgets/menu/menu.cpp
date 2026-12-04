@@ -497,7 +497,7 @@ void Menu::mousePressEvent(QMouseEvent *e) {
 }
 
 void Menu::mouseReleaseEvent(QMouseEvent *e) {
-	handleMouseRelease(e->globalPos());
+	handleMouseRelease(e->globalPos(), nullptr, e->button());
 }
 
 void Menu::handleMousePress(QPoint globalPosition) {
@@ -517,7 +517,10 @@ void Menu::handleMousePress(QPoint globalPosition) {
 	}
 }
 
-bool Menu::handleMouseRelease(QPoint globalPosition, ItemBase *pressedItem) {
+bool Menu::handleMouseRelease(
+		QPoint globalPosition,
+		ItemBase *pressedItem,
+		Qt::MouseButton button) {
 	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
 	const auto visible = visibleRect();
 	const auto inner = rect().marginsRemoved(margins).intersected(visible);
@@ -529,6 +532,10 @@ bool Menu::handleMouseRelease(QPoint globalPosition, ItemBase *pressedItem) {
 		}
 		if (pressedItem && pressedItem->geometry().contains(localPosition)) {
 			return true;
+		}
+		// Only a left-button drag can activate a different row.
+		if (button != Qt::LeftButton) {
+			return false;
 		}
 		const auto guard = QPointer(this);
 		updateSelected(globalPosition);

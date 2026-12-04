@@ -356,8 +356,7 @@ bool ItemBase::eventHook(QEvent *e) {
 				return true;
 			}
 		}
-	} else if (e->type() == QEvent::MouseButtonRelease
-		&& (_mousePressed || isDown())) {
+	} else if (e->type() == QEvent::MouseButtonRelease && isDown()) {
 		// Finish the accepted press even if a key took over in between.
 		_menu->takeMouseControl();
 	}
@@ -368,9 +367,6 @@ void ItemBase::mousePressEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
-	if (e->button() == Qt::LeftButton) {
-		_mousePressed = true;
-	}
 	RippleButton::mousePressEvent(e);
 }
 
@@ -379,47 +375,46 @@ void ItemBase::mouseMoveEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
-	if (_mousePressed && _menu && !rect().contains(e->pos())) {
+	if (isDown()
+		&& (e->buttons() & Qt::LeftButton)
+		&& !rect().contains(e->pos())) {
 		_menu->handlePressedOutside(e->globalPos());
 	}
 	RippleButton::mouseMoveEvent(e);
 }
 
 void ItemBase::mouseReleaseEvent(QMouseEvent *e) {
-	if (!_mousePressed && !_menu->hasMouseMoved(e->globalPos())) {
-		return;
-	}
-	const auto wasPressed = base::take(_mousePressed);
+	const auto pressed = isDown();
+	if (!pressed) {
+		// A menu opened during a press can receive just the release.
 #ifdef Q_OS_UNIX
-	if (isEnabled() && e->button() == Qt::RightButton) {
-		setClicked(TriggeredSource::Mouse);
-		return;
-	}
+		constexpr auto kReleaseButtons = Qt::LeftButton | Qt::RightButton;
+#else // Q_OS_UNIX
+		constexpr auto kReleaseButtons = Qt::LeftButton;
 #endif // Q_OS_UNIX
-	const auto isInRect = rect().contains(e->pos());
-	if (isInRect
-		&& isEnabled()
-		&& e->button() == Qt::LeftButton
-		&& !wasPressed) {
-		//
-		setClicked(TriggeredSource::Mouse);
+		if (!(kReleaseButtons & e->button())
+			|| !_menu->hasMouseMoved(e->globalPos())
+			|| !isEnabled()
+			|| !rect().contains(e->pos())) {
+			return;
+		}
+	}
+	const auto guard = QPointer(this);
+	const auto over = _menu->handleMouseRelease(e->globalPos(), this, e->button());
+	if (!guard) {
 		return;
 	}
-	if (wasPressed) {
-		const auto guard = QPointer(this);
-		const auto over = _menu->handleMouseRelease(e->globalPos(), this);
-		if (!guard) {
-			return;
+	// The grab may end at a different position than the last move.
+	const auto inside = over
+		&& rect().marginsRemoved(getMargins()).contains(e->pos());
+	if (pressed) {
+		setOver(inside, StateChangeSource::ByPress);
+		if (guard) {
+			RippleButton::mouseReleaseEvent(e);
 		}
-		// The grab may end at a different position than the last move.
-		setOver(
-			over && rect().marginsRemoved(getMargins()).contains(e->pos()),
-			StateChangeSource::ByPress);
-		if (!guard) {
-			return;
-		}
+	} else if (inside) {
+		setClicked(TriggeredSource::Mouse);
 	}
-	RippleButton::mouseReleaseEvent(e);
 }
 
 } // namespace Ui::Menu
