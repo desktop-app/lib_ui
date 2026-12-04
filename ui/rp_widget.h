@@ -66,6 +66,8 @@ public:
 	[[nodiscard]] virtual rpl::producer<int> desiredHeightValue() const;
 	[[nodiscard]] rpl::producer<bool> shownValue() const;
 	[[nodiscard]] rpl::producer<not_null<QScreen*>> screenValue() const;
+	[[nodiscard]] rpl::producer<qreal> dpiValue() const;
+	[[nodiscard]] rpl::producer<qreal> dprValue() const;
 	[[nodiscard]] rpl::producer<bool> windowActiveValue() const;
 	[[nodiscard]] rpl::producer<QRect> paintRequest() const;
 	void paintOn(Fn<void(QPainter&)> callback);
@@ -136,6 +138,7 @@ private:
 		rpl::event_stream<QRect> paint;
 		rpl::event_stream<bool> shown;
 		rpl::event_stream<not_null<QScreen*>> screen;
+		rpl::event_stream<qreal> dpr;
 		rpl::event_stream<int> naturalWidthChanges;
 		rpl::event_stream<bool> windowActive;
 		rpl::event_stream<WId> winId;
