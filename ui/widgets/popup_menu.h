@@ -100,6 +100,7 @@ public:
 
 	void deleteOnHide(bool del);
 	void popup(const QPoint &p);
+	void popup(const QPoint &p, Menu::TriggeredSource source);
 	[[nodiscard]] static QPoint ConstrainToParentScreen(
 		not_null<PopupMenu*> menu,
 		QPoint globalPos);
@@ -226,7 +227,8 @@ private:
 	bool prepareGeometryFor(
 		const QPoint &p,
 		PopupMenu *parent,
-		QWidget *parentActionWidget);
+		QWidget *parentActionWidget,
+		TriggeredSource source);
 	void showPrepared(TriggeredSource source);
 	void updateRoundingOverlay();
 
@@ -243,6 +245,7 @@ private:
 		base::unique_qptr<PopupMenu>> _submenus;
 
 	PopupMenu *_parent = nullptr;
+	QPointer<Menu::ItemBase> _owningAction;
 
 	QRect _inner;
 	QMargins _padding;
