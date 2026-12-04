@@ -34,6 +34,8 @@ public:
 	Menu(QWidget *parent, const style::Menu &st = st::defaultMenu);
 	~Menu();
 
+	QAccessibleInterface *accessibilityCreate() override;
+
 	[[nodiscard]] const style::Menu &st() const {
 		return _st;
 	}
@@ -108,7 +110,10 @@ public:
 	void setMouseReleaseDelegate(Fn<void(QPoint globalPosition)> delegate) {
 		_mouseReleaseDelegate = std::move(delegate);
 	}
-	void handleMouseRelease(QPoint globalPosition);
+	// Returns whether the release should click the original pressed row.
+	bool handleMouseRelease(
+		QPoint globalPosition,
+		ItemBase *pressedItem = nullptr);
 
 	void handlePressedOutside(QPoint globalPosition);
 

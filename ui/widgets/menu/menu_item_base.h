@@ -78,6 +78,8 @@ public:
 	virtual void finishAnimating();
 
 protected:
+	bool eventHook(QEvent *e) override;
+
 	virtual void invokeHandler();
 	virtual void checkStateChanged() {
 	}

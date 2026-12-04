@@ -13,9 +13,33 @@
 #include "styles/style_widgets.h"
 
 #include <QtGui/QtEvents>
+#include <QtWidgets/QAccessibleWidget>
 #include <QtWidgets/QApplication>
 
 namespace Ui::Menu {
+namespace {
+
+// QWidget::hasFocus() also includes the focus proxy. For accessibility the
+// selected row and its menu are separate elements with a single focus owner.
+class AccessibleMenu final : public QAccessibleWidget {
+public:
+	using QAccessibleWidget::QAccessibleWidget;
+
+	QAccessible::State state() const override {
+		auto result = QAccessibleWidget::state();
+		result.focused = (QApplication::focusWidget() == widget());
+		return result;
+	}
+
+	QAccessibleInterface *focusChild() const override {
+		const auto focus = QApplication::focusWidget();
+		return widget()->isAncestorOf(focus)
+			? QAccessible::queryAccessibleInterface(focus)
+			: nullptr;
+	}
+};
+
+} // namespace
 
 Menu::Menu(QWidget *parent, const style::Menu &st)
 : RpWidget(parent)
@@ -28,6 +52,10 @@ Menu::~Menu() {
 	// synchronously through sendSyntheticEnterLeave(), and MSVC's vector
 	// keeps its old size() while _Destroy_range nulls the entries.
 	base::take(_items);
+}
+
+QAccessibleInterface *Menu::accessibilityCreate() {
+	return new AccessibleMenu(this);
 }
 
 void Menu::init() {
@@ -479,40 +507,41 @@ void Menu::handleMousePress(QPoint globalPosition) {
 	const auto visible = visibleRect();
 	const auto inner = rect().marginsRemoved(margins).intersected(visible);
 	const auto localPosition = mapFromGlobal(globalPosition);
-	const auto pressed = (inner.contains(localPosition)
-		&& _lastSelectedByMouse)
-		? findSelectedAction()
-		: nullptr;
-	if (pressed) {
-		if (pressed->geometry().contains(localPosition)) {
+	if (inner.contains(localPosition)) {
+		const auto pressed = _lastSelectedByMouse ? findSelectedAction() : nullptr;
+		if (pressed && pressed->geometry().contains(localPosition)) {
 			pressed->setClicked();
 		}
-	} else {
-		if (_mousePressDelegate) {
-			_mousePressDelegate(globalPosition);
-		}
+	} else if (_mousePressDelegate) {
+		_mousePressDelegate(globalPosition);
 	}
 }
 
-void Menu::handleMouseRelease(QPoint globalPosition) {
+bool Menu::handleMouseRelease(QPoint globalPosition, ItemBase *pressedItem) {
 	const auto margins = style::margins(0, _st.skip, 0, _st.skip);
 	const auto visible = visibleRect();
 	const auto inner = rect().marginsRemoved(margins).intersected(visible);
 	const auto localPosition = mapFromGlobal(globalPosition);
-	if (_pressedOutside) {
+	if (pressedItem || _pressedOutside) {
 		_pressedOutside = false;
+		if (!inner.contains(localPosition)) {
+			return false;
+		}
+		if (pressedItem && pressedItem->geometry().contains(localPosition)) {
+			return true;
+		}
+		const auto guard = QPointer(this);
 		updateSelected(globalPosition);
-		const auto selected = findSelectedAction();
-		if (selected
-			&& inner.contains(localPosition)
-			&& selected->geometry().contains(localPosition)) {
+		const auto selected = guard ? findSelectedAction() : nullptr;
+		if (selected && selected->geometry().contains(localPosition)) {
 			selected->setClicked(TriggeredSource::Mouse);
 		}
-		return;
+		return false;
 	}
 	if (!inner.contains(localPosition) && _mouseReleaseDelegate) {
 		_mouseReleaseDelegate(globalPosition);
 	}
+	return false;
 }
 
 void Menu::handlePressedOutside(QPoint globalPosition) {

@@ -343,15 +343,28 @@ void ItemBase::keyReleaseEvent(QKeyEvent *e) {
 	e->ignore();
 }
 
-void ItemBase::mousePressEvent(QMouseEvent *e) {
-	if (_menu->takeMouseControl() && rect().contains(e->pos())) {
-		const auto guard = QPointer(this);
-		_lastTriggeredSource = TriggeredSource::Mouse;
-		setSelected(true, TriggeredSource::Mouse);
-		if (!guard) {
-			return;
+bool ItemBase::eventHook(QEvent *e) {
+	// A custom row may handle the press before calling mousePressEvent().
+	if ((e->type() == QEvent::MouseButtonPress
+		|| e->type() == QEvent::MouseButtonDblClick) && isEnabled()) {
+		const auto mouse = static_cast<QMouseEvent*>(e);
+		if (_menu->takeMouseControl() && rect().contains(mouse->pos())) {
+			const auto guard = QPointer(this);
+			_lastTriggeredSource = TriggeredSource::Mouse;
+			setSelected(true, TriggeredSource::Mouse);
+			if (!guard) {
+				return true;
+			}
 		}
+	} else if (e->type() == QEvent::MouseButtonRelease
+		&& (_mousePressed || isDown())) {
+		// Finish the accepted press even if a key took over in between.
+		_menu->takeMouseControl();
 	}
+	return RippleButton::eventHook(e);
+}
+
+void ItemBase::mousePressEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
@@ -373,7 +386,7 @@ void ItemBase::mouseMoveEvent(QMouseEvent *e) {
 }
 
 void ItemBase::mouseReleaseEvent(QMouseEvent *e) {
-	if (!_menu->hasMouseMoved(e->globalPos())) {
+	if (!_mousePressed && !_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
 	const auto wasPressed = base::take(_mousePressed);
@@ -392,8 +405,19 @@ void ItemBase::mouseReleaseEvent(QMouseEvent *e) {
 		setClicked(TriggeredSource::Mouse);
 		return;
 	}
-	if (wasPressed && _menu && !isInRect) {
-		_menu->handleMouseRelease(e->globalPos());
+	if (wasPressed) {
+		const auto guard = QPointer(this);
+		const auto over = _menu->handleMouseRelease(e->globalPos(), this);
+		if (!guard) {
+			return;
+		}
+		// The grab may end at a different position than the last move.
+		setOver(
+			over && rect().marginsRemoved(getMargins()).contains(e->pos()),
+			StateChangeSource::ByPress);
+		if (!guard) {
+			return;
+		}
 	}
 	RippleButton::mouseReleaseEvent(e);
 }
