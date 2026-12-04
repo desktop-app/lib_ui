@@ -343,11 +343,23 @@ void ItemBase::keyReleaseEvent(QKeyEvent *e) {
 	e->ignore();
 }
 
+void ItemBase::clearState() {
+	_secondaryButtons = {};
+	RippleButton::clearState();
+}
+
 bool ItemBase::eventHook(QEvent *e) {
 	// A custom row may handle the press before calling mousePressEvent().
 	if ((e->type() == QEvent::MouseButtonPress
 		|| e->type() == QEvent::MouseButtonDblClick) && isEnabled()) {
 		const auto mouse = static_cast<QMouseEvent*>(e);
+		// During a grab Qt delivers the other buttons to the pressed row too.
+		const auto secondary = isDown() && (mouse->buttons() != mouse->button());
+		_secondaryButtons.setFlag(mouse->button(), secondary);
+		if (secondary) {
+			mouse->accept();
+			return true;
+		}
 		if (_menu->takeMouseControl() && rect().contains(mouse->pos())) {
 			const auto guard = QPointer(this);
 			_lastTriggeredSource = TriggeredSource::Mouse;
@@ -356,9 +368,18 @@ bool ItemBase::eventHook(QEvent *e) {
 				return true;
 			}
 		}
-	} else if (e->type() == QEvent::MouseButtonRelease && isDown()) {
-		// Finish the accepted press even if a key took over in between.
-		_menu->takeMouseControl();
+	} else if (e->type() == QEvent::MouseButtonRelease) {
+		const auto mouse = static_cast<QMouseEvent*>(e);
+		const auto secondary = _secondaryButtons.testFlag(mouse->button());
+		_secondaryButtons &= mouse->buttons();
+		if (secondary) {
+			mouse->accept();
+			return true;
+		}
+		if (isDown()) {
+			// Finish the accepted press even if a key took over in between.
+			_menu->takeMouseControl();
+		}
 	}
 	return RippleButton::eventHook(e);
 }
@@ -375,8 +396,9 @@ void ItemBase::mouseMoveEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
+	const auto buttons = e->buttons() & ~_secondaryButtons;
 	if (isDown()
-		&& (e->buttons() & Qt::LeftButton)
+		&& (buttons & Qt::LeftButton)
 		&& !rect().contains(e->pos())) {
 		_menu->handlePressedOutside(e->globalPos());
 	}

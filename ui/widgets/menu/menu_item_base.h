@@ -76,6 +76,7 @@ public:
 	virtual void trigger();
 
 	virtual void finishAnimating();
+	void clearState() override;
 
 protected:
 	bool eventHook(QEvent *e) override;
@@ -104,6 +105,7 @@ private:
 	bool _checkable = false;
 	bool _checked = false;
 	int _index = -1;
+	Qt::MouseButtons _secondaryButtons;
 
 	rpl::variable<bool> _selected = false;
 	rpl::event_stream<> _clicks;
