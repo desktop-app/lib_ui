@@ -41,6 +41,7 @@ public:
 	void paint(QPainter &p, const QBrush &brush, float outerScale = 1.);
 	void updateLevel(crl::time dt);
 
+	[[nodiscard]] const RadialBlob &at(int index) const;
 	[[nodiscard]] float maxRadius() const;
 	[[nodiscard]] int size() const;
 	[[nodiscard]] float64 currentLevel() const;
