@@ -297,6 +297,8 @@ struct PaintContext {
 	bool elisionMiddle = false;
 	bool useFullWidth = false; // !(width = min(availableWidth, maxWidth()))
 	const LinePostprocess *linePostprocess = nullptr;
+	// Kept by the emoji. Return false to use its original repaint callback.
+	Fn<bool(QRect)> repaintEmoji;
 };
 
 class String {

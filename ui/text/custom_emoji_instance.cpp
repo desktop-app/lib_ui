@@ -410,7 +410,7 @@ PaintFrameResult Cache::paintCurrentFrame(
 	PaintScaledImage(p, rect, info, context);
 	const auto next = first ? 0 : currentFrameFinishes();
 	return {
-		.painted = true,
+		.paintedRect = rect,
 		.next = next,
 		.duration = next ? (next - _shown) : 0,
 	};
@@ -558,7 +558,7 @@ void Renderer::finish() {
 PaintFrameResult Renderer::paint(QPainter &p, const Context &context) {
 	const auto result = _cache.paintCurrentFrame(p, context);
 	if (_generator
-		&& (!result.painted
+		&& (!result.paintedRect
 			|| _cache.currentFrame() + kPreloadFrames >= _cache.frames())) {
 		renderNext(std::move(_generator), std::move(_storage));
 	}
@@ -671,15 +671,16 @@ QString Instance::entityData() const {
 	});
 }
 
-void Instance::paint(QPainter &p, const Context &context) {
+QRect Instance::paint(QPainter &p, const Context &context) {
 	context.internal.colorized = _colored;
 
-	v::match(_state, [&](Loading &state) {
+	return v::match(_state, [&](Loading &state) {
 		state.paint(p, context);
 		load(state);
+		return QRect();
 	}, [&](Caching &state) {
 		auto result = state.renderer->paint(p, context);
-		if (!result.painted) {
+		if (!result.paintedRect) {
 			state.preview.paint(p, context);
 		} else {
 			if (!state.preview.isExactImage()) {
@@ -692,11 +693,13 @@ void Instance::paint(QPainter &p, const Context &context) {
 		if (auto cached = state.renderer->ready(state.entityData)) {
 			_state = std::move(*cached);
 		}
+		return result.paintedRect.value_or(QRect());
 	}, [&](Cached &state) {
 		const auto result = state.paint(p, context);
 		if (result.next > context.now) {
 			_repaintLater(this, { result.next, result.duration });
 		}
+		return result.paintedRect.value_or(QRect());
 	});
 }
 
@@ -833,14 +836,30 @@ QString Object::entityData() {
 }
 
 void Object::paint(QPainter &p, const Context &context) {
+	paintWithRepaint(p, context, nullptr);
+}
+
+void Object::paintWithRepaint(
+		QPainter &p,
+		const Context &context,
+		const Fn<bool(QRect)> &repaint) {
+	auto previous = std::move(_areaRepaint);
 	if (!_using) {
 		_using = true;
 		_instance->incrementUsage(this);
 	}
-	_instance->paint(p, context);
+	const auto rect = _instance->paint(p, context);
+	if (repaint && !context.scaled && !rect.isEmpty()) {
+		_areaRepaint = previous
+			? std::move(previous)
+			: std::make_unique<AreaRepaint>();
+		_areaRepaint->rect = rect;
+		_areaRepaint->request = repaint;
+	}
 }
 
 void Object::unload() {
+	_areaRepaint = nullptr;
 	if (_using) {
 		_using = false;
 		_instance->decrementUsage(this);
@@ -864,8 +883,15 @@ bool Object::readyInDefaultState() {
 }
 
 void Object::repaint() {
-	if (const auto onstack = _repaint) {
-		onstack();
+	const auto fallback = _repaint;
+	if (_areaRepaint) {
+		const auto [rect, request] = *_areaRepaint;
+		if (request(rect)) {
+			return;
+		}
+	}
+	if (fallback) {
+		fallback();
 	}
 }
 

@@ -190,6 +190,7 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	}
 
 	_p = &p;
+	_repaintEmoji = context.repaintEmoji ? &context.repaintEmoji : nullptr;
 	_p->setFont(_t->_st->font);
 	_palette = context.palette ? context.palette : &st::defaultTextPalette;
 	_colors = context.colors;
@@ -739,6 +740,7 @@ bool Renderer::drawLinePostprocessed(
 	cache.fill(Qt::transparent);
 
 	auto savedP = _p;
+	const auto savedRepaintEmoji = base::take(_repaintEmoji);
 	auto cachePainter = QPainter(&cache);
 	cachePainter.setFont(savedP->font());
 	cachePainter.setPen(savedP->pen());
@@ -750,6 +752,7 @@ bool Renderer::drawLinePostprocessed(
 	cachePainter.end();
 
 	_p = savedP;
+	_repaintEmoji = savedRepaintEmoji;
 
 	postprocess(cache);
 
@@ -1229,7 +1232,14 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 								: QPoint(
 									ex + _customEmojiSkip,
 									ey + _customEmojiSkip);
-							custom->paint(*_p, *_customEmojiContext);
+							if (_repaintEmoji) {
+								custom->paintWithRepaint(
+									*_p,
+									*_customEmojiContext,
+									*_repaintEmoji);
+							} else {
+								custom->paint(*_p, *_customEmojiContext);
+							}
 						}
 						if (showFallbackText) {
 							_p->save();
