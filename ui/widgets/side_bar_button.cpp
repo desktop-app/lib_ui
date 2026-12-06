@@ -7,6 +7,7 @@
 #include "ui/widgets/side_bar_button.h"
 
 #include "ui/effects/ripple_animation.h"
+#include "ui/widgets/checkbox.h"
 #include "ui/painter.h"
 #include "styles/style_widgets.h"
 
@@ -100,6 +101,14 @@ void SideBarButton::setIconOverride(
 		const style::icon *iconOverrideActive) {
 	_iconOverride = iconOverride;
 	_iconOverrideActive = iconOverrideActive;
+	_iconCache = _iconCacheActive = QImage();
+	update();
+}
+
+void SideBarButton::setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter) {
+	_iconPainter = std::move(painter);
+	_iconCache = _iconCacheActive = QImage();
 	update();
 }
 
@@ -167,7 +176,18 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 
 	const auto &bg = _active ? _st.textBgActive : _st.textBg;
-	p.fillRect(clip, bg);
+	if (MaterialDesign() && width() > 24 && height() > 24) {
+		p.fillRect(clip, _st.textBg);
+		if (_active) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto pillRect = QRectF(rect()).adjusted(6.0, 3.0, -6.0, -3.0);
+			p.setPen(QPen(QColor(255, 255, 255, 22), 1.0));
+			p.setBrush(_st.textBgActive);
+			p.drawRoundedRect(pillRect, 14.0, 14.0);
+		}
+	} else {
+		p.fillRect(clip, bg);
+	}
 
 	RippleButton::paintRipple(p, 0, 0);
 
@@ -176,14 +196,13 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 	}
 
 	if (_showIcon) {
-		const auto &icon = computeIcon();
 		const auto x = iconLeft();
 		const auto y = iconTop();
 		if (_iconCacheBadgeWidth || (_lock.locked && !_showText)) {
 			validateIconCache();
 			p.drawImage(x, y, _active ? _iconCacheActive : _iconCache);
 		} else {
-			icon.paint(p, x, y, width());
+			paintIcon(p, QPoint(x, y), width());
 		}
 	}
 	if (_showText) {
@@ -276,21 +295,39 @@ int SideBarButton::iconTop() const {
 		: _st.iconPosition.y();
 }
 
+void SideBarButton::paintIcon(
+		QPainter &p,
+		QPoint position,
+		int outerWidth) const {
+	const auto &icon = computeIcon();
+	const auto color = _active ? _st.textFgActive : _st.textFg;
+	const auto rect = style::rtlrect(
+		QRect(position, icon.size()),
+		outerWidth);
+	if (!_iconPainter || !_iconPainter(p, rect, color->c)) {
+		icon.paint(p, position, outerWidth);
+	}
+}
+
 void SideBarButton::validateIconCache() {
 	Expects(_st.iconPosition.x() < 0);
 
-	if (!(_active ? _iconCacheActive : _iconCache).isNull()) {
+	auto &image = _active ? _iconCacheActive : _iconCache;
+	if (!image.isNull() && !_iconPainter) {
 		return;
 	}
 	const auto &icon = computeIcon();
-	auto image = QImage(
-		icon.size() * style::DevicePixelRatio(),
-		QImage::Format_ARGB32_Premultiplied);
-	image.setDevicePixelRatio(style::DevicePixelRatio());
+	if (image.isNull()) {
+		const auto ratio = style::DevicePixelRatio();
+		image = QImage(
+			icon.size() * ratio,
+			QImage::Format_ARGB32_Premultiplied);
+		image.setDevicePixelRatio(ratio);
+	}
 	image.fill(Qt::transparent);
 	{
 		auto p = QPainter(&image);
-		icon.paint(p, 0, 0, icon.width());
+		paintIcon(p, QPoint(), icon.width());
 		p.setCompositionMode(QPainter::CompositionMode_Source);
 		auto hq = PainterHighQualityEnabler(p);
 		if (_iconCacheBadgeWidth) {
@@ -325,7 +362,6 @@ void SideBarButton::validateIconCache() {
 				radius);
 		}
 	}
-	(_active ? _iconCacheActive : _iconCache) = std::move(image);
 }
 
 void SideBarButton::validateLockIconCache() {

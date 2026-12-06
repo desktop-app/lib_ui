@@ -230,6 +230,7 @@ public:
 
 	// Pass nullptr to restore the default icon.
 	void setIconOverride(const style::icon *iconOverride, const style::icon *iconOverOverride = nullptr);
+	void setIconPainter(Fn<bool(QPainter &, QRect, QColor)> painter);
 	void setIconColorOverride(std::optional<QColor> colorOverride);
 	void setRippleColorOverride(const style::color *colorOverride);
 
@@ -247,6 +248,7 @@ private:
 	const style::IconButton &_st;
 	const style::icon *_iconOverride = nullptr;
 	const style::icon *_iconOverrideOver = nullptr;
+	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
 	const style::color *_rippleColorOverride = nullptr;
 	std::optional<QColor> _iconColorOverride;
 

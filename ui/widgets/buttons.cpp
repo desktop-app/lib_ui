@@ -630,6 +630,12 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 	update();
 }
 
+void IconButton::setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter) {
+	_iconPainter = std::move(painter);
+	update();
+}
+
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
@@ -674,6 +680,11 @@ void IconButton::paintEvent(QPaintEvent *e) {
 	}
 	if (position.y() < 0) {
 		position.setY((height() - icon->height()) / 2);
+	}
+	const auto rect = style::rtlrect(QRect(position, icon->size()), width());
+	const auto color = _iconColorOverride.value_or(QColor());
+	if (_iconPainter && _iconPainter(p, rect, color)) {
+		return;
 	}
 	if (_iconColorOverride) {
 		icon->paint(p, position, width(), *_iconColorOverride);
@@ -991,6 +1002,18 @@ void SettingsButton::paintEvent(QPaintEvent *e) {
 }
 
 void SettingsButton::paintBg(Painter &p, const QRect &rect, bool over) const {
+	if (MaterialDesign()) {
+		p.fillRect(rect, _st.textBg);
+		if (over) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto pill = QRectF(this->rect()).adjusted(8., 2., -8., -2.);
+			const auto radius = std::min(12., pill.height() / 2.);
+			p.setPen(Qt::NoPen);
+			p.setBrush(_st.textBgOver);
+			p.drawRoundedRect(pill, radius, radius);
+		}
+		return;
+	}
 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
 }
 

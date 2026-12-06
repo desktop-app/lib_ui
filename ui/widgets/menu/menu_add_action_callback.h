@@ -8,6 +8,10 @@
 
 #include "ui/style/style_core.h"
 
+#include <QtGui/QColor>
+#include <QtGui/QPainter>
+#include <QtCore/QRect>
+
 namespace anim {
 enum class type : uchar;
 } // namespace anim
@@ -45,6 +49,8 @@ public:
 		int addTopShift = 0;
 		bool isSeparator = false;
 		bool isAttention = false;
+		Fn<bool(QPainter &, QRect, QColor)> iconPainter;
+		rpl::producer<> iconPainterChanges;
 	};
 	using Callback = Fn<QAction*(Args&&)>;
 

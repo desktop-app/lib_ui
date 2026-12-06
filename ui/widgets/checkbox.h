@@ -18,6 +18,8 @@ namespace Ui {
 
 void SetMaterialSwitches(bool enabled);
 [[nodiscard]] bool MaterialSwitches();
+void SetMaterialDesign(bool enabled);
+[[nodiscard]] bool MaterialDesign();
 
 class AbstractCheckView {
 public:

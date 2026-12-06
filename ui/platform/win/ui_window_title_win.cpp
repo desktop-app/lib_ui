@@ -8,6 +8,7 @@
 
 #include "ui/platform/win/ui_window_win.h"
 #include "ui/widgets/buttons.h"
+#include "ui/widgets/checkbox.h"
 #include "ui/widgets/shadow.h"
 #include "ui/widgets/rp_window.h"
 #include "ui/ui_utility.h"
@@ -137,6 +138,14 @@ void TitleWidget::setResizeEnabled(bool enabled) {
 
 void TitleWidget::paintEvent(QPaintEvent *e) {
 	const auto active = window()->isActiveWindow();
+	if (MaterialDesign()) {
+		auto painter = QPainter(this);
+		painter.fillRect(e->rect(), st::windowBg);
+		auto tone = st::windowBgActive->c;
+		tone.setAlpha(active ? 10 : 4);
+		painter.fillRect(e->rect(), tone);
+		return;
+	}
 	QPainter(this).fillRect(
 		e->rect(),
 		active ? _controls.st()->bgActive : _controls.st()->bg);

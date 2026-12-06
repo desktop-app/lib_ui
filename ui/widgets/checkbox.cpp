@@ -20,6 +20,7 @@ namespace Ui {
 namespace {
 
 bool MaterialSwitchesEnabled = false;
+bool MaterialDesignEnabled = true;
 
 } // namespace
 
@@ -29,6 +30,14 @@ void SetMaterialSwitches(bool enabled) {
 
 bool MaterialSwitches() {
 	return MaterialSwitchesEnabled;
+}
+
+void SetMaterialDesign(bool enabled) {
+	MaterialDesignEnabled = enabled;
+}
+
+bool MaterialDesign() {
+	return MaterialDesignEnabled;
 }
 
 AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> updateCallback)

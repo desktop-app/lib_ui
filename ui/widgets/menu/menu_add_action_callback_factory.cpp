@@ -17,6 +17,16 @@ namespace Ui::Menu {
 
 MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 	return MenuCallback([=](MenuCallback::Args a) -> QAction* {
+		auto applyIconPainter = [&](QAction *action) {
+			if (!action || !a.iconPainter) {
+				return;
+			}
+			if (auto item = menu->menu()->itemForAction(action)) {
+				static_cast<Action*>(item)->setIconPainter(
+					std::move(a.iconPainter),
+					std::move(a.iconPainterChanges));
+			}
+		};
 		if (a.hideRequests) {
 			std::move(
 				a.hideRequests
@@ -32,6 +42,7 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 				a.text,
 				std::move(a.handler),
 				a.icon);
+			applyIconPainter(action);
 			// Dummy menu.
 			action->setMenu(Ui::CreateChild<QMenu>(menu->menu().get()));
 			a.fillSubmenu(menu->ensureSubmenu(
@@ -41,7 +52,7 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 		} else if (a.separatorSt || a.isSeparator) {
 			return menu->addSeparator(a.separatorSt);
 		} else if (a.isAttention) {
-			return menu->addAction(base::make_unique_q<Ui::Menu::Action>(
+			auto item = base::make_unique_q<Ui::Menu::Action>(
 				menu->menu(),
 				a.icon
 					? st::menuWithIconsAttention
@@ -51,11 +62,19 @@ MenuCallback CreateAddActionCallback(not_null<Ui::PopupMenu*> menu) {
 					a.text,
 					std::move(a.handler)),
 				a.icon,
-				a.icon));
+				a.icon);
+			if (a.iconPainter) {
+				item->setIconPainter(
+					std::move(a.iconPainter),
+					std::move(a.iconPainterChanges));
+			}
+			return menu->addAction(std::move(item));
 		} else if (auto owned = a.make ? a.make(menu) : nullptr) {
 			return menu->addAction(std::move(owned));
 		}
-		return menu->addAction(a.text, std::move(a.handler), a.icon);
+		const auto action = menu->addAction(a.text, std::move(a.handler), a.icon);
+		applyIconPainter(action);
+		return action;
 	});
 }
 
