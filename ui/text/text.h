@@ -36,7 +36,7 @@ class SpoilerMessCached;
 extern const QString kQEllipsis;
 extern const QString kQBullet;
 
-inline constexpr auto kQFixedMax = (INT_MAX / 256);
+inline constexpr auto kQFixedMax = (std::numeric_limits<int>::max() / 256);
 
 } // namespace Ui
 
