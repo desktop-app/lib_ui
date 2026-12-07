@@ -135,6 +135,7 @@ cancelIconFgOver: menuIconFgOver; // default for settings close icon and box sea
 boxBg: windowBg; // box background
 boxTextFg: windowFg; // box text
 boxTextFgGood: #4ab44a; // accepted box text (like when choosing username that is not occupied)
+secretChatFg: #4ab44a; // secret chat name in chats list and top bar, secret chat lock icon
 boxTextFgError: #d84d4d; // rejecting box text (like when choosing username that is occupied)
 boxTitleFg: #404040; // box title text
 boxSearchBg: boxBg; // box search field background (like in contacts box)

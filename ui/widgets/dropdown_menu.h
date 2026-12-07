@@ -6,9 +6,10 @@
 //
 #pragma once
 
-#include "styles/style_widgets.h"
+#include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/inner_dropdown.h"
-#include "ui/widgets/menu/menu.h"
+
+#include "styles/style_widgets.h"
 
 namespace Ui {
 
@@ -22,13 +23,14 @@ public:
 		return QAccessible::Role::PopupMenu;
 	}
 
-	not_null<QAction*> addAction(base::unique_qptr<Menu::ItemBase> widget);
-	not_null<QAction*> addAction(
+	not_null<Menu::ItemBase*> addAction(
+		base::unique_qptr<Menu::ItemBase> widget);
+	not_null<Menu::Action*> addAction(
 		const QString &text,
 		Fn<void()> callback,
 		const style::icon *icon = nullptr,
 		const style::icon *iconOver = nullptr);
-	not_null<QAction*> addSeparator(
+	not_null<Menu::ItemBase*> addSeparator(
 		const style::MenuSeparator *st = nullptr);
 	void clearActions();
 
@@ -36,7 +38,8 @@ public:
 		_hiddenCallback = std::move(callback);
 	}
 
-	[[nodiscard]] const std::vector<not_null<QAction*>> &actions() const;
+	[[nodiscard]] auto items() const
+		-> const std::vector<base::unique_qptr<Menu::ItemBase>> &;
 	[[nodiscard]] bool empty() const;
 
 	[[nodiscard]] not_null<Menu::Menu*> menu() const {

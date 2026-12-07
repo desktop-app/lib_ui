@@ -12,7 +12,6 @@
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
 #include "ui/text/text_entity.h"
-#include "ui/text/text_custom_emoji.h"
 
 #include <rpl/variable.h>
 
@@ -28,6 +27,7 @@ class QContextMenuEvent;
 class Painter;
 
 namespace Ui::Text {
+struct MarkedContext;
 struct QuotePaintCache;
 } // namespace Ui::Text
 
@@ -464,6 +464,23 @@ private:
 		QString tag;
 		MarkdownActionType type = MarkdownActionType::ToggleTag;
 	};
+	struct InputMethodCommit {
+		[[nodiscard]] static bool Paste(
+			not_null<InputField*> field,
+			not_null<QInputMethodEvent*> e);
+		[[nodiscard]] static bool Perform(
+			not_null<QTextEdit*> edit,
+			not_null<QInputMethodEvent*> e,
+			Fn<void(not_null<QInputMethodEvent*>)> forward);
+	};
+	struct ContentsChange {
+		[[nodiscard]] static bool Compose(
+			QStringView before,
+			QStringView after,
+			int &position,
+			int &removed,
+			int &added);
+	};
 
 	void handleContentsChanged();
 	void refreshSpoilerOverlay();
@@ -534,7 +551,7 @@ private:
 	// 4. Interrupting tags in which the text was inserted by any char except a letter.
 	// 5. Applying tags from "_insertedTags" in case we pasted text with tags, not just text.
 	// Rule 4 applies only if we inserted chars not in the middle of a tag (but at the end).
-	void processFormatting(int changedPosition, int changedEnd);
+	void processFormatting(int changedPosition, int changedEnd, bool exact);
 
 	void chopByMaxLength(int insertPosition, int insertLength);
 	void performUndoRedo(bool redo);
@@ -672,10 +689,6 @@ private:
 	// (like drag-n-drop in the same text edit field).
 	int _realInsertPosition = -1;
 	int _realCharsAdded = 0;
-
-	// Calculate the amount of emoji extra chars
-	// before _documentContentsChanges fire.
-	int _emojiSurrogateAmount = 0;
 
 	Fn<QString(QStringView)> _tagMimeProcessor;
 	std::unique_ptr<CustomFieldObject> _customObject;

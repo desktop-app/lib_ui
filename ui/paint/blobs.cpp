@@ -40,6 +40,10 @@ void Blobs::init() {
 	}
 }
 
+const RadialBlob &Blobs::at(int index) const {
+	return _blobs[index];
+}
+
 float Blobs::maxRadius() const {
 	const auto maxOfRadiuses = [](const BlobData data) {
 		return std::max(data.maxRadius, data.minRadius);

@@ -12,7 +12,6 @@
 #include "ui/image/image_prepare.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/widgets/shadow.h"
-#include "ui/widgets/menu/menu_item_base.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/wrap/padding_wrap.h"
 #include "ui/delayed_activation.h"
@@ -28,6 +27,7 @@
 #include <QtGui/QScreen>
 #include <QtGui/QWindow>
 #include <QtWidgets/QApplication>
+#include <QtWidgets/QMenu>
 
 #ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #include <qpa/qplatformwindow_p.h>
@@ -98,7 +98,7 @@ struct PopupMenu::SubmenuAim {
 	explicit SubmenuAim(Fn<void()> callback) : timer(std::move(callback)) {
 	}
 
-	QAction *action = nullptr;
+	QPointer<Menu::ItemBase> action;
 	QPoint apex;
 	base::Timer timer;
 	bool aiming = false;
@@ -119,26 +119,25 @@ PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 }
 
 PopupMenu::PopupMenu(QWidget *parent, QMenu *menu, const style::PopupMenu &st)
-: RpWidget(parent)
-, _st(st)
-, _roundRect(_st.radius, _st.menu.itemBg)
-, _boxShadow(_st.shadow)
-, _scroll(this, st::defaultMultiSelect.scroll)
-, _menu(_scroll->setOwnedWidget(
-	object_ptr<PaddingWrap<Menu::Menu>>(
-		_scroll.data(),
-		object_ptr<Menu::Menu>(_scroll.data(), menu, _st.menu),
-		_st.scrollPadding))->entity()) {
-	init();
-
-	for (const auto &action : actions()) {
-		if (const auto submenu = action->menu()) {
-			_submenus.emplace(
-				action,
-				base::make_unique_q<PopupMenu>(this, submenu, st)
-			).first->second->deleteOnHide(false);
+: PopupMenu(parent, st) {
+	menu->setParent(_menu);
+	for (const auto action : menu->actions()) {
+		if (action->isSeparator()) {
+			addSeparator();
+		} else {
+			auto imported = base::make_unique_q<Menu::ImportedAction>(
+				_menu,
+				st.menu,
+				action);
+			const auto item = addAction(std::move(imported));
+			if (const auto submenu = action->menu()) {
+				attachSubmenu(
+					item,
+					base::make_unique_q<PopupMenu>(this, submenu, st));
+			}
 		}
 	}
+	menu->hide();
 }
 
 void PopupMenu::init() {
@@ -175,32 +174,41 @@ void PopupMenu::init() {
 }
 
 not_null<PopupMenu*> PopupMenu::ensureSubmenu(
-		not_null<QAction*> action,
+		not_null<Menu::ItemBase*> action,
 		const style::PopupMenu &st) {
-	const auto &list = actions();
-	const auto found = ranges::find(list, action) != end(list);
-	if (!found && _stashedContent) {
-		const auto &stashedList = _stashedContent->menu->actions();
-		Assert(ranges::find(stashedList, action) != end(stashedList));
-	} else {
-		Assert(found);
-	}
+	Assert(action->parentWidget() == _menu
+		|| (_stashedContent
+			&& action->parentWidget() == _stashedContent->menu));
 
 	const auto j = _submenus.find(action);
 	if (j != end(_submenus)) {
 		return j->second.get();
 	}
-	const auto result = _submenus.emplace(
-		action,
-		base::make_unique_q<PopupMenu>(this, st)
-	).first->second.get();
-	result->deleteOnHide(false);
-	return result;
+	return attachSubmenu(action, base::make_unique_q<PopupMenu>(this, st));
 }
 
-void PopupMenu::removeSubmenu(not_null<QAction*> action) {
+not_null<PopupMenu*> PopupMenu::attachSubmenu(
+		not_null<Menu::ItemBase*> item,
+		base::unique_qptr<PopupMenu> submenu) {
+	const auto raw = submenu.get();
+	_submenus.emplace(item, std::move(submenu));
+	raw->deleteOnHide(false);
+	connect(
+		item.get(),
+		&QObject::destroyed,
+		raw,
+		[=] { _submenus.take(item); });
+	item->setHasSubmenu(true);
+	return raw;
+}
+
+void PopupMenu::removeSubmenu(not_null<Menu::ItemBase*> action) {
 	const auto menu = _submenus.take(action);
-	if (menu && menu->get() == _activeSubmenu) {
+	if (!menu) {
+		return;
+	}
+	action->setHasSubmenu(false);
+	if (menu->get() == _activeSubmenu) {
 		base::take(_activeSubmenu)->hideMenu(true);
 	}
 }
@@ -210,7 +218,7 @@ void PopupMenu::checkSubmenuShow() {
 		return;
 	} else if (const auto item = _menu->findSelectedAction()) {
 		if (item->lastTriggeredSource() == Menu::TriggeredSource::Mouse) {
-			if (_submenus.contains(item->action())) {
+			if (_submenus.contains(item)) {
 				item->setClicked(Menu::TriggeredSource::Mouse);
 			}
 		}
@@ -297,12 +305,12 @@ void PopupMenu::handleMenuResize() {
 	_inner = rect().marginsRemoved(_padding);
 }
 
-not_null<QAction*> PopupMenu::addAction(
+not_null<Menu::ItemBase*> PopupMenu::addAction(
 		base::unique_qptr<Menu::ItemBase> widget) {
 	return _menu->addAction(std::move(widget));
 }
 
-not_null<QAction*> PopupMenu::addAction(
+not_null<Menu::Action*> PopupMenu::addAction(
 		const QString &text,
 		Fn<void()> callback,
 		const style::icon *icon,
@@ -310,20 +318,12 @@ not_null<QAction*> PopupMenu::addAction(
 	return _menu->addAction(text, std::move(callback), icon, iconOver);
 }
 
-not_null<QAction*> PopupMenu::addAction(
+not_null<Menu::Action*> PopupMenu::addAction(
 		const QString &text,
 		std::unique_ptr<PopupMenu> submenu,
 		const style::icon *icon,
 		const style::icon *iconOver) {
-	const auto action = _menu->addAction(
-		text,
-		std::make_unique<QMenu>(),
-		icon,
-		iconOver);
-	const auto saved = _submenus.emplace(
-		action,
-		base::unique_qptr<PopupMenu>(submenu.release())
-	).first->second.get();
+	const auto action = _menu->addAction(text, nullptr, icon, iconOver);
 	// Reparent under the menu itself (like ensureSubmenu and the QMenu
 	// constructor do), so the submenu window gets this menu's window as
 	// its transient parent, but keep the window flags: the single-argument
@@ -331,32 +331,28 @@ not_null<QAction*> PopupMenu::addAction(
 	// in init() and demotes the submenu to a plain child widget. Such a widget
 	// has no windowHandle() after createWinId(), so prepareGeometryFor() can't
 	// show it.
-	saved->setParent(this, saved->windowFlags());
-	saved->deleteOnHide(false);
+	submenu->setParent(this, submenu->windowFlags());
+	attachSubmenu(action, base::unique_qptr<PopupMenu>(submenu.release()));
 	return action;
 }
 
-not_null<QAction*> PopupMenu::addSeparator(const style::MenuSeparator *st) {
+not_null<Menu::ItemBase*> PopupMenu::addSeparator(
+		const style::MenuSeparator *st) {
 	return _menu->addSeparator(st);
 }
 
-not_null<QAction*> PopupMenu::insertAction(
+not_null<Menu::ItemBase*> PopupMenu::insertAction(
 		int position,
 		base::unique_qptr<Menu::ItemBase> widget) {
 	return _menu->insertAction(position, std::move(widget));
 }
 
 void PopupMenu::removeAction(int position) {
-	const auto i = _submenus.find(_menu->actions()[position]);
-	if (i != end(_submenus)) {
-		_submenus.erase(i);
-	}
 	_menu->removeAction(position);
 }
 
 void PopupMenu::clearActions() {
-	_submenus.clear();
-	return _menu->clearActions();
+	_menu->clearActions();
 }
 
 void PopupMenu::setTopShift(int topShift) {
@@ -370,8 +366,9 @@ void PopupMenu::setForceWidth(int forceWidth) {
 	}
 }
 
-const std::vector<not_null<QAction*>> &PopupMenu::actions() const {
-	return _menu->actions();
+auto PopupMenu::items() const
+-> const std::vector<base::unique_qptr<Menu::ItemBase>> & {
+	return _menu->items();
 }
 
 bool PopupMenu::empty() const {
@@ -440,10 +437,6 @@ void PopupMenu::handleActivated(const Menu::CallbackData &data) {
 	}
 }
 
-QAction *PopupMenu::activeSubmenuAction() const {
-	return (_activeSubmenu && _submenuAim) ? _submenuAim->action : nullptr;
-}
-
 not_null<PopupMenu::SubmenuAim*> PopupMenu::submenuAim() {
 	if (!_submenuAim) {
 		_submenuAim = std::make_unique<SubmenuAim>([=] {
@@ -477,10 +470,9 @@ void PopupMenu::handleMouseMoved(QPoint globalPosition) {
 		return;
 	}
 	const auto aim = _submenuAim.get();
-	const auto owner = aim->action
-		? _menu->itemForAction(aim->action)
-		: nullptr;
+	const auto owner = aim->action.data();
 	if (owner
+		&& owner->parentWidget() == _menu
 		&& QRect(owner->mapToGlobal(QPoint()), owner->size()).contains(
 			globalPosition)) {
 		aim->apex = globalPosition;
@@ -533,12 +525,15 @@ void PopupMenu::clearSubmenuAim() {
 
 void PopupMenu::handleTriggered(const Menu::CallbackData &data) {
 	if (!popupSubmenuFromAction(data)) {
+		const auto weak = QPointer(this);
+		const auto item = QPointer(data.action);
 		_triggering = true;
 		if (!data.preventClose) {
 			hideMenu();
 		}
-		auto weak = base::make_weak(this);
-		data.action->trigger();
+		if (item) {
+			item->trigger();
+		}
 		if (weak) {
 			_triggering = false;
 			if (_deleteLater) {
@@ -564,7 +559,7 @@ bool PopupMenu::popupSubmenuFromAction(const Menu::CallbackData &data) {
 }
 
 void PopupMenu::popupSubmenu(
-		not_null<QAction*> action,
+		not_null<Menu::ItemBase*> action,
 		not_null<PopupMenu*> submenu,
 		int actionTop,
 		TriggeredSource source) {
@@ -579,11 +574,11 @@ void PopupMenu::popupSubmenu(
 		QPoint p(_inner.x() + (style::RightToLeft() ? padding.right() : (_inner.width() - padding.left())), _inner.y() + actionTop);
 		_activeSubmenu = submenu;
 		_activeSubmenu->menu()->clearSelection();
-		_activeSubmenu->setAccessibleName(action->text());
+		_activeSubmenu->setAccessibleName(action->accessibilityName());
 		if (_activeSubmenu->prepareGeometryFor(
 				geometry().topLeft() + p,
 				this,
-				_menu->itemForAction(action))) {
+				action)) {
 			// showPrepared() reaches the platform window, deep enough for
 			// the owner to destroy us from inside it.
 			const auto weak = base::make_weak(this);
@@ -624,7 +619,7 @@ bool PopupMenu::handleKeyPress(int key) {
 		}
 	} else if (key == (style::RightToLeft() ? Qt::Key_Left : Qt::Key_Right)) {
 		if (const auto item = _menu->findSelectedAction()) {
-			if (_submenus.contains(item->action())) {
+			if (_submenus.contains(item)) {
 				item->setClicked(Menu::TriggeredSource::Keyboard);
 			}
 		}
@@ -1333,7 +1328,7 @@ void PopupMenu::swapWithStashed() {
 	_stashedContent->wrap = std::move(currentWrap);
 	_stashedContent->menu = currentMenu;
 
-	// _submenus stays shared — actions from both pages use it.
+	// _submenus stays shared — items from both pages use it.
 }
 
 void PopupMenu::stashContent(Fn<void(not_null<PopupMenu*>)> fillNew) {
