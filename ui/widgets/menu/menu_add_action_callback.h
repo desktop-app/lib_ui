@@ -52,12 +52,12 @@ public:
 		Fn<bool(QPainter &, QRect, QColor)> iconPainter;
 		rpl::producer<> iconPainterChanges;
 	};
-	using Callback = Fn<QAction*(Args&&)>;
+	using Callback = Fn<ItemBase*(Args&&)>;
 
 	explicit MenuCallback(Callback callback);
 
-	QAction *operator()(Args &&args) const;
-	QAction *operator()(
+	ItemBase *operator()(Args &&args) const;
+	ItemBase *operator()(
 		const QString &text,
 		Fn<void()> handler,
 		const style::icon *icon) const;

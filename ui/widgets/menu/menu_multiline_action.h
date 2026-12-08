@@ -44,9 +44,6 @@ public:
 		const style::icon *icon = nullptr,
 		const style::icon *iconOver = nullptr);
 
-	not_null<QAction*> action() const override;
-	bool isEnabled() const override;
-
 private:
 	int contentHeight() const override;
 	void paintEvent(QPaintEvent *e) override;
@@ -57,7 +54,6 @@ private:
 	const style::icon *_iconOver;
 	const QPoint _labelPosition;
 	const base::unique_qptr<Ui::FlatLabel> _text;
-	const not_null<QAction*> _dummyAction;
 
 };
 

@@ -82,36 +82,35 @@ RadialBlob::RadialBlob(int n, float minScale, float minSpeed, float maxSpeed)
 , _segments(n) {
 }
 
+RadialBlob::Point RadialBlob::point(int index) const {
+	const auto &s = _segments[index];
+	const auto mix = [&](const TwoValues &v) {
+		return v.current * (1. - s.progress) + v.next * s.progress;
+	};
+	return { mix(s.radius), mix(s.angle) };
+}
+
+float64 RadialBlob::scale() const {
+	return _minScale + (1. - _minScale) * _scale;
+}
+
 void RadialBlob::paint(QPainter &p, const QBrush &brush, float outerScale) {
 	auto path = QPainterPath();
 	auto m = QTransform();
 
-	const auto scale = (_minScale + (1. - _minScale) * _scale) * outerScale;
-	if (scale == 0.) {
+	const auto scaled = scale() * outerScale;
+	if (scaled == 0.) {
 		return;
 	}
 	p.save();
-	if (scale != 1.) {
-		p.scale(scale, scale);
+	if (scaled != 1.) {
+		p.scale(scaled, scaled);
 	}
 
 	for (auto i = 0; i < _segmentsCount; i++) {
-		const auto &segment = _segments[i];
-
-		const auto nextIndex = i + 1 < _segmentsCount ? (i + 1) : 0;
-		const auto nextSegment = _segments[nextIndex];
-
-		const auto progress = segment.progress;
-		const auto progressNext = nextSegment.progress;
-
-		const auto r1 = segment.radius.current * (1. - progress)
-			+ segment.radius.next * progress;
-		const auto r2 = nextSegment.radius.current * (1. - progressNext)
-			+ nextSegment.radius.next * progressNext;
-		const auto angle1 = segment.angle.current * (1. - progress)
-			+ segment.angle.next * progress;
-		const auto angle2 = nextSegment.angle.current * (1. - progressNext)
-			+ nextSegment.angle.next * progressNext;
+		const auto [r1, angle1] = point(i);
+		const auto next = (i + 1 < _segmentsCount) ? (i + 1) : 0;
+		const auto [r2, angle2] = point(next);
 
 		const auto l = _segmentLength * (std::min(r1, r2)
 			+ (std::max(r1, r2) - std::min(r1, r2)) / 2.);

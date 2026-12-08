@@ -42,11 +42,11 @@ bool ItemBase::isSelected() const {
 	return _selected.current();
 }
 
-rpl::producer<CallbackData> ItemBase::selects() const {
+rpl::producer<CallbackData> ItemBase::selects() {
 	return _selected.changes(
 	) | rpl::map([=](bool selected) -> CallbackData {
 		return {
-			action(),
+			this,
 			y(),
 			_lastTriggeredSource,
 			_index,
@@ -75,7 +75,7 @@ void ItemBase::setClicked(TriggeredSource source) {
 	}
 }
 
-rpl::producer<CallbackData> ItemBase::clicks() const {
+rpl::producer<CallbackData> ItemBase::clicks() {
 	return rpl::merge(
 		AbstractButton::clicks() | rpl::to_empty,
 		_clicks.events()
@@ -83,7 +83,7 @@ rpl::producer<CallbackData> ItemBase::clicks() const {
 		return isEnabled() && !AbstractButton::isDisabled();
 	}) | rpl::map([=]() -> CallbackData {
 		return {
-			action(),
+			this,
 			y(),
 			_lastTriggeredSource,
 			_index,
@@ -135,7 +135,8 @@ void ItemBase::enableMouseSelecting(not_null<RpWidget*> widget) {
 		const auto type = e->type();
 		if (((type == QEvent::Leave)
 			|| (type == QEvent::Enter)
-			|| (type == QEvent::MouseMove)) && action()->isEnabled()) {
+			|| (type == QEvent::MouseMove))
+			&& isEnabled()) {
 			const auto leave = (type == QEvent::Leave);
 			if (!leave) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -161,14 +162,105 @@ void ItemBase::enableMouseSelecting(not_null<RpWidget*> widget) {
 	}, lifetime());
 }
 
-void ItemBase::setActionTriggered(Fn<void()> callback) {
-	if (callback) {
-		_connection = QObject::connect(
-			action(),
-			&QAction::triggered,
-			std::move(callback));
+bool ItemBase::isEnabled() const {
+	return QWidget::isEnabled();
+}
+
+bool ItemBase::isSeparator() const {
+	return false;
+}
+
+const QString &ItemBase::text() const {
+	return _label;
+}
+
+void ItemBase::setText(const QString &text) {
+	_label = text;
+	accessibilityNameChanged();
+}
+
+bool ItemBase::hasSubmenu() const {
+	return _hasSubmenu;
+}
+
+void ItemBase::setHasSubmenu(bool value) {
+	if (_hasSubmenu != value) {
+		_hasSubmenu = value;
+		auto event = QAccessibleEvent(this, QAccessible::ObjectReorder);
+		QAccessible::updateAccessibility(&event);
+	}
+}
+
+bool ItemBase::isCheckable() const {
+	return _checkable;
+}
+
+bool ItemBase::isChecked() const {
+	return _checkable && _checked;
+}
+
+void ItemBase::setCheckable(bool checkable) {
+	if (_checkable != checkable) {
+		_checkable = checkable;
+		accessibilityStateChanged({ .checkable = true, .checked = _checked });
+		checkStateChanged();
+	}
+}
+
+void ItemBase::setChecked(bool checked) {
+	if (_checked != checked) {
+		_checked = checked;
+		if (_checkable) {
+			accessibilityStateChanged({ .checked = true });
+			checkStateChanged();
+		}
+	}
+}
+
+AccessibilityState ItemBase::accessibilityState() const {
+	auto result = RippleButton::accessibilityState();
+	result.checkable = isCheckable();
+	result.checked = isChecked();
+	return result;
+}
+
+QStringList ItemBase::accessibilityActionNames() {
+	return (isEnabled() && !AbstractButton::isDisabled())
+		? QStringList{ QAccessibleActionInterface::pressAction() }
+		: QStringList();
+}
+
+void ItemBase::accessibilityDoAction(const QString &name) {
+	if (name == QAccessibleActionInterface::pressAction()) {
+		setClicked(TriggeredSource::Keyboard);
 	} else {
-		_connection.reset();
+		RippleButton::accessibilityDoAction(name);
+	}
+}
+
+void ItemBase::trigger() {
+	if (!isEnabled()) {
+		return;
+	}
+	if (isCheckable()) {
+		const auto guard = QPointer(this);
+		setChecked(!isChecked());
+		if (!guard) {
+			return;
+		}
+	}
+	invokeHandler();
+}
+
+void ItemBase::setActionTriggered(Fn<void()> callback) {
+	_triggered = callback
+		? std::make_shared<Fn<void()>>(std::move(callback))
+		: nullptr;
+}
+
+void ItemBase::invokeHandler() {
+	if (const auto callback = _triggered) {
+		(*callback)();
 	}
 }
 
