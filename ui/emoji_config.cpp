@@ -50,6 +50,9 @@ enum class ConfigResult {
 // Right now we can't allow users of Ui::Emoji to create custom sizes.
 // Any Instance::Instance() can invalidate Universal.id() and sprites.
 // So all Instance::Instance() should happen before async generations.
+// The only exception is the Touch Bar instance on macOS: it is created on
+// the first Draw() at its size, because most Macs have no Touch Bar and
+// would keep its sprites in memory for nothing.
 class Instance {
 public:
 	explicit Instance(int size);
@@ -519,8 +522,8 @@ void Init() {
 	if (style::Scale() != kScaleForTouchBar) {
 		TouchbarSize = int(style::ConvertScale(18 * 4 / 3.,
 			kScaleForTouchBar * style::DevicePixelRatio()));
-		TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
-		TouchbarEmoji = TouchbarInstance.get();
+		TouchbarInstance = nullptr;
+		TouchbarEmoji = nullptr;
 	} else {
 		TouchbarEmoji = InstanceLarge.get();
 	}
@@ -534,6 +537,7 @@ void Clear() {
 	InstanceNormal = nullptr;
 	InstanceLarge = nullptr;
 #ifdef Q_OS_MACOS
+	TouchbarSize = -1;
 	TouchbarInstance = nullptr;
 	TouchbarEmoji = nullptr;
 #endif
@@ -543,14 +547,26 @@ void ClearIrrelevantCache() {
 	Expects(SizeNormal > 0);
 	Expects(SizeLarge > 0);
 
-	crl::async([] {
+	auto good = QStringList{
+		CacheFileNameMask(SizeNormal),
+		CacheFileNameMask(SizeLarge),
+	};
+#ifdef Q_OS_MACOS
+	if (TouchbarSize > 0) {
+		good.push_back(CacheFileNameMask(TouchbarSize));
+	}
+#endif
+	crl::async([good = std::move(good)] {
 		const auto folder = internal::CacheFileFolder();
 		const auto list = QDir(folder).entryList(QDir::Files);
-		const auto good1 = CacheFileNameMask(SizeNormal);
-		const auto good2 = CacheFileNameMask(SizeLarge);
 		const auto good3full = CurrentSettingPath();
+		const auto relevant = [&](const QString &name) {
+			return ranges::any_of(good, [&](const QString &mask) {
+				return name.startsWith(mask);
+			});
+		};
 		for (const auto &name : list) {
-			if (!name.startsWith(good1) && !name.startsWith(good2)) {
+			if (!relevant(name)) {
 				const auto full = folder + '/' + name;
 				if (full != good3full) {
 					QFile(full).remove();
@@ -801,6 +817,10 @@ void Draw(QPainter &p, EmojiPtr emoji, int size, int x, int y) {
 		? SizeLarge
 		: TouchbarSize;
 	if (size == s) {
+		if (!TouchbarEmoji) {
+			TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
+			TouchbarEmoji = TouchbarInstance.get();
+		}
 		TouchbarEmoji->draw(p, emoji, x, y);
 		return;
 	}
