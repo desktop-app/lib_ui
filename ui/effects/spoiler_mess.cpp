@@ -344,11 +344,26 @@ void PrepareDefaultSpoiler(
 }
 
 void PrepareTextSpoilerMask() {
+	// The text mask is only read through style::colorizeImage(), which
+	// takes one byte per pixel, so keep just the alpha channel: 1 byte per
+	// pixel instead of 4 for the whole 60-frame sheet.
 	PrepareDefaultSpoiler(
 		DefaultTextMask,
 		"text",
 		DefaultDescriptorText,
-		[](std::unique_ptr<SpoilerMessCached> cached) { return cached; });
+		[](std::unique_ptr<SpoilerMessCached> cached) {
+			Expects(cached != nullptr);
+
+			const auto frame = cached->frame(0);
+			if (frame.image->format() == QImage::Format_Alpha8) {
+				return cached;
+			}
+			return std::make_unique<SpoilerMessCached>(
+				frame.image->convertToFormat(QImage::Format_Alpha8),
+				cached->framesCount(),
+				cached->frameDuration(),
+				cached->canvasSize());
+		});
 }
 
 } // namespace
@@ -750,14 +765,16 @@ QByteArray SpoilerMessCached::serialize() const {
 	const auto height = int(_image.height());
 	auto grayscale = QImage(width, height, QImage::Format_Grayscale8);
 	{
+		const auto step = _image.depth() / 8;
+		Assert(step == 1 || step == 4);
 		auto tobytes = grayscale.bits();
 		auto frombytes = _image.constBits();
 		const auto toadd = grayscale.bytesPerLine() - width;
-		const auto fromadd = _image.bytesPerLine() - (width * 4);
+		const auto fromadd = _image.bytesPerLine() - (width * step);
 		for (auto y = 0; y != height; ++y) {
 			for (auto x = 0; x != width; ++x) {
 				*tobytes++ = *frombytes;
-				frombytes += 4;
+				frombytes += step;
 			}
 			tobytes += toadd;
 			frombytes += fromadd;
