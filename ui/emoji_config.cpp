@@ -55,20 +55,21 @@ public:
 	explicit Instance(int size);
 
 	bool cached() const;
-#ifdef Q_OS_MACOS
 	bool generating() const;
-#endif // Q_OS_MACOS
 	void draw(QPainter &p, EmojiPtr emoji, int x, int y);
+	void clearSprites();
 
 private:
 	void readCache();
 	void generateCache();
 	void checkUniversalImages();
-	void pushSprite(QImage &&data);
+	void setSprite(int index, QImage &&data);
 
 	int _id = 0;
 	int _size = 0;
 	std::vector<QPixmap> _sprites;
+	std::vector<bool> _cachedOnDisk;
+	std::vector<bool> _neededSprites;
 	base::binary_guard _generating;
 	bool _unsupported = false;
 
@@ -254,17 +255,54 @@ void SaveToFile(int id, const QImage &image, int size, int index) {
 	}
 }
 
-QImage LoadFromFile(int id, int size, int index) {
+[[nodiscard]] bool OpenValidCacheFile(
+		QFile &file,
+		int id,
+		int size,
+		int index,
+		uint32 (&header)[4],
+		int &width,
+		int &height) {
+	if (internal::CacheFileFolder().isEmpty()) {
+		return false;
+	}
 	const auto rows = RowsCount(index);
-	const auto width = kImagesPerRow * size;
-	const auto height = rows * size;
-	const auto fileSize = 4 * sizeof(uint32)
-		+ (width * height * 4)
+	width = kImagesPerRow * size;
+	height = rows * size;
+	const auto fileSize = qint64(4 * sizeof(uint32))
+		+ (qint64(width) * height * 4)
 		+ openssl::kSha256Size;
-	QFile f(CacheFilePath(size, index));
-	if (!f.exists()
-		|| f.size() != fileSize
-		|| !f.open(QIODevice::ReadOnly)) {
+	file.setFileName(CacheFilePath(size, index));
+	if (!file.exists()
+		|| file.size() != fileSize
+		|| !file.open(QIODevice::ReadOnly)) {
+		return false;
+	}
+	const auto readSize = qint64(sizeof(header));
+	if (file.read(reinterpret_cast<char*>(header), readSize) != readSize
+		|| header[0] != ComputeVersion(id)
+		|| header[1] != uint32(size)
+		|| header[2] != uint32(width)
+		|| header[3] != uint32(height)) {
+		return false;
+	}
+	return true;
+}
+
+[[nodiscard]] bool HasValidCacheFile(int id, int size, int index) {
+	auto file = QFile();
+	uint32 header[4] = { 0 };
+	auto width = 0;
+	auto height = 0;
+	return OpenValidCacheFile(file, id, size, index, header, width, height);
+}
+
+QImage LoadFromFile(int id, int size, int index) {
+	auto f = QFile();
+	uint32 header[4] = { 0 };
+	auto width = 0;
+	auto height = 0;
+	if (!OpenValidCacheFile(f, id, size, index, header, width, height)) {
 		return QImage();
 	}
 	const auto read = [&](bytes::span data) {
@@ -273,14 +311,6 @@ QImage LoadFromFile(int id, int size, int index) {
 			data.size()
 		) == data.size();
 	};
-	uint32 header[4] = { 0 };
-	if (!read(bytes::make_span(header))
-		|| header[0] != ComputeVersion(id)
-		|| header[1] != size
-		|| header[2] != width
-		|| header[3] != height) {
-		return QImage();
-	}
 	auto result = QImage(
 		width,
 		height,
@@ -366,13 +396,18 @@ std::vector<QImage> LoadAndValidateSprites(int id) {
 }
 
 [[nodiscard]] bool UniversalInUse() {
+	// UniversalImages::generate() reads Universal sprites on a background
+	// thread until active Instances finish caching.
+	if ((InstanceNormal && InstanceNormal->generating())
+		|| (InstanceLarge && InstanceLarge->generating())) {
+		return true;
+	}
 #ifdef Q_OS_MACOS
-	// WHY: UniversalImages::generate() reads Universal sprites
-	// on a background thread until TouchbarInstance is cached.
-	return TouchbarInstance && TouchbarInstance->generating();
-#else // Q_OS_MACOS
-	return false;
+	if (TouchbarInstance && TouchbarInstance->generating()) {
+		return true;
+	}
 #endif // Q_OS_MACOS
+	return false;
 }
 
 void ClearUniversalChecked() {
@@ -519,9 +554,11 @@ void Init() {
 	if (style::Scale() != kScaleForTouchBar) {
 		TouchbarSize = int(style::ConvertScale(18 * 4 / 3.,
 			kScaleForTouchBar * style::DevicePixelRatio()));
-		TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
-		TouchbarEmoji = TouchbarInstance.get();
+		TouchbarInstance = nullptr;
+		TouchbarEmoji = nullptr;
 	} else {
+		TouchbarSize = -1;
+		TouchbarInstance = nullptr;
 		TouchbarEmoji = InstanceLarge.get();
 	}
 #endif
@@ -534,6 +571,7 @@ void Clear() {
 	InstanceNormal = nullptr;
 	InstanceLarge = nullptr;
 #ifdef Q_OS_MACOS
+	TouchbarSize = -1;
 	TouchbarInstance = nullptr;
 	TouchbarEmoji = nullptr;
 #endif
@@ -543,14 +581,27 @@ void ClearIrrelevantCache() {
 	Expects(SizeNormal > 0);
 	Expects(SizeLarge > 0);
 
-	crl::async([] {
+#ifdef Q_OS_MACOS
+	const auto touchbarSize = TouchbarSize;
+#endif // Q_OS_MACOS
+	crl::async([=] {
 		const auto folder = internal::CacheFileFolder();
 		const auto list = QDir(folder).entryList(QDir::Files);
 		const auto good1 = CacheFileNameMask(SizeNormal);
 		const auto good2 = CacheFileNameMask(SizeLarge);
+#ifdef Q_OS_MACOS
+		const auto goodTouchbar = (touchbarSize > 0)
+			? CacheFileNameMask(touchbarSize)
+			: QString();
+#endif // Q_OS_MACOS
 		const auto good3full = CurrentSettingPath();
 		for (const auto &name : list) {
-			if (!name.startsWith(good1) && !name.startsWith(good2)) {
+			if (!name.startsWith(good1)
+				&& !name.startsWith(good2)
+#ifdef Q_OS_MACOS
+				&& (goodTouchbar.isEmpty() || !name.startsWith(goodTouchbar))
+#endif // Q_OS_MACOS
+			) {
 				const auto full = folder + '/' + name;
 				if (full != good3full) {
 					QFile(full).remove();
@@ -558,6 +609,26 @@ void ClearIrrelevantCache() {
 			}
 		}
 	});
+}
+
+void ClearUnusedCache() {
+	MainEmojiMap.clear();
+	OtherEmojiMap.clear();
+
+	if (InstanceNormal) {
+		InstanceNormal->clearSprites();
+	}
+	if (InstanceLarge) {
+		InstanceLarge->clearSprites();
+	}
+#ifdef Q_OS_MACOS
+	if (TouchbarInstance) {
+		TouchbarInstance->clearSprites();
+	}
+#endif // Q_OS_MACOS
+	if (Universal && CanClearUniversal && !UniversalInUse()) {
+		Universal->clear();
+	}
 }
 
 int CurrentSetId() {
@@ -800,7 +871,11 @@ void Draw(QPainter &p, EmojiPtr emoji, int size, int x, int y) {
 	const auto s = (style::Scale() == kScaleForTouchBar)
 		? SizeLarge
 		: TouchbarSize;
-	if (size == s) {
+	if (s > 0 && size == s) {
+		if (!TouchbarEmoji && TouchbarSize > 0) {
+			TouchbarInstance = std::make_unique<Instance>(TouchbarSize);
+			TouchbarEmoji = TouchbarInstance.get();
+		}
 		TouchbarEmoji->draw(p, emoji, x, y);
 		return;
 	}
@@ -826,28 +901,54 @@ Instance::Instance(int size) : _id(Universal->id()), _size(size) {
 bool Instance::cached() const {
 	Expects(Universal != nullptr);
 
-	return (Universal->id() == _id) && (_sprites.size() == SpritesCount);
+	return (Universal->id() == _id)
+		&& (int(_cachedOnDisk.size()) == SpritesCount)
+		&& ranges::all_of(_cachedOnDisk, [](bool v) { return v; });
 }
 
-#ifdef Q_OS_MACOS
 bool Instance::generating() const {
 	// WHY: the guard lives until the on_main() callback ends,
 	// and in the last one cached() is already true.
 	return !cached() && _generating.alive();
 }
-#endif // Q_OS_MACOS
 
 void Instance::draw(QPainter &p, EmojiPtr emoji, int x, int y) {
 	if (_unsupported) {
 		return;
 	} else if (Universal && Universal->id() != _id) {
-		generateCache();
+		_id = Universal->id();
+		_unsupported = false;
+		_generating = nullptr;
+		readCache();
+		if (!cached()) {
+			generateCache();
+		} else {
+			ClearUniversalChecked();
+		}
 	}
 	const auto sprite = emoji->sprite();
-	if (sprite >= _sprites.size()) {
-		Assert(Universal != nullptr);
-		Universal->draw(p, emoji, _size, x, y);
-		return;
+	Assert(sprite >= 0 && sprite < int(_sprites.size()));
+	if (_sprites[sprite].isNull()) {
+		if (_cachedOnDisk[sprite]) {
+			auto image = LoadFromFile(_id, _size, sprite);
+			if (!image.isNull()) {
+				setSprite(sprite, std::move(image));
+			} else {
+				_cachedOnDisk[sprite] = false;
+			}
+		}
+		if (_sprites[sprite].isNull()) {
+			_neededSprites[sprite] = true;
+			if (!_generating.alive()) {
+				generateCache();
+			}
+			if (_unsupported) {
+				return;
+			}
+			Assert(Universal != nullptr);
+			Universal->draw(p, emoji, _size, x, y);
+			return;
+		}
 	}
 	p.drawPixmap(
 		QPoint(x, y),
@@ -855,13 +956,25 @@ void Instance::draw(QPainter &p, EmojiPtr emoji, int x, int y) {
 		QRect(emoji->column() * _size, emoji->row() * _size, _size, _size));
 }
 
-void Instance::readCache() {
-	for (auto i = 0; i != SpritesCount; ++i) {
-		auto image = LoadFromFile(_id, _size, i);
-		if (image.isNull()) {
-			return;
+void Instance::clearSprites() {
+	for (auto i = 0; i != int(_sprites.size()); ++i) {
+		if (i < int(_cachedOnDisk.size()) && _cachedOnDisk[i]) {
+			_sprites[i] = QPixmap();
 		}
-		pushSprite(std::move(image));
+	}
+	std::fill(_neededSprites.begin(), _neededSprites.end(), false);
+}
+
+void Instance::readCache() {
+	Expects(SpritesCount > 0);
+
+	_sprites.assign(SpritesCount, QPixmap());
+	_cachedOnDisk.assign(SpritesCount, false);
+	_neededSprites.assign(SpritesCount, false);
+	for (auto i = 0; i != SpritesCount; ++i) {
+		if (HasValidCacheFile(_id, _size, i)) {
+			_cachedOnDisk[i] = true;
+		}
 	}
 }
 
@@ -870,12 +983,20 @@ void Instance::checkUniversalImages() {
 
 	if (_id != Universal->id()) {
 		_id = Universal->id();
+		_unsupported = false;
 		_generating = nullptr;
-		_sprites.clear();
+		readCache();
 	}
 	if (!Universal->ensureLoaded()) {
 		if (Universal->id() != 0) {
 			ClearCurrentSetIdSync();
+			_id = Universal->id();
+			_unsupported = false;
+			_generating = nullptr;
+			readCache();
+			if (!Universal->ensureLoaded()) {
+				_unsupported = true;
+			}
 		} else {
 			_unsupported = true;
 		}
@@ -884,13 +1005,28 @@ void Instance::checkUniversalImages() {
 
 void Instance::generateCache() {
 	checkUniversalImages();
+	if (_unsupported) {
+		return;
+	}
 
 	const auto cachePath = internal::CacheFileFolder();
 	if (cachePath.isEmpty()) {
 		return;
 	}
+	auto index = -1;
+	for (auto i = 0; i != SpritesCount; ++i) {
+		if (!_cachedOnDisk[i]) {
+			index = i;
+			break;
+		}
+	}
+	if (index < 0) {
+		if (InstanceNormal && InstanceLarge && cached()) {
+			ClearUniversalChecked();
+		}
+		return;
+	}
 	const auto size = _size;
-	const auto index = _sprites.size();
 	crl::async([
 		=,
 		universal = Universal,
@@ -904,7 +1040,10 @@ void Instance::generateCache() {
 			if (universal != Universal) {
 				return;
 			}
-			pushSprite(std::move(image));
+			_cachedOnDisk[index] = true;
+			if (_neededSprites[index]) {
+				setSprite(index, std::move(image));
+			}
 			if (cached()) {
 				ClearUniversalChecked();
 			} else {
@@ -914,9 +1053,11 @@ void Instance::generateCache() {
 	});
 }
 
-void Instance::pushSprite(QImage &&data) {
-	_sprites.push_back(PixmapFromImage(std::move(data)));
-	_sprites.back().setDevicePixelRatio(style::DevicePixelRatio());
+void Instance::setSprite(int index, QImage &&data) {
+	Expects(index >= 0 && index < int(_sprites.size()));
+
+	_sprites[index] = PixmapFromImage(std::move(data));
+	_sprites[index].setDevicePixelRatio(style::DevicePixelRatio());
 }
 
 const std::shared_ptr<UniversalImages> &SourceImages() {

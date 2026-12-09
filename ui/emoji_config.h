@@ -29,6 +29,7 @@ void Init();
 void Clear();
 
 void ClearIrrelevantCache();
+void ClearUnusedCache();
 
 // Thread safe, callback is called on main thread.
 void SwitchToSet(int id, Fn<void(bool)> callback);
