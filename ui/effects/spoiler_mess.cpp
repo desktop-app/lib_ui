@@ -193,203 +193,9 @@ struct Particle {
 	return result;
 }
 
-[[nodiscard]] QString DefaultMaskCacheFolder() {
-	const auto base = Integration::Instance().emojiCacheFolder();
-	return base.isEmpty() ? QString() : (base + "/spoiler");
-}
-
-[[nodiscard]] std::optional<SpoilerMessCached> ReadDefaultMask(
-		const QString &folder,
-		const QString &name,
-		std::optional<SpoilerMessCached::Validator> validator) {
-	if (folder.isEmpty()) {
-		return {};
-	}
-	auto file = QFile(folder + '/' + name);
-	return (file.open(QIODevice::ReadOnly) && file.size() <= kMaxCacheSize)
-		? SpoilerMessCached::FromSerialized(file.readAll(), validator)
-		: std::nullopt;
-}
-
-void WriteDefaultMask(
-		const QString &folder,
-		const QString &name,
-		const SpoilerMessCached &mask) {
-	if (!QDir().mkpath(folder)) {
-		return;
-	}
-	const auto bytes = mask.serialize();
-	if (bytes.size() > kMaxCacheSize) {
-		return;
-	}
-	auto file = QFile(folder + '/' + name);
-	if (file.open(QIODevice::WriteOnly)) {
-		file.write(bytes);
-	}
-}
-
-void Register(not_null<SpoilerAnimation*> animation) {
-	if (DefaultAnimationManager) {
-		DefaultAnimationManager->add(animation);
-	} else {
-		new SpoilerAnimationManager(animation);
-	}
-}
-
-void Unregister(not_null<SpoilerAnimation*> animation) {
-	Expects(DefaultAnimationManager != nullptr);
-
-	DefaultAnimationManager->remove(animation);
-}
-
-struct DefaultSpoilerTasks {
-	std::mutex mutex;
-	std::condition_variable variable;
-	int running = 0;
-};
-
-[[nodiscard]] DefaultSpoilerTasks &DefaultSpoilerTasksData() {
-	static const auto result = new DefaultSpoilerTasks();
-	return *result;
-}
-
-void StartDefaultSpoilerTask() {
-	auto &tasks = DefaultSpoilerTasksData();
-	auto lock = std::unique_lock(tasks.mutex);
-	++tasks.running;
-}
-
-void FinishDefaultSpoilerTask() {
-	auto &tasks = DefaultSpoilerTasksData();
-	auto lock = std::unique_lock(tasks.mutex);
-	--tasks.running;
-	tasks.variable.notify_all();
-}
-
-// A generated mask reaches the cache only after the whole generation has
-// finished, so an exit taken in the middle of it throws the work away and
-// the next launch starts from scratch again. The owner passed to
-// PreloadTextSpoilerMask must therefore be one that dies while Qt's image
-// and file machinery is still alive, and this blocks there until every
-// posted task has finished reading, generating and writing its mask.
-void JoinDefaultSpoilerTasks() {
-	auto &tasks = DefaultSpoilerTasksData();
-	auto lock = std::unique_lock(tasks.mutex);
-	while (tasks.running > 0) {
-		tasks.variable.wait(lock);
-	}
-}
-
-// DescriptorFactory: (void) -> SpoilerMessDescriptor.
-// Postprocess: (unique_ptr<MessCached>) -> unique_ptr<MessCached>.
-template <typename DescriptorFactory, typename Postprocess>
-void PrepareDefaultSpoiler(
-		DefaultSpoiler &spoiler,
-		const char *nameFactory,
-		DescriptorFactory descriptorFactory,
-		Postprocess postprocess) {
-	if (spoiler.waiter.load()) {
-		return;
-	}
-	const auto waiter = new DefaultSpoilerWaiter();
-	auto expected = (DefaultSpoilerWaiter*)nullptr;
-	if (!spoiler.waiter.compare_exchange_strong(expected, waiter)) {
-		delete waiter;
-		return;
-	}
-	const auto name = QString::fromUtf8(nameFactory);
-	const auto folder = DefaultMaskCacheFolder();
-	const auto descriptor = descriptorFactory();
-	StartDefaultSpoilerTask();
-	crl::async([=, &spoiler] {
-		const auto finish = gsl::finally(FinishDefaultSpoilerTask);
-		auto cached = ReadDefaultMask(
-			folder,
-			name,
-			SpoilerMessCached::Validator{
-				.frameDuration = descriptor.frameDuration,
-				.framesCount = descriptor.framesCount,
-				.canvasSize = descriptor.canvasSize,
-			});
-		spoiler.cached = postprocess(cached
-			? std::make_unique<SpoilerMessCached>(std::move(*cached))
-			: std::make_unique<SpoilerMessCached>(
-				GenerateSpoilerMess(descriptor))
-		).release();
-		{
-			auto lock = std::unique_lock(waiter->mutex);
-			waiter->variable.notify_all();
-		}
-		if (!cached) {
-			WriteDefaultMask(folder, name, *spoiler.cached);
-		}
-	});
-}
-
-[[nodiscard]] const SpoilerMessCached &WaitDefaultSpoiler(
-		DefaultSpoiler &spoiler) {
-	const auto &cached = spoiler.cached;
-	if (const auto result = cached.load()) {
-		return *result;
-	}
-	const auto waiter = spoiler.waiter.load();
-	Assert(waiter != nullptr);
-	while (true) {
-		auto lock = std::unique_lock(waiter->mutex);
-		if (const auto result = cached.load()) {
-			return *result;
-		}
-		waiter->variable.wait(lock);
-	}
-}
-
-void PrepareTextSpoilerMask() {
-	PrepareDefaultSpoiler(
-		DefaultTextMask,
-		"text",
-		DefaultDescriptorText,
-		[](std::unique_ptr<SpoilerMessCached> cached) { return cached; });
-}
-
-} // namespace
-
-SpoilerAnimationManager::SpoilerAnimationManager(
-	not_null<SpoilerAnimation*> animation)
-: _animation([=](crl::time now) {
-	for (auto i = begin(_list); i != end(_list);) {
-		if ((*i)->repaint(now)) {
-			++i;
-		} else {
-			i = _list.erase(i);
-		}
-	}
-	destroyIfEmpty();
-})
-, _list{ { animation } } {
-	Expects(!DefaultAnimationManager);
-
-	DefaultAnimationManager = this;
-	_animation.start();
-}
-
-void SpoilerAnimationManager::add(not_null<SpoilerAnimation*> animation) {
-	_list.emplace(animation);
-}
-
-void SpoilerAnimationManager::remove(not_null<SpoilerAnimation*> animation) {
-	_list.remove(animation);
-	destroyIfEmpty();
-}
-
-void SpoilerAnimationManager::destroyIfEmpty() {
-	if (_list.empty()) {
-		Assert(DefaultAnimationManager == this);
-		delete base::take(DefaultAnimationManager);
-	}
-}
-
-SpoilerMessCached GenerateSpoilerMess(
-		const SpoilerMessDescriptor &descriptor) {
+[[nodiscard]] SpoilerMessCached GenerateSpoilerMessImpl(
+		const SpoilerMessDescriptor &descriptor,
+		bool maskOnly) {
 	Expects(descriptor.framesCount > 0);
 	Expects(descriptor.frameDuration > 0);
 	Expects(descriptor.particlesCount > 0);
@@ -478,11 +284,302 @@ SpoilerMessCached GenerateSpoilerMess(
 			}
 		}
 	}
+	p.end();
+	if (maskOnly) {
+		auto mask = QImage(width, height, QImage::Format_Alpha8);
+		const auto srcStride = image.bytesPerLine();
+		const auto dstStride = mask.bytesPerLine();
+		const auto srcBits = image.constBits();
+		const auto dstBits = mask.bits();
+		for (auto y = 0; y != height; ++y) {
+			const auto srcRow = reinterpret_cast<const QRgb*>(
+				srcBits + y * srcStride);
+			const auto dstRow = dstBits + y * dstStride;
+			for (auto x = 0; x != width; ++x) {
+				dstRow[x] = uchar(qAlpha(srcRow[x]));
+			}
+		}
+		image = std::move(mask);
+	}
 	return SpoilerMessCached(
 		std::move(image),
 		frames,
 		descriptor.frameDuration,
 		size);
+}
+
+[[nodiscard]] std::optional<SpoilerMessCached> FromSerializedImpl(
+		QByteArray data,
+		std::optional<SpoilerMessCached::Validator> validator,
+		bool maskOnly) {
+	const auto skip = sizeof(Header);
+	const auto length = data.size();
+	const auto bytes = reinterpret_cast<const uchar*>(data.constData());
+	if (length <= skip) {
+		return {};
+	}
+	auto header = Header();
+	memcpy(&header, bytes, skip);
+	if (header.version != kVersion
+		|| header.canvasSize <= 0
+		|| header.framesCount <= 0
+		|| header.frameDuration <= 0
+		|| (validator
+			&& (validator->frameDuration != header.frameDuration
+				|| validator->framesCount != header.framesCount
+				|| validator->canvasSize != header.canvasSize))
+		|| (skip + header.dataLength != length)
+		|| (XXH32(bytes + skip, header.dataLength, 0) != header.dataHash)) {
+		return {};
+	}
+	auto grayscale = QImage();
+	if (!grayscale.loadFromData(bytes + skip, header.dataLength, "PNG")
+		|| (grayscale.format() != QImage::Format_Grayscale8)) {
+		return {};
+	}
+	const auto count = header.framesCount;
+	const auto rows = (count + kFramesPerRow - 1) / kFramesPerRow;
+	const auto columns = std::min(count, kFramesPerRow);
+	const auto width = grayscale.width();
+	const auto height = grayscale.height();
+	if (QSize(width, height) != QSize(columns, rows) * header.canvasSize) {
+		return {};
+	}
+	if (maskOnly) {
+		if (!grayscale.reinterpretAsFormat(QImage::Format_Alpha8)) {
+			return {};
+		}
+		return SpoilerMessCached(
+			std::move(grayscale),
+			count,
+			header.frameDuration,
+			header.canvasSize);
+	}
+	auto image = QImage(width, height, QImage::Format_ARGB32_Premultiplied);
+	{
+		Assert(image.bytesPerLine() % 4 == 0);
+		auto toints = reinterpret_cast<uint32*>(image.bits());
+		auto frombytes = grayscale.constBits();
+		const auto toadd = (image.bytesPerLine() / 4) - width;
+		const auto fromadd = grayscale.bytesPerLine() - width;
+		for (auto y = 0; y != height; ++y) {
+			for (auto x = 0; x != width; ++x) {
+				const auto byte = uint32(*frombytes++);
+				*toints++ = (byte << 24) | (byte << 16) | (byte << 8) | byte;
+			}
+			toints += toadd;
+			frombytes += fromadd;
+		}
+	}
+	return SpoilerMessCached(
+		std::move(image),
+		count,
+		header.frameDuration,
+		header.canvasSize);
+}
+
+[[nodiscard]] QString DefaultMaskCacheFolder() {
+	const auto base = Integration::Instance().emojiCacheFolder();
+	return base.isEmpty() ? QString() : (base + "/spoiler");
+}
+
+[[nodiscard]] std::optional<SpoilerMessCached> ReadDefaultMask(
+		const QString &folder,
+		const QString &name,
+		std::optional<SpoilerMessCached::Validator> validator,
+		bool maskOnly) {
+	if (folder.isEmpty()) {
+		return {};
+	}
+	auto file = QFile(folder + '/' + name);
+	return (file.open(QIODevice::ReadOnly) && file.size() <= kMaxCacheSize)
+		? FromSerializedImpl(file.readAll(), validator, maskOnly)
+		: std::nullopt;
+}
+
+void WriteDefaultMask(
+		const QString &folder,
+		const QString &name,
+		const SpoilerMessCached &mask) {
+	if (!QDir().mkpath(folder)) {
+		return;
+	}
+	const auto bytes = mask.serialize();
+	if (bytes.size() > kMaxCacheSize) {
+		return;
+	}
+	auto file = QFile(folder + '/' + name);
+	if (file.open(QIODevice::WriteOnly)) {
+		file.write(bytes);
+	}
+}
+
+void Register(not_null<SpoilerAnimation*> animation) {
+	if (DefaultAnimationManager) {
+		DefaultAnimationManager->add(animation);
+	} else {
+		new SpoilerAnimationManager(animation);
+	}
+}
+
+void Unregister(not_null<SpoilerAnimation*> animation) {
+	Expects(DefaultAnimationManager != nullptr);
+
+	DefaultAnimationManager->remove(animation);
+}
+
+struct DefaultSpoilerTasks {
+	std::mutex mutex;
+	std::condition_variable variable;
+	int running = 0;
+};
+
+[[nodiscard]] DefaultSpoilerTasks &DefaultSpoilerTasksData() {
+	static const auto result = new DefaultSpoilerTasks();
+	return *result;
+}
+
+void StartDefaultSpoilerTask() {
+	auto &tasks = DefaultSpoilerTasksData();
+	auto lock = std::unique_lock(tasks.mutex);
+	++tasks.running;
+}
+
+void FinishDefaultSpoilerTask() {
+	auto &tasks = DefaultSpoilerTasksData();
+	auto lock = std::unique_lock(tasks.mutex);
+	--tasks.running;
+	tasks.variable.notify_all();
+}
+
+// A generated mask reaches the cache only after the whole generation has
+// finished, so an exit taken in the middle of it throws the work away and
+// the next launch starts from scratch again. The owner passed to
+// RegisterSpoilerTasksLifetime must therefore be one that dies while Qt's
+// image and file machinery is still alive, and this blocks there until every
+// posted task has finished reading, generating and writing its mask.
+void JoinDefaultSpoilerTasks() {
+	auto &tasks = DefaultSpoilerTasksData();
+	auto lock = std::unique_lock(tasks.mutex);
+	while (tasks.running > 0) {
+		tasks.variable.wait(lock);
+	}
+}
+
+// DescriptorFactory: (void) -> SpoilerMessDescriptor.
+// Postprocess: (unique_ptr<MessCached>) -> unique_ptr<MessCached>.
+template <typename DescriptorFactory, typename Postprocess>
+void PrepareDefaultSpoiler(
+		DefaultSpoiler &spoiler,
+		const char *nameFactory,
+		DescriptorFactory descriptorFactory,
+		Postprocess postprocess,
+		bool maskOnly) {
+	if (spoiler.waiter.load()) {
+		return;
+	}
+	const auto waiter = new DefaultSpoilerWaiter();
+	auto expected = (DefaultSpoilerWaiter*)nullptr;
+	if (!spoiler.waiter.compare_exchange_strong(expected, waiter)) {
+		delete waiter;
+		return;
+	}
+	const auto name = QString::fromUtf8(nameFactory);
+	const auto folder = DefaultMaskCacheFolder();
+	const auto descriptor = descriptorFactory();
+	StartDefaultSpoilerTask();
+	crl::async([=, &spoiler] {
+		const auto finish = gsl::finally(FinishDefaultSpoilerTask);
+		auto cached = ReadDefaultMask(
+			folder,
+			name,
+			SpoilerMessCached::Validator{
+				.frameDuration = descriptor.frameDuration,
+				.framesCount = descriptor.framesCount,
+				.canvasSize = descriptor.canvasSize,
+			},
+			maskOnly);
+		spoiler.cached = postprocess(cached
+			? std::make_unique<SpoilerMessCached>(std::move(*cached))
+			: std::make_unique<SpoilerMessCached>(
+				GenerateSpoilerMessImpl(descriptor, maskOnly))
+		).release();
+		{
+			auto lock = std::unique_lock(waiter->mutex);
+			waiter->variable.notify_all();
+		}
+		if (!cached) {
+			WriteDefaultMask(folder, name, *spoiler.cached);
+		}
+	});
+}
+
+[[nodiscard]] const SpoilerMessCached &WaitDefaultSpoiler(
+		DefaultSpoiler &spoiler) {
+	const auto &cached = spoiler.cached;
+	if (const auto result = cached.load()) {
+		return *result;
+	}
+	const auto waiter = spoiler.waiter.load();
+	Assert(waiter != nullptr);
+	while (true) {
+		auto lock = std::unique_lock(waiter->mutex);
+		if (const auto result = cached.load()) {
+			return *result;
+		}
+		waiter->variable.wait(lock);
+	}
+}
+
+void PrepareTextSpoilerMask() {
+	PrepareDefaultSpoiler(
+		DefaultTextMask,
+		"text",
+		DefaultDescriptorText,
+		[](std::unique_ptr<SpoilerMessCached> cached) { return cached; },
+		true);
+}
+
+} // namespace
+
+SpoilerAnimationManager::SpoilerAnimationManager(
+	not_null<SpoilerAnimation*> animation)
+: _animation([=](crl::time now) {
+	for (auto i = begin(_list); i != end(_list);) {
+		if ((*i)->repaint(now)) {
+			++i;
+		} else {
+			i = _list.erase(i);
+		}
+	}
+	destroyIfEmpty();
+})
+, _list{ { animation } } {
+	Expects(!DefaultAnimationManager);
+
+	DefaultAnimationManager = this;
+	_animation.start();
+}
+
+void SpoilerAnimationManager::add(not_null<SpoilerAnimation*> animation) {
+	_list.emplace(animation);
+}
+
+void SpoilerAnimationManager::remove(not_null<SpoilerAnimation*> animation) {
+	_list.remove(animation);
+	destroyIfEmpty();
+}
+
+void SpoilerAnimationManager::destroyIfEmpty() {
+	if (_list.empty()) {
+		Assert(DefaultAnimationManager == this);
+		delete base::take(DefaultAnimationManager);
+	}
+}
+
+SpoilerMessCached GenerateSpoilerMess(
+		const SpoilerMessDescriptor &descriptor) {
+	return GenerateSpoilerMessImpl(descriptor, false);
 }
 
 void FillSpoilerRect(
@@ -748,8 +845,23 @@ QByteArray SpoilerMessCached::serialize() const {
 	};
 	const auto width = int(_image.width());
 	const auto height = int(_image.height());
-	auto grayscale = QImage(width, height, QImage::Format_Grayscale8);
-	{
+	auto grayscale = QImage();
+	if (_image.format() == QImage::Format_Grayscale8) {
+		grayscale = _image;
+	} else if (_image.depth() == 8) {
+		grayscale = QImage(width, height, QImage::Format_Grayscale8);
+		auto tobytes = grayscale.bits();
+		auto frombytes = _image.constBits();
+		const auto tostride = grayscale.bytesPerLine();
+		const auto fromstride = _image.bytesPerLine();
+		for (auto y = 0; y != height; ++y) {
+			memcpy(tobytes, frombytes, width);
+			tobytes += tostride;
+			frombytes += fromstride;
+		}
+	} else {
+		Assert(_image.depth() == 32);
+		grayscale = QImage(width, height, QImage::Format_Grayscale8);
 		auto tobytes = grayscale.bits();
 		auto frombytes = _image.constBits();
 		const auto toadd = grayscale.bytesPerLine() - width;
@@ -778,61 +890,7 @@ QByteArray SpoilerMessCached::serialize() const {
 std::optional<SpoilerMessCached> SpoilerMessCached::FromSerialized(
 		QByteArray data,
 		std::optional<Validator> validator) {
-	const auto skip = sizeof(Header);
-	const auto length = data.size();
-	const auto bytes = reinterpret_cast<const uchar*>(data.constData());
-	if (length <= skip) {
-		return {};
-	}
-	auto header = Header();
-	memcpy(&header, bytes, skip);
-	if (header.version != kVersion
-		|| header.canvasSize <= 0
-		|| header.framesCount <= 0
-		|| header.frameDuration <= 0
-		|| (validator
-			&& (validator->frameDuration != header.frameDuration
-				|| validator->framesCount != header.framesCount
-				|| validator->canvasSize != header.canvasSize))
-		|| (skip + header.dataLength != length)
-		|| (XXH32(bytes + skip, header.dataLength, 0) != header.dataHash)) {
-		return {};
-	}
-	auto grayscale = QImage();
-	if (!grayscale.loadFromData(bytes + skip, header.dataLength, "PNG")
-		|| (grayscale.format() != QImage::Format_Grayscale8)) {
-		return {};
-	}
-	const auto count = header.framesCount;
-	const auto rows = (count + kFramesPerRow - 1) / kFramesPerRow;
-	const auto columns = std::min(count, kFramesPerRow);
-	const auto width = grayscale.width();
-	const auto height = grayscale.height();
-	if (QSize(width, height) != QSize(columns, rows) * header.canvasSize) {
-		return {};
-	}
-	auto image = QImage(width, height, QImage::Format_ARGB32_Premultiplied);
-	{
-		Assert(image.bytesPerLine() % 4 == 0);
-		auto toints = reinterpret_cast<uint32*>(image.bits());
-		auto frombytes = grayscale.constBits();
-		const auto toadd = (image.bytesPerLine() / 4) - width;
-		const auto fromadd = grayscale.bytesPerLine() - width;
-		for (auto y = 0; y != height; ++y) {
-			for (auto x = 0; x != width; ++x) {
-				const auto byte = uint32(*frombytes++);
-				*toints++ = (byte << 24) | (byte << 16) | (byte << 8) | byte;
-			}
-			toints += toadd;
-			frombytes += fromadd;
-		}
-
-	}
-	return SpoilerMessCached(
-		std::move(image),
-		count,
-		header.frameDuration,
-		header.canvasSize);
+	return FromSerializedImpl(std::move(data), std::move(validator), false);
 }
 
 SpoilerAnimation::SpoilerAnimation(Fn<void()> repaint)
@@ -883,8 +941,12 @@ bool SpoilerAnimation::repaint(crl::time now) {
 	return true;
 }
 
-void PreloadTextSpoilerMask(rpl::lifetime &lifetime) {
+void RegisterSpoilerTasksLifetime(rpl::lifetime &lifetime) {
 	lifetime.add(JoinDefaultSpoilerTasks);
+}
+
+void PreloadTextSpoilerMask(rpl::lifetime &lifetime) {
+	RegisterSpoilerTasksLifetime(lifetime);
 	PrepareTextSpoilerMask();
 }
 
@@ -918,7 +980,8 @@ void PreloadImageSpoiler() {
 		DefaultImageCached,
 		"image",
 		DefaultDescriptorImage,
-		postprocess);
+		postprocess,
+		false);
 }
 
 const SpoilerMessCached &DefaultImageSpoiler() {
