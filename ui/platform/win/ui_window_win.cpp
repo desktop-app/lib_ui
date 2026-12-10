@@ -21,6 +21,7 @@
 #include "base/invoke_queued.h"
 #include "base/debug_log.h"
 #include "styles/palette.h"
+#include "styles/style_layers.h"
 #include "styles/style_widgets.h"
 
 #include <QtCore/QPoint>
@@ -387,7 +388,69 @@ void WindowHelper::updateShadow() {
 }
 
 void WindowHelper::updateCornersRounding() {
-	if (!_handle || !::Platform::IsWindows11OrGreater()) {
+	if (!_handle) {
+		return;
+	} else if (!::Platform::IsWindows8OrGreater()) {
+		if (_updatingCornersRounding) {
+			return;
+		}
+		_updatingCornersRounding = true;
+		const auto guard = gsl::finally([&] {
+			_updatingCornersRounding = false;
+		});
+		const auto rounded = !_title->isHidden()
+			&& IsThemeActive()
+			&& !IsZoomed(_handle)
+			&& !IsIconic(_handle)
+			&& !_isFullScreen;
+		if (!rounded) {
+			if (_roundedRegionRadius
+				&& SetWindowRgn(_handle, nullptr, TRUE)) {
+				_roundedRegionSize = QSize();
+				_roundedRegionRadius = 0;
+			}
+			return;
+		}
+		auto rect = RECT();
+		if (!GetWindowRect(_handle, &rect)) {
+			return;
+		}
+		const auto size = QSize(
+			rect.right - rect.left,
+			rect.bottom - rect.top);
+		if (size.isEmpty()) {
+			return;
+		}
+		const auto radius = qMax(
+			1,
+			qRound(st::boxRadius * window()->devicePixelRatioF()));
+		if (_roundedRegionSize == size && _roundedRegionRadius == radius) {
+			return;
+		}
+		// GDI excludes the final row and column of a rounded rectangle.
+		auto region = CreateRoundRectRgn(
+			0,
+			0,
+			size.width() + 1,
+			size.height() + 1,
+			2 * radius,
+			2 * radius);
+		if (!region) {
+			return;
+		}
+		const auto destroyRegion = gsl::finally([&] {
+			if (region) {
+				DeleteObject(region);
+			}
+		});
+		if (SetWindowRgn(_handle, region, TRUE)) {
+			// Windows owns the region after a successful SetWindowRgn.
+			region = nullptr;
+			_roundedRegionSize = size;
+			_roundedRegionRadius = radius;
+		}
+		return;
+	} else if (!::Platform::IsWindows11OrGreater()) {
 		return;
 	}
 	const auto preference = (_isFullScreen || _isMaximizedAndTranslucent)
@@ -492,7 +555,12 @@ void WindowHelper::init() {
 	_title->show();
 
 	window()->winIdValue() | rpl::on_next([=](WId winId) {
-		_handle = reinterpret_cast<HWND>(winId);
+		const auto handle = reinterpret_cast<HWND>(winId);
+		if (_handle != handle) {
+			_roundedRegionSize = QSize();
+			_roundedRegionRadius = 0;
+		}
+		_handle = handle;
 
 		if (_handle) {
 			_dpi = GetDpiForWindowSupported()
@@ -553,6 +621,9 @@ void WindowHelper::init() {
 
 	_dpi.value() | rpl::on_next([=](uint dpi) {
 		updateMargins();
+		if (!::Platform::IsWindows8OrGreater()) {
+			updateCornersRounding();
+		}
 	}, window()->lifetime());
 
 	if (_handle && !::Platform::IsWindows8OrGreater()) {
@@ -603,6 +674,14 @@ bool WindowHelper::filterNativeEvent(
 	}
 
 	switch (msg) {
+
+	case WM_THEMECHANGED:
+	case WM_DWMCOMPOSITIONCHANGED: {
+		if (!::Platform::IsWindows8OrGreater()) {
+			_roundedRegionSize = QSize();
+			updateCornersRounding();
+		}
+	} return false;
 
 	case WM_SYSCOMMAND: {
 		// Win+Up / system menu arrive here before any state change,
@@ -790,6 +869,9 @@ bool WindowHelper::filterNativeEvent(
 				window()->windowHandle()->windowStateChanged(state);
 			}
 			updateMargins();
+			if (!::Platform::IsWindows8OrGreater()) {
+				updateCornersRounding();
+			}
 			_title->refreshAdditionalPaddings(_handle);
 			if (_shadow) {
 				const auto changes = (wParam == SIZE_MINIMIZED

@@ -92,10 +92,13 @@ private:
 	std::optional<WindowShadow> _shadow;
 	rpl::variable<uint> _dpi;
 	QMargins _marginsDelta, _rcWorkDelta;
+	QSize _roundedRegionSize;
 	std::optional<int> _minimumBodyHeight;
 	std::optional<int> _maximumBodyHeight;
 	HWND _handle = nullptr;
+	int _roundedRegionRadius = 0;
 	bool _updatingMargins = false;
+	bool _updatingCornersRounding = false;
 	bool _isFullScreen = false;
 	bool _isMaximizedAndTranslucent = false;
 	bool _cloakedForPlacement = false;
