@@ -844,11 +844,26 @@ void AppendEscaped(QString &result, QStringView text, bool preserveNewlines) {
 	return std::nullopt;
 }
 
+[[nodiscard]] bool IsEntityName(QStringView entity) {
+	return !entity.isEmpty()
+		&& std::all_of(
+			entity.begin(),
+			entity.end(),
+			[](QChar ch) {
+				return ((ch >= 'a') && (ch <= 'z'))
+					|| ((ch >= 'A') && (ch <= 'Z'))
+					|| ((ch >= '0') && (ch <= '9'));
+			});
+}
+
 [[nodiscard]] std::optional<QString> DecodeNamedEntity(
 		QStringView entity,
 		NamedEntityCache &cache) {
 	if (const auto common = DecodeCommonNamedEntity(entity)) {
 		return common;
+	} else if (!IsEntityName(entity)) {
+		// fromHtml() would parse anything else as markup and load resources.
+		return std::nullopt;
 	}
 	const auto key = entity.toString();
 	const auto cached = cache.constFind(key);
