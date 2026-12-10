@@ -402,9 +402,47 @@ std::array<QImage, 4> PrepareCorners(
 	return result;
 }
 
-bool IsSvgFormat(const QByteArray &format) {
-	const auto lower = format.toLower();
-	return (lower == "svg") || (lower == "svgz");
+QByteArray DetectFormat(not_null<QIODevice*> device) {
+	struct Format {
+		QByteArray name;
+		QByteArray magic;
+		int offset = 0;
+	};
+	static const auto kFormats = std::array{
+		Format{ "jpeg"_q, "\xFF\xD8"_q },
+		Format{ "webp"_q, "WEBP"_q, 8 },
+		Format{ "png"_q, "\x89PNG\r\n\x1A\n"_q },
+		Format{ "gif"_q, "GIF8"_q },
+		Format{ "bmp"_q, "BM"_q },
+		Format{ "avif"_q, "ftyp"_q, 4 },
+		Format{ "heif"_q, "ftyp"_q, 4 },
+		Format{ "jxl"_q, "\xFF\x0A"_q },
+		Format{ "jxl"_q, "JXL "_q, 4 },
+		Format{ "qoi"_q, "qoif"_q },
+	};
+	if (!device->isOpen() && !device->open(QIODevice::ReadOnly)) {
+		return {};
+	}
+	const auto head = device->peek(12);
+	for (const auto &format : kFormats) {
+		const auto &magic = format.magic;
+		if (head.mid(format.offset, magic.size()) != magic) {
+			continue;
+		}
+		auto reader = QImageReader(device, format.name);
+		reader.setAutoDetectImageFormat(false);
+		if (reader.canRead()) {
+			return format.name;
+		}
+	}
+	return {};
+}
+
+QByteArray DetectFormat(const QString &path) {
+	auto file = QFile(path);
+	return file.open(QIODevice::ReadOnly)
+		? DetectFormat(&file)
+		: QByteArray();
 }
 
 namespace {
@@ -508,21 +546,13 @@ namespace {
 		return {};
 	}
 	auto buffer = QBuffer(&bytes);
-	auto reader = QImageReader(&buffer);
-	reader.setAutoTransform(true);
-	if (!reader.canRead()) {
+	const auto format = DetectFormat(&buffer);
+	if (format.isEmpty()) {
 		return {};
 	}
-	const auto format = reader.format().toLower();
-	if (IsSvgFormat(format)) {
-		const auto svg = (format == "svgz") ? UnpackGzip(bytes) : bytes;
-		const auto sanitized = SanitizeSvg(svg);
-		if (sanitized.isEmpty()) {
-			LOG(("Svg Error: Unsafe data."));
-			return {};
-		}
-		return RenderSanitizedSvg(sanitized, args);
-	}
+	auto reader = QImageReader(&buffer, format);
+	reader.setAutoDetectImageFormat(false);
+	reader.setAutoTransform(true);
 	const auto size = reader.size();
 	if (size.width() <= 0
 		|| size.height() <= 0
@@ -530,7 +560,7 @@ namespace {
 		return {};
 	}
 	auto result = ReadResult();
-	result.format = reader.format().toLower();
+	result.format = format;
 	result.animated = reader.supportsAnimation()
 		&& (reader.imageCount() > 1);
 	if (!reader.read(&result.image) || result.image.isNull()) {

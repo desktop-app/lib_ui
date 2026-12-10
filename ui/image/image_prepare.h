@@ -127,7 +127,8 @@ struct ReadResult {
 };
 [[nodiscard]] ReadResult Read(ReadArgs &&args);
 
-[[nodiscard]] bool IsSvgFormat(const QByteArray &format);
+[[nodiscard]] QByteArray DetectFormat(not_null<QIODevice*> device);
+[[nodiscard]] QByteArray DetectFormat(const QString &path);
 
 enum class Option {
 	None                  = 0,
