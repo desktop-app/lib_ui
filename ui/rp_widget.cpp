@@ -471,6 +471,10 @@ QString RpWidget::accessibilityChildSubItemName(int row, int column) const {
 	return QString();
 }
 
+QString RpWidget::accessibilityChildSubItemDescription(int row, int column) const {
+	return QString();
+}
+
 QString RpWidget::accessibilityChildSubItemValue(int row, int column) const {
 	return QString();
 }
