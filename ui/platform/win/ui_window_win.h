@@ -98,7 +98,7 @@ private:
 	HWND _handle = nullptr;
 	int _roundedRegionRadius = 0;
 	bool _updatingMargins = false;
-	bool _updatingCornersRounding = false;
+	bool _cornersRoundingScheduled = false;
 	bool _isFullScreen = false;
 	bool _isMaximizedAndTranslucent = false;
 	bool _cloakedForPlacement = false;

@@ -391,64 +391,71 @@ void WindowHelper::updateCornersRounding() {
 	if (!_handle) {
 		return;
 	} else if (!::Platform::IsWindows8OrGreater()) {
-		if (_updatingCornersRounding) {
+		if (_cornersRoundingScheduled) {
 			return;
 		}
-		_updatingCornersRounding = true;
-		const auto guard = gsl::finally([&] {
-			_updatingCornersRounding = false;
-		});
-		const auto rounded = !_title->isHidden()
-			&& IsThemeActive()
-			&& !IsZoomed(_handle)
-			&& !IsIconic(_handle)
-			&& !_isFullScreen;
-		if (!rounded) {
-			if (_roundedRegionRadius
-				&& SetWindowRgn(_handle, nullptr, TRUE)) {
-				_roundedRegionSize = QSize();
-				_roundedRegionRadius = 0;
+		_cornersRoundingScheduled = true;
+		InvokeQueued(window().get(), [=] {
+			_cornersRoundingScheduled = false;
+			if (!_handle) {
+				return;
 			}
-			return;
-		}
-		auto rect = RECT();
-		if (!GetWindowRect(_handle, &rect)) {
-			return;
-		}
-		const auto size = QSize(
-			rect.right - rect.left,
-			rect.bottom - rect.top);
-		if (size.isEmpty()) {
-			return;
-		}
-		const auto radius = qMax(
-			1,
-			qRound(st::boxRadius * window()->devicePixelRatioF()));
-		if (_roundedRegionSize == size && _roundedRegionRadius == radius) {
-			return;
-		}
-		// GDI excludes the final row and column of a rounded rectangle.
-		auto region = CreateRoundRectRgn(
-			0,
-			0,
-			size.width() + 1,
-			size.height() + 1,
-			2 * radius,
-			2 * radius);
-		if (!region) {
-			return;
-		}
-		const auto destroyRegion = gsl::finally([&] {
-			if (region) {
-				DeleteObject(region);
+			const auto rounded = !_title->isHidden()
+				&& IsThemeActive()
+				&& !IsZoomed(_handle)
+				&& !IsIconic(_handle)
+				&& !_isFullScreen;
+			if (!rounded) {
+				if (_roundedRegionRadius
+					&& SetWindowRgn(_handle, nullptr, TRUE)) {
+					_roundedRegionSize = QSize();
+					_roundedRegionRadius = 0;
+				}
+				return;
+			}
+			auto rect = RECT();
+			if (!GetWindowRect(_handle, &rect)) {
+				return;
+			}
+			const auto size = QSize(
+				rect.right - rect.left,
+				rect.bottom - rect.top);
+			if (size.isEmpty()) {
+				return;
+			}
+			const auto radius = qMax(
+				1,
+				qRound(st::boxRadius * window()->devicePixelRatioF()));
+			if (_roundedRegionSize == size
+				&& _roundedRegionRadius == radius) {
+				auto regionRect = RECT();
+				if (GetWindowRgnBox(_handle, &regionRect) == COMPLEXREGION) {
+					return;
+				}
+			}
+			// GDI excludes the final row and column of a rounded rectangle.
+			auto region = CreateRoundRectRgn(
+				0,
+				0,
+				size.width() + 1,
+				size.height() + 1,
+				2 * radius,
+				2 * radius);
+			if (!region) {
+				return;
+			}
+			const auto destroyRegion = gsl::finally([&] {
+				if (region) {
+					DeleteObject(region);
+				}
+			});
+			if (SetWindowRgn(_handle, region, TRUE)) {
+				// Windows owns the region after a successful SetWindowRgn.
+				region = nullptr;
+				_roundedRegionSize = size;
+				_roundedRegionRadius = radius;
 			}
 		});
-		if (SetWindowRgn(_handle, region, TRUE)) {
-			// Windows owns the region after a successful SetWindowRgn.
-			region = nullptr;
-			_roundedRegionSize = size;
-			_roundedRegionRadius = radius;
-		}
 		return;
 	} else if (!::Platform::IsWindows11OrGreater()) {
 		return;
