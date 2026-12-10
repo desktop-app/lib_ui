@@ -40,7 +40,10 @@ constexpr auto kMaxReferenceExpansion = 500 * 1000;
 		|| IsName(name, "animateColor")
 		|| IsName(name, "animateMotion")
 		|| IsName(name, "animateTransform")
-		|| IsName(name, "set");
+		|| IsName(name, "set")
+		|| IsName(name, "marker")
+		|| IsName(name, "text")
+		|| IsName(name, "textArea");
 }
 
 [[nodiscard]] bool IsPatternOrMask(const QString &name) {
@@ -88,13 +91,23 @@ constexpr auto kMaxReferenceExpansion = 500 * 1000;
 	auto index = 0;
 	while (true) {
 		index = text.indexOf(
-			QLatin1String("url("),
+			QLatin1String("url"),
 			index,
 			Qt::CaseInsensitive);
 		if (index < 0) {
 			return true;
 		}
-		const auto start = index + 4;
+		// QtSvg before 6.12 skips spaces between "url" and "(".
+		auto start = index + 3;
+		while ((start < text.size()) && text.at(start).isSpace()) {
+			++start;
+		}
+		if ((start >= text.size())
+			|| (text.at(start) != QLatin1Char('('))) {
+			index += 3;
+			continue;
+		}
+		++start;
 		const auto end = text.indexOf(QLatin1Char(')'), start);
 		if (end < 0) {
 			return false;
@@ -115,7 +128,8 @@ constexpr auto kMaxReferenceExpansion = 500 * 1000;
 		return true;
 	}
 	if (text.contains(QLatin1String("@keyframes"), Qt::CaseInsensitive)
-		|| text.contains(QLatin1String("animation"), Qt::CaseInsensitive)) {
+		|| text.contains(QLatin1String("animation"), Qt::CaseInsensitive)
+		|| text.contains(QLatin1String("marker"), Qt::CaseInsensitive)) {
 		return true;
 	}
 	auto ignored = QList<QString>();
@@ -687,7 +701,8 @@ struct CssSymbol {
 	for (const auto &attribute : attributes) {
 		const auto name = attribute.name().toString();
 		const auto value = attribute.value().toString();
-		if (name.startsWith(QLatin1String("on"), Qt::CaseInsensitive)) {
+		if (name.startsWith(QLatin1String("on"), Qt::CaseInsensitive)
+			|| name.startsWith(QLatin1String("marker"), Qt::CaseInsensitive)) {
 			return false;
 		}
 		if (IsName(name, "href") && !IsAllowedReference(value)) {
@@ -701,7 +716,7 @@ struct CssSymbol {
 		}
 		if (!IsName(name, "href")
 			&& !IsName(name, "style")
-			&& value.contains(QLatin1String("url("), Qt::CaseInsensitive)) {
+			&& value.contains(QLatin1String("url"), Qt::CaseInsensitive)) {
 			auto ignored = QList<QString>();
 			if (!CollectUrlReferences(value, ignored)) {
 				return false;
@@ -919,6 +934,7 @@ struct SourceAggregate {
 
 struct OpenElement {
 	QList<int> keys;
+	QList<int> paints;
 	bool marked = false;
 };
 
@@ -1064,6 +1080,7 @@ QByteArray SanitizeSvg(const QByteArray &bytes) {
 	auto keyToBlocks = QHash<int, QList<int>>();
 	auto elementTypeById = QHash<int, QString>();
 	auto exposedAncestorKeys = QSet<int>();
+	auto exposedAncestorPaints = QSet<int>();
 	auto openElements = QList<OpenElement>();
 	auto idMap = QHash<InternKey, int>();
 	const auto seed = QHashSeed::globalSeed();
@@ -1173,9 +1190,12 @@ QByteArray SanitizeSvg(const QByteArray &bytes) {
 					for (const auto key : openElements[a].keys) {
 						exposedAncestorKeys.insert(key);
 					}
+					for (const auto paint : openElements[a].paints) {
+						exposedAncestorPaints.insert(paint);
+					}
 				}
 			}
-			openElements.push_back({ keys, false });
+			openElements.push_back({ keys, {}, false });
 			for (const auto &attribute : attributes) {
 				const auto attributeName = attribute.name().toString();
 				const auto value = attribute.value().toString();
@@ -1186,15 +1206,23 @@ QByteArray SanitizeSvg(const QByteArray &bytes) {
 					if (ScanInlineStyle(value, targets)) {
 						for (const auto &target : targets) {
 							addReference(target, depth);
+							openElements.back().paints.push_back(
+								intern(target));
 						}
 					}
 				} else if (value.contains(
-						QLatin1String("url("),
+						QLatin1String("url"),
 						Qt::CaseInsensitive)) {
+					const auto paint = IsName(attributeName, "fill")
+						|| IsName(attributeName, "stroke");
 					auto targets = QList<QString>();
 					if (CollectUrlReferences(value, targets)) {
 						for (const auto &target : targets) {
 							addReference(target, depth);
+							if (paint) {
+								openElements.back().paints.push_back(
+									intern(target));
+							}
 						}
 					}
 				}
@@ -1430,6 +1458,14 @@ QByteArray SanitizeSvg(const QByteArray &bytes) {
 				LOG(("Svg Sanitize: Reapplied stylesheet pattern reference."));
 				return {};
 			}
+		}
+	}
+	for (const auto target : exposedAncestorPaints) {
+		const auto type = elementTypeById.constFind(target);
+		if ((type != elementTypeById.cend()) && IsPatternOrMask(*type)) {
+			// QtSvg reapplies the paints of enclosing elements to a pattern.
+			LOG(("Svg Sanitize: Reapplied pattern reference."));
+			return {};
 		}
 	}
 	auto styleLowerBound = qint64(0);
