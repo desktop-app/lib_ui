@@ -341,6 +341,8 @@ PRIVATE
     ui/rp_widget.h
     ui/screen_reader_mode.cpp
     ui/screen_reader_mode.h
+    ui/ui_frame_requester.cpp
+    ui/ui_frame_requester.h
     ui/ui_rpl_filter.h
     ui/ui_touch_forward.cpp
     ui/ui_touch_forward.h

@@ -9,6 +9,7 @@
 #include "base/platform/base_platform_info.h"
 #include "base/options.h"
 #include "base/unique_qptr.h"
+#include "ui/ui_frame_requester.h"
 #include "ui/ui_utility.h"
 
 #include <crl/crl_time.h>
@@ -109,6 +110,7 @@ private:
 	void drag(not_null<QWheelEvent*> e, crl::time timestamp);
 	[[nodiscard]] bool flick(crl::time timestamp);
 	void flickTick(crl::time now);
+	void frame();
 	bool sendWheel(Qt::ScrollPhase phase, QPoint pixel, QPoint angle);
 	[[nodiscard]] Velocity dragVelocity(crl::time now) const;
 
@@ -127,6 +129,8 @@ private:
 	QPointF _flickEmittedPixel;
 	QPointF _flickEmittedAngle;
 	crl::time _flickStarted = 0;
+
+	FrameRequester _frames = FrameRequester([=] { frame(); });
 
 };
 
@@ -272,7 +276,7 @@ bool KineticScroller::flick(crl::time timestamp) {
 	_flickStarted = crl::now();
 	_state = Scrolling;
 	_stopMousePos = QCursor::pos();
-	_window->requestUpdate();
+	_frames.request(_window.data());
 	return true;
 }
 
@@ -310,6 +314,17 @@ void KineticScroller::flickTick(crl::time now) {
 		std::abs(_flickVelocity.pixel.y())) * remaining;
 	if (remainingThrow < kFlickRemainingThreshold) {
 		end(false);
+	}
+}
+
+void KineticScroller::frame() {
+	if (_state != Scrolling) {
+		return;
+	}
+	const auto window = _window;
+	flickTick(crl::now());
+	if (_state == Scrolling && _window == window && window) {
+		_frames.request(window.data());
 	}
 }
 
@@ -395,19 +410,6 @@ bool KineticScroller::eventFilter(
 	}
 	if (object != _window || _state != Scrolling) {
 		return false;
-	}
-	if (type == QEvent::UpdateRequest) {
-		const auto window = _window;
-		flickTick(crl::now());
-		if (_state == Scrolling && _window == window && window) {
-			window->requestUpdate();
-		}
-		// Consume: QWidgetWindow answers a window-level UpdateRequest
-		// with an unconditional full top-level repaint(). The scroll
-		// already invalidates exactly what it dirtied, and the widget
-		// repaint pipeline delivers its update requests to the widgets
-		// themselves, never through the window, so nothing is starved.
-		return true;
 	}
 	if (type == QEvent::MouseMove
 		|| type == QEvent::MouseButtonPress) {
