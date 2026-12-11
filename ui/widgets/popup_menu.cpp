@@ -218,9 +218,12 @@ void PopupMenu::checkSubmenuShow() {
 		return;
 	} else if (const auto item = _menu->findSelectedAction()) {
 		if (item->lastTriggeredSource() == Menu::TriggeredSource::Mouse) {
-			if (_submenus.contains(item)) {
-				item->setClicked(Menu::TriggeredSource::Mouse);
-			}
+			// Not setClicked(): the item may act on its own clicks.
+			popupSubmenuFromAction({
+				.action = item,
+				.actionTop = item->y(),
+				.source = Menu::TriggeredSource::Mouse,
+			});
 		}
 	}
 }
