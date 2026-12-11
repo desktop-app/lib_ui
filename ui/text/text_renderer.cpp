@@ -195,9 +195,9 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	_palette = context.palette ? context.palette : &st::defaultTextPalette;
 	_colors = context.colors;
 	_originalPen = _p->pen();
-	_originalPenSelected = (_palette->selectFg->c.alphaF() == 0)
-		? _originalPen
-		: _palette->selectFg->p;
+	const auto keepPen = (_palette->selectFg->c.alphaF() == 0);
+	_originalPenSelected = keepPen ? _originalPen : _palette->selectFg->p;
+	_selectedKeepsProgress = keepPen && context.progress.current;
 
 	_x = _startLeft = context.position.x();
 	_y = _startTop = context.position.y();
@@ -222,6 +222,7 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	_breakEverywhere = _geometry.breakEverywhere;
 	_spoilerCache = context.spoiler;
 	_selection = context.selection;
+	_progress = context.progress;
 	_highlight = context.highlight;
 	_fullWidthSelection = context.fullWidthSelection;
 	_align = context.align;
@@ -1509,7 +1510,71 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 				const auto position = QPointF(
 					x.toReal(),
 					(textY + baselineShift).toReal());
-				if (Q_UNLIKELY(hasSelected)) {
+				const auto outer = QRect(
+					QPoint(
+						x.toInt() - _lineHeight,
+						_y - _lineHeight),
+					QPoint(
+						(x + itemWidth).toInt() + _lineHeight,
+						_y + 2 * _lineHeight));
+				const auto drawWith = [&](const QPen &pen) {
+					_p->setPen(pen);
+					drawGlyphs(position);
+				};
+				const auto drawPart = [&](
+						int from,
+						int till,
+						const QPen &pen) {
+					if (from < till) {
+						_p->save();
+						_p->setClipRect(
+							QRect(from, outer.y(), till - from, outer.height()),
+							Qt::IntersectClip);
+						drawWith(pen);
+						_p->restore();
+					}
+				};
+				const auto drawNotSelected = [&] {
+					const auto &range = _progress.range;
+					const auto itemFrom = _localFrom + item.position + drawFrom;
+					const auto itemTill = _localFrom + item.position + drawTill;
+					const auto before = (itemFrom < range.from);
+					const auto after = (itemTill > range.to);
+					if (!_progress.current
+						|| _currentPen != &_originalPen
+						|| itemTill <= range.from) {
+						drawWith(*_currentPen);
+					} else if (itemFrom >= range.to) {
+						drawWith(*_progress.future);
+					} else if (!before && !after) {
+						drawWith(*_progress.current);
+					} else {
+						const auto current = findSelectTextRange(
+							item,
+							shaped,
+							drawFrom,
+							drawTill,
+							x,
+							itemWidth,
+							range);
+						const auto left = outer.x();
+						const auto right = outer.x() + outer.width();
+						const auto first = (rtl ? after : before)
+							? current.from.toInt()
+							: left;
+						const auto second = (rtl ? before : after)
+							? current.till.toInt()
+							: right;
+						const auto &said = *_currentPen;
+						const auto &future = *_progress.future;
+						drawPart(left, first, rtl ? future : said);
+						drawPart(first, second, *_progress.current);
+						drawPart(second, right, rtl ? said : future);
+					}
+				};
+				if (Q_UNLIKELY(hasSelected)
+					&& (!_selectedKeepsProgress
+						|| _currentPen != &_originalPen)) {
 					if (Q_UNLIKELY(hasNotSelected)) {
 						// The item is drawn twice, once clipped to the part
 						// that is selected and once to what is left of it.
@@ -1518,14 +1583,6 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 						// of standing in for everything outside the selection,
 						// and save/restore puts the clip back as it was rather
 						// than rebuilding it from clipRegion().
-						const auto outer = QRect(
-							QPoint(
-								x.toInt() - _lineHeight,
-								_y - _lineHeight),
-							QPoint(
-								(x + itemWidth).toInt() + _lineHeight,
-								_y + 2 * _lineHeight));
-
 						_p->save();
 						_p->setClipRect(selectedRect, Qt::IntersectClip);
 						_p->setPen(*_currentPenSelected);
@@ -1536,16 +1593,14 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 						_p->setClipRegion(
 							QRegion(outer) - selectedRect,
 							Qt::IntersectClip);
-						_p->setPen(*_currentPen);
-						drawGlyphs(position);
+						drawNotSelected();
 						_p->restore();
 					} else {
 						_p->setPen(*_currentPenSelected);
 						drawGlyphs(position);
 					}
 				} else {
-					_p->setPen(*_currentPen);
-					drawGlyphs(position);
+					drawNotSelected();
 				}
 				if (complexClipping) {
 					if (complexClippingEnabled) {
