@@ -266,6 +266,12 @@ struct LetterRect {
 	QRect rect;
 };
 
+struct ProgressPens {
+	TextSelection range;
+	const QPen *current = nullptr;
+	const QPen *future = nullptr;
+};
+
 struct PaintContext {
 	QPoint position;
 	int outerWidth = 0; // For automatic RTL Ui inversion.
@@ -286,6 +292,7 @@ struct PaintContext {
 
 	bool fullWidthSelection = true;
 	TextSelection selection;
+	ProgressPens progress;
 
 	HighlightInfoRequest *highlight = nullptr;
 

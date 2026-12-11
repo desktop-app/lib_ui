@@ -161,6 +161,7 @@ private:
 	std::span<SpecialColor> _colors;
 	bool _pausedEmoji = false;
 	bool _pausedSpoiler = false;
+	bool _selectedKeepsProgress = false;
 	style::align _align = style::al_topleft;
 	QPen _originalPen;
 	QPen _originalPenSelected;
@@ -176,6 +177,7 @@ private:
 	int _yFrom = 0;
 	int _yTo = 0;
 	TextSelection _selection = { 0, 0 };
+	ProgressPens _progress;
 	bool _fullWidthSelection = true;
 	HighlightInfoRequest *_highlight = nullptr;
 	HighlightBatch *_batch = nullptr;
