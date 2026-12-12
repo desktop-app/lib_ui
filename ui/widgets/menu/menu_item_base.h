@@ -11,6 +11,10 @@
 #include "ui/widgets/menu/menu_common.h"
 #include "styles/style_widgets.h"
 
+namespace Ui {
+class PopupMenu;
+} // namespace Ui
+
 namespace Ui::Menu {
 
 class Menu;
@@ -58,6 +62,8 @@ public:
 	virtual void setText(const QString &text);
 	[[nodiscard]] bool hasSubmenu() const;
 	virtual void setHasSubmenu(bool value);
+	void setSubmenu(PopupMenu *submenu);
+	std::vector<not_null<QWidget*>> accessibilityChildWidgets() const override;
 
 	[[nodiscard]] bool isCheckable() const;
 	[[nodiscard]] bool isChecked() const;
@@ -70,8 +76,11 @@ public:
 	virtual void trigger();
 
 	virtual void finishAnimating();
+	void clearState() override;
 
 protected:
+	bool eventHook(QEvent *e) override;
+
 	virtual void invokeHandler();
 	virtual void checkStateChanged() {
 	}
@@ -91,11 +100,12 @@ protected:
 
 private:
 	QString _label;
+	QPointer<PopupMenu> _submenu;
 	bool _hasSubmenu = false;
 	bool _checkable = false;
 	bool _checked = false;
-	bool _mousePressed = false;
 	int _index = -1;
+	Qt::MouseButtons _secondaryButtons;
 
 	rpl::variable<bool> _selected = false;
 	rpl::event_stream<> _clicks;

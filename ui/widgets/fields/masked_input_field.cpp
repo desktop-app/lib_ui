@@ -307,7 +307,10 @@ void MaskedInputField::setPlaceholder(rpl::producer<QString> placeholder) {
 void MaskedInputField::contextMenuEvent(QContextMenuEvent *e) {
 	if (const auto menu = createStandardContextMenu()) {
 		_contextMenu = base::make_unique_q<PopupMenu>(this, menu);
-		_contextMenu->popup(e->globalPos());
+		_contextMenu->popup(e->globalPos(),
+			(e->reason() == QContextMenuEvent::Keyboard)
+				? Menu::TriggeredSource::Keyboard
+				: Menu::TriggeredSource::Mouse);
 	}
 }
 

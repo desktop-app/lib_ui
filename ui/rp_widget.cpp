@@ -382,6 +382,9 @@ void AccessibilityState::writeTo(QAccessible::State &state) {
 	state.readOnly = readOnly ? 1 : 0;
 	state.selectable = selectable ? 1 : 0;
 	state.selected = selected ? 1 : 0;
+	state.collapsed |= collapsed;
+	state.expandable |= expandable;
+	state.expanded |= expanded;
 }
 
 RpWidget::RpWidget(QWidget *parent)
