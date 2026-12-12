@@ -313,7 +313,10 @@ constexpr auto kNvidiaNativeWaylandWsiSince = 545;
 		return {};
 	}
 	const auto info = rhi->driverInfo();
-	const auto software = (info.deviceType == QRhiDriverInfo::CpuDevice);
+	// Qt reports no device type on OpenGL, Mesa names its CPU rasterizers.
+	const auto software = (info.deviceType == QRhiDriverInfo::CpuDevice)
+		|| info.deviceName.contains("llvmpipe")
+		|| info.deviceName.contains("softpipe");
 	const auto compute = rhi->isFeatureSupported(QRhi::Compute);
 	LOG(("RHI: Probe backend=%1 device=%2 software=%3 compute=%4."
 		).arg(rhi->backendName()
