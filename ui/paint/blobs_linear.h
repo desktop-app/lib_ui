@@ -39,6 +39,9 @@ public:
 	void paint(QPainter &p, const QBrush &brush, int width);
 	void updateLevel(crl::time dt);
 
+	[[nodiscard]] const LinearBlob &at(int index) const {
+		return _blobs[index];
+	}
 	[[nodiscard]] float maxRadius() const;
 	[[nodiscard]] int size() const;
 	[[nodiscard]] float64 currentLevel() const;

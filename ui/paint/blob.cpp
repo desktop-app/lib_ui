@@ -171,6 +171,12 @@ LinearBlob::LinearBlob(
 , _segments(_segmentsCount) {
 }
 
+float64 LinearBlob::radiusAt(int index) const {
+	const auto &segment = _segments[index];
+	return segment.radius.current * (1. - segment.progress)
+		+ segment.radius.next * segment.progress;
+}
+
 void LinearBlob::paint(QPainter &p, const QBrush &brush, int width) {
 	if (!width) {
 		return;
@@ -189,24 +195,11 @@ void LinearBlob::paint(QPainter &p, const QBrush &brush, int width) {
 	p.save();
 
 	for (auto i = 0; i < _segmentsCount; i++) {
-		const auto &segment = _segments[i];
-
 		if (!i) {
-			const auto &progress = segment.progress;
-			const auto r1 = segment.radius.current * (1. - progress)
-				+ segment.radius.next * progress;
-			const auto y = r1 * _topDown;
-			path.lineTo(left, y);
+			path.lineTo(left, radiusAt(0) * _topDown);
 		} else {
-			const auto &prevSegment = _segments[i - 1];
-			const auto &progress = prevSegment.progress;
-			const auto r1 = prevSegment.radius.current * (1. - progress)
-				+ prevSegment.radius.next * progress;
-
-			const auto &progressNext = segment.progress;
-			const auto r2 = segment.radius.current * (1. - progressNext)
-				+ segment.radius.next * progressNext;
-
+			const auto r1 = radiusAt(i - 1);
+			const auto r2 = radiusAt(i);
 			const auto x1 = (right - left) / n * (i - 1);
 			const auto x2 = (right - left) / n * i;
 			const auto cx = x1 + (x2 - x1) / 2;

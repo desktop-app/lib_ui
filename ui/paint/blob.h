@@ -102,6 +102,7 @@ public:
 		float maxSpeed = 0);
 
 	void paint(QPainter &p, const QBrush &brush, int width);
+	[[nodiscard]] float64 radiusAt(int index) const;
 
 private:
 	struct Segment : Blob::Segment {
