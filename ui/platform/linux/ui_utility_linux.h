@@ -46,5 +46,10 @@ inline SystemTextReplaceResult FindSystemTextReplace(const QString &) {
 	return {};
 }
 
+inline std::unique_ptr<RefreshTicker> CreateRefreshTicker(
+		Fn<void(crl::time)>) {
+	return nullptr;
+}
+
 } // namespace Platform
 } // namespace Ui

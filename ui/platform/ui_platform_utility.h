@@ -11,7 +11,10 @@
 #include <QtCore/QRect>
 #include <QtCore/QString>
 
+#include <crl/crl_time.h>
+
 #include <cstdint>
+#include <memory>
 #include <optional>
 
 class QPoint;
@@ -20,7 +23,18 @@ class QPaintEvent;
 class QWidget;
 
 namespace Ui {
+
 class PopupMenu;
+
+class RefreshTicker {
+public:
+	virtual ~RefreshTicker() = default;
+
+	[[nodiscard]] virtual bool working() = 0;
+	virtual void request() = 0;
+
+};
+
 } // namespace Ui
 
 namespace Ui::Platform {
@@ -78,6 +92,9 @@ struct SystemTextReplaceResult {
 };
 [[nodiscard]] SystemTextReplaceResult FindSystemTextReplace(
 	const QString &text);
+
+[[nodiscard]] std::unique_ptr<RefreshTicker> CreateRefreshTicker(
+	Fn<void(crl::time)> tick);
 
 } // namespace Ui::Platform
 

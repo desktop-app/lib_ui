@@ -42,5 +42,10 @@ inline void ShowWindowMenu(not_null<QWidget*> widget, const QPoint &point) {
 inline void FixPopupMenuNativeEmojiPopup(not_null<PopupMenu*> menu) {
 }
 
+inline std::unique_ptr<RefreshTicker> CreateRefreshTicker(
+		Fn<void(crl::time)>) {
+	return nullptr;
+}
+
 } // namespace Platform
 } // namespace Ui
