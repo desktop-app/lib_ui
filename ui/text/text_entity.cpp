@@ -2316,7 +2316,11 @@ EntitiesInText ConvertTextTagsToEntities(const TextWithTags::Tags &tags) {
 			}
 		}
 
-		const auto openLink = linkChanged && bool(nextState.link);
+		// A date with a format replaces its words, two would show it twice.
+		const auto canReopenLink = nextState.formattedDateMetadata.isEmpty()
+			|| (nextState.link.type != EntityType::FormattedDate);
+		const auto openLink = bool(nextState.link)
+			&& (linkChanged || (!state.link && canReopenLink));
 		const auto openCustomEmoji = openLink
 			&& (nextState.link.type == EntityType::CustomEmoji);
 		const auto openCustomDate = openLink
