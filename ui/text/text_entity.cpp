@@ -1438,7 +1438,14 @@ QString SingleLine(const QString &text) {
 TextWithEntities SingleLine(const TextWithEntities &text) {
 	auto copy = text;
 	Trim(copy);
-	return { SingleLine(copy.text), std::move(copy.entities) };
+	const auto size = copy.text.size();
+	copy.text = SingleLine(copy.text);
+	if (const auto trimmed = size - copy.text.size()) {
+		for (auto &entity : copy.entities) {
+			entity.shiftLeft(trimmed);
+		}
+	}
+	return copy;
 }
 
 QString RemoveAccents(const QString &text) {
