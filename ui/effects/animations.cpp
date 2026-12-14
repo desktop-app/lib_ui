@@ -25,6 +25,8 @@ namespace {
 
 constexpr auto kAnimationTick = crl::time(1000) / st::universalDuration;
 constexpr auto kIgnoreUpdatesTimeout = crl::time(4);
+constexpr auto kStartingDuration = crl::time(32);
+constexpr auto kStartingMaxStep = crl::time(20);
 
 Manager *ManagerInstance = nullptr;
 bool ScheduleWithInvokeQueued = false;
@@ -55,6 +57,15 @@ void Basic::restart() {
 	_started = crl::now();
 
 	Ensures(_started >= 0);
+}
+
+void Basic::skipBusyTime(crl::time lastUpdateTime, crl::time now) {
+	if (_started > lastUpdateTime) {
+		_started = std::max(_started, now - kAnimationTick);
+	} else if (lastUpdateTime - _started < kStartingDuration) {
+		const auto step = now - lastUpdateTime;
+		_started += std::max(step - kStartingMaxStep, crl::time(0));
+	}
 }
 
 void Basic::markStarted() {
@@ -135,7 +146,10 @@ void Manager::update() {
 	_updating = true;
 	const auto guard = gsl::finally([&] { _updating = false; });
 
-	_lastUpdateTime = now;
+	const auto lastUpdateTime = std::exchange(_lastUpdateTime, now);
+	for (const auto &element : _active) {
+		element.get()->skipBusyTime(lastUpdateTime, now);
+	}
 	const auto isFinished = [&](const ActiveBasicPointer &element) {
 		return !element.call(now);
 	};

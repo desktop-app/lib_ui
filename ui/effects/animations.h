@@ -47,6 +47,7 @@ private:
 
 	[[nodiscard]] bool call(crl::time now) const;
 	void restart();
+	void skipBusyTime(crl::time lastUpdateTime, crl::time now);
 
 	void markStarted();
 	void markStopped();
