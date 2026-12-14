@@ -2246,13 +2246,24 @@ EntitiesInText ConvertTextTagsToEntities(const TextWithTags::Tags &tags) {
 		}
 		notClosedEntities.pop_back();
 	};
-	const auto closeType = [&](EntityType type) {
+	const auto closeType = [&](EntityType type, bool keepDate = false) {
 		auto closeCount = 0;
 		const auto notClosedCount = notClosedEntities.size();
 		while (closeCount < notClosedCount) {
 			const auto index = notClosedCount - closeCount - 1;
 			if (result[notClosedEntities[index]].type() == type) {
+				const auto started = result[notClosedEntities[index]].offset();
 				for (auto i = 0; i != closeCount + 1; ++i) {
+					const auto &last = result[notClosedEntities.back()];
+					if (keepDate
+						&& (last.type() == EntityType::FormattedDate)
+						&& (last.offset() == started)) {
+						// Same start, so the date may enclose the style.
+						const auto from = notClosedEntities.begin() + index;
+						std::rotate(from, from + 1, notClosedEntities.end());
+						closeOne();
+						break;
+					}
 					closeOne();
 				}
 				break;
@@ -2281,7 +2292,7 @@ EntitiesInText ConvertTextTagsToEntities(const TextWithTags::Tags &tags) {
 		}
 		for (const auto type : kInMaskTypesInline) {
 			if (state.has(type) && !nextState.has(type)) {
-				closeType(type);
+				closeType(type, !linkChanged);
 			}
 		}
 		const auto closeCustomDate = closeLink
