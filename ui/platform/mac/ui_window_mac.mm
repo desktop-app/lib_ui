@@ -22,6 +22,8 @@
 #include <QOpenGLWidget>
 #include <Cocoa/Cocoa.h>
 
+#include <cmath>
+
 using FullScreenEvent = Ui::Platform::FullScreenEvent;
 
 @interface WindowObserver : NSObject {
@@ -66,6 +68,10 @@ using FullScreenEvent = Ui::Platform::FullScreenEvent;
 
 namespace Ui::Platform {
 namespace {
+
+[[nodiscard]] bool IsFinitePoint(NSPoint point) {
+	return std::isfinite(point.x) && std::isfinite(point.y);
+}
 
 class LayerCreationChecker : public QObject {
 public:
@@ -219,6 +225,9 @@ bool WindowHelper::Private::checkNativeMove(void *nswindow) const {
 		return false;
 	}
 	const auto cgReal = [NSEvent mouseLocation];
+	if (!IsFinitePoint(cgReal)) {
+		return false;
+	}
 	const auto real = QPointF(cgReal.x, cgReal.y);
 	const auto cgFrame = [_nativeWindow frame];
 	const auto frame = QRectF(
@@ -227,7 +236,8 @@ bool WindowHelper::Private::checkNativeMove(void *nswindow) const {
 		cgFrame.size.width,
 		cgFrame.size.height);
 	const auto border = QMarginsF{ 3., 3., 3., 3. };
-	return frame.marginsRemoved(border).contains(real);
+	const auto inner = frame.marginsRemoved(border);
+	return inner.isValid() && inner.contains(real);
 }
 
 void WindowHelper::Private::activateBeforeNativeMove() {
