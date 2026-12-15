@@ -10,6 +10,37 @@
 
 // COPIED FROM qtextlayout.cpp AND MODIFIED
 namespace Ui::Text {
+namespace {
+
+// Qt breaks before any Burmese consonant, also one that ends a syllable.
+[[nodiscard]] bool NoBreakInMyanmarRun(const QString &text, int index) {
+	const auto at = [&](int i) {
+		return (i >= 0 && i < text.size()) ? text[i].unicode() : ushort();
+	};
+	const auto myanmar = [](ushort ch) {
+		return (ch >= 0x1000) && (ch <= 0x109F);
+	};
+	const auto ch = at(index);
+	const auto before = at(index - 1);
+	if (QChar::isDigit(ch)) {
+		return QChar::isDigit(before)
+			|| ((before == '.' || before == ',' || before == ':')
+				&& QChar::isDigit(at(index - 2)));
+	} else if (ch == '.' || ch == ',' || ch == ':' || ch == '%' || ch == ')') {
+		return QChar::isDigit(before) || myanmar(before);
+	} else if (!myanmar(ch)) {
+		return false;
+	} else if (ch >= 0x104A && ch <= 0x104F && ch != 0x104E) {
+		return true; // Punctuation and particles stay with the word.
+	} else if (before == 0x1039) {
+		return true;
+	}
+	const auto next = at(index + 1);
+	const auto mark = (next == 0x1037) ? at(index + 2) : next;
+	return (mark == 0x103A) || (mark == 0x1039);
+}
+
+} // namespace
 
 void WordParser::LineBreakHelper::saveCurrentGlyph() {
 	// Needed to calculate the right bearing later.
@@ -266,7 +297,8 @@ bool WordParser::isLineBreak(int index) const {
 	// In case of a line break or white space it'll allow break anyway.
 	return _shaper.attribute(index).lineBreak
 		&& (index <= 0
-			|| (_tText[index - 1] != '/' && _tText[index - 1] != '.'));
+			|| (_tText[index - 1] != '/' && _tText[index - 1] != '.'))
+		&& !NoBreakInMyanmarRun(_tText, index);
 }
 
 bool WordParser::isSpaceBreak(int index) const {
