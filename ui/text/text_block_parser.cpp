@@ -19,6 +19,7 @@ namespace {
 
 constexpr auto kStringLinkIndexShift = uint16(0x8000);
 constexpr auto kMaxDiacAfterSymbol = 2;
+constexpr auto kMaxScriptDiacAfterSymbol = 4; // Burmese stacks up to four.
 
 [[nodiscard]] bool IsIndexedLinkData(const QString &data) {
 	const auto prefix = u"internal:index"_q;
@@ -84,6 +85,12 @@ constexpr auto kMaxDiacAfterSymbol = 2;
 		}
 	}
 	return result;
+}
+
+[[nodiscard]] int MaxDiacritics(QChar ch) {
+	return (ch.script() == QChar::Script_Inherited)
+		? kMaxDiacAfterSymbol
+		: kMaxScriptDiacAfterSymbol;
 }
 
 [[nodiscard]] bool IsDiacriticAllowedAfter(QChar ch) {
@@ -642,7 +649,7 @@ void BlockParser::parseCurrentChar() {
 		} else if (isDiacritic) {
 			if (!_allowDiacritic
 				|| _emoji
-				|| ++_diacritics > kMaxDiacAfterSymbol) {
+				|| ++_diacritics > MaxDiacritics(_ch)) {
 				return true;
 			}
 		} else if (_ch.isHighSurrogate()) {
