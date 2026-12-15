@@ -5138,6 +5138,9 @@ void InputField::processInstantReplaces(const QString &appended) {
 	auto i = typed.size();
 	do {
 		if (!node->text.isEmpty()) {
+			if (appended[0] == ':' && i > 0 && typed[i - 1] == ':') {
+				return; // Typing "std::thread::", not an emoji code.
+			}
 			applyInstantReplace(typed.mid(i) + appended, node->text);
 			return;
 		} else if (!i) {
