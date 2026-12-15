@@ -129,6 +129,7 @@ PRIVATE
     ui/paint/blobs_linear.h
     ui/platform/linux/ui_font_settings_linux.cpp
     ui/platform/linux/ui_font_settings_linux.h
+    ui/platform/linux/ui_refresh_ticker_linux.cpp
     ui/platform/linux/ui_window_linux.cpp
     ui/platform/linux/ui_window_linux.h
     ui/platform/linux/ui_window_title_linux.cpp
