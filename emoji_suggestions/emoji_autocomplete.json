@@ -14897,10 +14897,2068 @@
         "alpha_code": ":socks:",
         "aliases": ""
     },
+    "265f": {
+        "output": "265f-fe0f",
+        "name": "chess pawn",
+        "alpha_code": ":chess_pawn:",
+        "aliases": ""
+    },
+    "267e": {
+        "output": "267e-fe0f",
+        "name": "infinity",
+        "alpha_code": ":infinity:",
+        "aliases": ""
+    },
+    "1f6f9": {
+        "output": "1f6f9",
+        "name": "skateboard",
+        "alpha_code": ":skateboard:",
+        "aliases": ""
+    },
+    "1f94d": {
+        "output": "1f94d",
+        "name": "lacrosse",
+        "alpha_code": ":lacrosse:",
+        "aliases": ""
+    },
+    "1f94e": {
+        "output": "1f94e",
+        "name": "softball",
+        "alpha_code": ":softball:",
+        "aliases": ""
+    },
+    "1f94f": {
+        "output": "1f94f",
+        "name": "flying disc",
+        "alpha_code": ":flying_disc:",
+        "aliases": ""
+    },
+    "1f96c": {
+        "output": "1f96c",
+        "name": "leafy green",
+        "alpha_code": ":leafy_green:",
+        "aliases": ""
+    },
+    "1f96d": {
+        "output": "1f96d",
+        "name": "mango",
+        "alpha_code": ":mango:",
+        "aliases": ""
+    },
+    "1f96e": {
+        "output": "1f96e",
+        "name": "moon cake",
+        "alpha_code": ":moon_cake:",
+        "aliases": ""
+    },
+    "1f96f": {
+        "output": "1f96f",
+        "name": "bagel",
+        "alpha_code": ":bagel:",
+        "aliases": ""
+    },
+    "1f970": {
+        "output": "1f970",
+        "name": "smiling face with hearts",
+        "alpha_code": ":smiling_face_with_3_hearts:",
+        "aliases": ""
+    },
+    "1f974": {
+        "output": "1f974",
+        "name": "woozy face",
+        "alpha_code": ":woozy_face:",
+        "aliases": ""
+    },
+    "1f975": {
+        "output": "1f975",
+        "name": "hot face",
+        "alpha_code": ":hot_face:",
+        "aliases": ""
+    },
+    "1f976": {
+        "output": "1f976",
+        "name": "cold face",
+        "alpha_code": ":cold_face:",
+        "aliases": ""
+    },
+    "1f97a": {
+        "output": "1f97a",
+        "name": "pleading face",
+        "alpha_code": ":pleading_face:",
+        "aliases": ""
+    },
+    "1f97c": {
+        "output": "1f97c",
+        "name": "lab coat",
+        "alpha_code": ":lab_coat:",
+        "aliases": ""
+    },
+    "1f97d": {
+        "output": "1f97d",
+        "name": "goggles",
+        "alpha_code": ":goggles:",
+        "aliases": ""
+    },
+    "1f97e": {
+        "output": "1f97e",
+        "name": "hiking boot",
+        "alpha_code": ":hiking_boot:",
+        "aliases": ""
+    },
+    "1f97f": {
+        "output": "1f97f",
+        "name": "flat shoe",
+        "alpha_code": ":womans_flat_shoe:",
+        "aliases": ":flat_shoe:"
+    },
+    "1f998": {
+        "output": "1f998",
+        "name": "kangaroo",
+        "alpha_code": ":kangaroo:",
+        "aliases": ""
+    },
+    "1f999": {
+        "output": "1f999",
+        "name": "llama",
+        "alpha_code": ":llama:",
+        "aliases": ""
+    },
+    "1f99a": {
+        "output": "1f99a",
+        "name": "peacock",
+        "alpha_code": ":peacock:",
+        "aliases": ""
+    },
+    "1f99b": {
+        "output": "1f99b",
+        "name": "hippopotamus",
+        "alpha_code": ":hippopotamus:",
+        "aliases": ""
+    },
+    "1f99c": {
+        "output": "1f99c",
+        "name": "parrot",
+        "alpha_code": ":parrot:",
+        "aliases": ""
+    },
+    "1f99d": {
+        "output": "1f99d",
+        "name": "raccoon",
+        "alpha_code": ":raccoon:",
+        "aliases": ""
+    },
+    "1f99e": {
+        "output": "1f99e",
+        "name": "lobster",
+        "alpha_code": ":lobster:",
+        "aliases": ""
+    },
+    "1f99f": {
+        "output": "1f99f",
+        "name": "mosquito",
+        "alpha_code": ":mosquito:",
+        "aliases": ""
+    },
+    "1f9a0": {
+        "output": "1f9a0",
+        "name": "microbe",
+        "alpha_code": ":microbe:",
+        "aliases": ""
+    },
+    "1f9a1": {
+        "output": "1f9a1",
+        "name": "badger",
+        "alpha_code": ":badger:",
+        "aliases": ""
+    },
+    "1f9a2": {
+        "output": "1f9a2",
+        "name": "swan",
+        "alpha_code": ":swan:",
+        "aliases": ""
+    },
+    "1f9b4": {
+        "output": "1f9b4",
+        "name": "bone",
+        "alpha_code": ":bone:",
+        "aliases": ""
+    },
+    "1f9b5": {
+        "output": "1f9b5",
+        "name": "leg",
+        "alpha_code": ":leg:",
+        "aliases": ""
+    },
+    "1f9b6": {
+        "output": "1f9b6",
+        "name": "foot",
+        "alpha_code": ":foot:",
+        "aliases": ""
+    },
+    "1f9b7": {
+        "output": "1f9b7",
+        "name": "tooth",
+        "alpha_code": ":tooth:",
+        "aliases": ""
+    },
+    "1f9b8": {
+        "output": "1f9b8",
+        "name": "superhero",
+        "alpha_code": ":superhero:",
+        "aliases": ""
+    },
+    "1f9b9": {
+        "output": "1f9b9",
+        "name": "supervillain",
+        "alpha_code": ":supervillain:",
+        "aliases": ""
+    },
+    "1f9c1": {
+        "output": "1f9c1",
+        "name": "cupcake",
+        "alpha_code": ":cupcake:",
+        "aliases": ""
+    },
+    "1f9c2": {
+        "output": "1f9c2",
+        "name": "salt",
+        "alpha_code": ":salt:",
+        "aliases": ""
+    },
+    "1f9e7": {
+        "output": "1f9e7",
+        "name": "red envelope",
+        "alpha_code": ":red_envelope:",
+        "aliases": ""
+    },
+    "1f9e8": {
+        "output": "1f9e8",
+        "name": "firecracker",
+        "alpha_code": ":firecracker:",
+        "aliases": ""
+    },
+    "1f9e9": {
+        "output": "1f9e9",
+        "name": "puzzle piece",
+        "alpha_code": ":jigsaw:",
+        "aliases": ":puzzle_piece:"
+    },
+    "1f9ea": {
+        "output": "1f9ea",
+        "name": "test tube",
+        "alpha_code": ":test_tube:",
+        "aliases": ""
+    },
+    "1f9eb": {
+        "output": "1f9eb",
+        "name": "petri dish",
+        "alpha_code": ":petri_dish:",
+        "aliases": ""
+    },
+    "1f9ec": {
+        "output": "1f9ec",
+        "name": "dna",
+        "alpha_code": ":dna:",
+        "aliases": ""
+    },
+    "1f9ed": {
+        "output": "1f9ed",
+        "name": "compass",
+        "alpha_code": ":compass:",
+        "aliases": ""
+    },
+    "1f9ee": {
+        "output": "1f9ee",
+        "name": "abacus",
+        "alpha_code": ":abacus:",
+        "aliases": ""
+    },
+    "1f9ef": {
+        "output": "1f9ef",
+        "name": "fire extinguisher",
+        "alpha_code": ":fire_extinguisher:",
+        "aliases": ""
+    },
+    "1f9f0": {
+        "output": "1f9f0",
+        "name": "toolbox",
+        "alpha_code": ":toolbox:",
+        "aliases": ""
+    },
+    "1f9f1": {
+        "output": "1f9f1",
+        "name": "brick",
+        "alpha_code": ":bricks:",
+        "aliases": ":brick:"
+    },
+    "1f9f2": {
+        "output": "1f9f2",
+        "name": "magnet",
+        "alpha_code": ":magnet:",
+        "aliases": ""
+    },
+    "1f9f3": {
+        "output": "1f9f3",
+        "name": "luggage",
+        "alpha_code": ":luggage:",
+        "aliases": ""
+    },
+    "1f9f4": {
+        "output": "1f9f4",
+        "name": "lotion bottle",
+        "alpha_code": ":squeeze_bottle:",
+        "aliases": ":lotion_bottle:"
+    },
+    "1f9f5": {
+        "output": "1f9f5",
+        "name": "thread",
+        "alpha_code": ":thread:",
+        "aliases": ""
+    },
+    "1f9f6": {
+        "output": "1f9f6",
+        "name": "yarn",
+        "alpha_code": ":yarn:",
+        "aliases": ""
+    },
+    "1f9f7": {
+        "output": "1f9f7",
+        "name": "safety pin",
+        "alpha_code": ":safety_pin:",
+        "aliases": ""
+    },
+    "1f9f8": {
+        "output": "1f9f8",
+        "name": "teddy bear",
+        "alpha_code": ":teddy_bear:",
+        "aliases": ""
+    },
+    "1f9f9": {
+        "output": "1f9f9",
+        "name": "broom",
+        "alpha_code": ":broom:",
+        "aliases": ""
+    },
+    "1f9fa": {
+        "output": "1f9fa",
+        "name": "basket",
+        "alpha_code": ":basket:",
+        "aliases": ""
+    },
+    "1f9fb": {
+        "output": "1f9fb",
+        "name": "roll of paper",
+        "alpha_code": ":roll_of_paper:",
+        "aliases": ""
+    },
+    "1f9fc": {
+        "output": "1f9fc",
+        "name": "soap",
+        "alpha_code": ":soap:",
+        "aliases": ""
+    },
+    "1f9fd": {
+        "output": "1f9fd",
+        "name": "sponge",
+        "alpha_code": ":sponge:",
+        "aliases": ""
+    },
+    "1f9fe": {
+        "output": "1f9fe",
+        "name": "receipt",
+        "alpha_code": ":receipt:",
+        "aliases": ""
+    },
+    "1f9ff": {
+        "output": "1f9ff",
+        "name": "nazar amulet",
+        "alpha_code": ":nazar_amulet:",
+        "aliases": ""
+    },
+    "1f468-1f9b0": {
+        "output": "1f468-200d-1f9b0",
+        "name": "man: red hair",
+        "alpha_code": ":man_red_haired:",
+        "aliases": ":man_red_hair:"
+    },
+    "1f468-1f9b1": {
+        "output": "1f468-200d-1f9b1",
+        "name": "man: curly hair",
+        "alpha_code": ":man_curly_haired:",
+        "aliases": ""
+    },
+    "1f468-1f9b2": {
+        "output": "1f468-200d-1f9b2",
+        "name": "man: bald",
+        "alpha_code": ":man_bald:",
+        "aliases": ""
+    },
+    "1f468-1f9b3": {
+        "output": "1f468-200d-1f9b3",
+        "name": "man: white hair",
+        "alpha_code": ":man_white_haired:",
+        "aliases": ""
+    },
+    "1f469-1f9b0": {
+        "output": "1f469-200d-1f9b0",
+        "name": "woman: red hair",
+        "alpha_code": ":woman_red_haired:",
+        "aliases": ""
+    },
+    "1f469-1f9b1": {
+        "output": "1f469-200d-1f9b1",
+        "name": "woman: curly hair",
+        "alpha_code": ":woman_curly_haired:",
+        "aliases": ""
+    },
+    "1f469-1f9b2": {
+        "output": "1f469-200d-1f9b2",
+        "name": "woman: bald",
+        "alpha_code": ":woman_bald:",
+        "aliases": ""
+    },
+    "1f469-1f9b3": {
+        "output": "1f469-200d-1f9b3",
+        "name": "woman: white hair",
+        "alpha_code": ":woman_white_haired:",
+        "aliases": ""
+    },
+    "1f9b8-2640": {
+        "output": "1f9b8-200d-2640-fe0f",
+        "name": "woman superhero",
+        "alpha_code": ":woman_superhero:",
+        "aliases": ""
+    },
+    "1f9b8-2642": {
+        "output": "1f9b8-200d-2642-fe0f",
+        "name": "man superhero",
+        "alpha_code": ":man_superhero:",
+        "aliases": ""
+    },
+    "1f9b9-2640": {
+        "output": "1f9b9-200d-2640-fe0f",
+        "name": "woman supervillain",
+        "alpha_code": ":woman_supervillain:",
+        "aliases": ""
+    },
+    "1f9b9-2642": {
+        "output": "1f9b9-200d-2642-fe0f",
+        "name": "man supervillain",
+        "alpha_code": ":man_supervillain:",
+        "aliases": ""
+    },
+    "1f3f4-2620": {
+        "output": "1f3f4-200d-2620-fe0f",
+        "name": "pirate flag",
+        "alpha_code": ":pirate_flag:",
+        "aliases": ""
+    },
+    "1f6d5": {
+        "output": "1f6d5",
+        "name": "hindu temple",
+        "alpha_code": ":hindu_temple:",
+        "aliases": ""
+    },
+    "1f6fa": {
+        "output": "1f6fa",
+        "name": "auto rickshaw",
+        "alpha_code": ":auto_rickshaw:",
+        "aliases": ""
+    },
+    "1f7e0": {
+        "output": "1f7e0",
+        "name": "orange circle",
+        "alpha_code": ":orange_circle:",
+        "aliases": ""
+    },
+    "1f7e1": {
+        "output": "1f7e1",
+        "name": "yellow circle",
+        "alpha_code": ":yellow_circle:",
+        "aliases": ""
+    },
+    "1f7e2": {
+        "output": "1f7e2",
+        "name": "green circle",
+        "alpha_code": ":green_circle:",
+        "aliases": ""
+    },
+    "1f7e3": {
+        "output": "1f7e3",
+        "name": "purple circle",
+        "alpha_code": ":purple_circle:",
+        "aliases": ""
+    },
+    "1f7e4": {
+        "output": "1f7e4",
+        "name": "brown circle",
+        "alpha_code": ":brown_circle:",
+        "aliases": ""
+    },
+    "1f7e5": {
+        "output": "1f7e5",
+        "name": "red square",
+        "alpha_code": ":red_square:",
+        "aliases": ""
+    },
+    "1f7e6": {
+        "output": "1f7e6",
+        "name": "blue square",
+        "alpha_code": ":blue_square:",
+        "aliases": ""
+    },
+    "1f7e7": {
+        "output": "1f7e7",
+        "name": "orange square",
+        "alpha_code": ":orange_square:",
+        "aliases": ""
+    },
+    "1f7e8": {
+        "output": "1f7e8",
+        "name": "yellow square",
+        "alpha_code": ":yellow_square:",
+        "aliases": ""
+    },
+    "1f7e9": {
+        "output": "1f7e9",
+        "name": "green square",
+        "alpha_code": ":green_square:",
+        "aliases": ""
+    },
+    "1f7ea": {
+        "output": "1f7ea",
+        "name": "purple square",
+        "alpha_code": ":purple_square:",
+        "aliases": ""
+    },
+    "1f7eb": {
+        "output": "1f7eb",
+        "name": "brown square",
+        "alpha_code": ":brown_square:",
+        "aliases": ""
+    },
+    "1f90d": {
+        "output": "1f90d",
+        "name": "white heart",
+        "alpha_code": ":white_heart:",
+        "aliases": ""
+    },
+    "1f90e": {
+        "output": "1f90e",
+        "name": "brown heart",
+        "alpha_code": ":brown_heart:",
+        "aliases": ""
+    },
+    "1f90f": {
+        "output": "1f90f",
+        "name": "pinching hand",
+        "alpha_code": ":pinching_hand:",
+        "aliases": ""
+    },
+    "1f93f": {
+        "output": "1f93f",
+        "name": "diving mask",
+        "alpha_code": ":diving_mask:",
+        "aliases": ""
+    },
+    "1f971": {
+        "output": "1f971",
+        "name": "yawning face",
+        "alpha_code": ":yawning_face:",
+        "aliases": ""
+    },
+    "1f97b": {
+        "output": "1f97b",
+        "name": "sari",
+        "alpha_code": ":sari:",
+        "aliases": ""
+    },
+    "1f9a5": {
+        "output": "1f9a5",
+        "name": "sloth",
+        "alpha_code": ":sloth:",
+        "aliases": ""
+    },
+    "1f9a6": {
+        "output": "1f9a6",
+        "name": "otter",
+        "alpha_code": ":otter:",
+        "aliases": ""
+    },
+    "1f9a7": {
+        "output": "1f9a7",
+        "name": "orangutan",
+        "alpha_code": ":orangutan:",
+        "aliases": ""
+    },
+    "1f9a8": {
+        "output": "1f9a8",
+        "name": "skunk",
+        "alpha_code": ":skunk:",
+        "aliases": ""
+    },
+    "1f9a9": {
+        "output": "1f9a9",
+        "name": "flamingo",
+        "alpha_code": ":flamingo:",
+        "aliases": ""
+    },
+    "1f9aa": {
+        "output": "1f9aa",
+        "name": "oyster",
+        "alpha_code": ":oyster:",
+        "aliases": ""
+    },
+    "1f9ae": {
+        "output": "1f9ae",
+        "name": "guide dog",
+        "alpha_code": ":guide_dog:",
+        "aliases": ""
+    },
+    "1f9af": {
+        "output": "1f9af",
+        "name": "probing cane",
+        "alpha_code": ":probing_cane:",
+        "aliases": ""
+    },
+    "1f9ba": {
+        "output": "1f9ba",
+        "name": "safety vest",
+        "alpha_code": ":safety_vest:",
+        "aliases": ""
+    },
+    "1f9bb": {
+        "output": "1f9bb",
+        "name": "ear with hearing aid",
+        "alpha_code": ":ear_with_hearing_aid:",
+        "aliases": ""
+    },
+    "1f9bc": {
+        "output": "1f9bc",
+        "name": "motorized wheelchair",
+        "alpha_code": ":motorized_wheelchair:",
+        "aliases": ""
+    },
+    "1f9bd": {
+        "output": "1f9bd",
+        "name": "manual wheelchair",
+        "alpha_code": ":manual_wheelchair:",
+        "aliases": ""
+    },
+    "1f9be": {
+        "output": "1f9be",
+        "name": "mechanical arm",
+        "alpha_code": ":mechanical_arm:",
+        "aliases": ""
+    },
+    "1f9bf": {
+        "output": "1f9bf",
+        "name": "mechanical leg",
+        "alpha_code": ":mechanical_leg:",
+        "aliases": ""
+    },
+    "1f9c3": {
+        "output": "1f9c3",
+        "name": "beverage box",
+        "alpha_code": ":beverage_box:",
+        "aliases": ""
+    },
+    "1f9c4": {
+        "output": "1f9c4",
+        "name": "garlic",
+        "alpha_code": ":garlic:",
+        "aliases": ""
+    },
+    "1f9c5": {
+        "output": "1f9c5",
+        "name": "onion",
+        "alpha_code": ":onion:",
+        "aliases": ""
+    },
+    "1f9c6": {
+        "output": "1f9c6",
+        "name": "falafel",
+        "alpha_code": ":falafel:",
+        "aliases": ""
+    },
+    "1f9c7": {
+        "output": "1f9c7",
+        "name": "waffle",
+        "alpha_code": ":waffle:",
+        "aliases": ""
+    },
+    "1f9c8": {
+        "output": "1f9c8",
+        "name": "butter",
+        "alpha_code": ":butter:",
+        "aliases": ""
+    },
+    "1f9c9": {
+        "output": "1f9c9",
+        "name": "mate",
+        "alpha_code": ":mate:",
+        "aliases": ""
+    },
+    "1f9ca": {
+        "output": "1f9ca",
+        "name": "ice cube",
+        "alpha_code": ":ice_cube:",
+        "aliases": ""
+    },
+    "1f9cd": {
+        "output": "1f9cd",
+        "name": "person standing",
+        "alpha_code": ":person_standing:",
+        "aliases": ""
+    },
+    "1f9ce": {
+        "output": "1f9ce",
+        "name": "person kneeling",
+        "alpha_code": ":person_kneeling:",
+        "aliases": ""
+    },
+    "1f9cf": {
+        "output": "1f9cf",
+        "name": "deaf person",
+        "alpha_code": ":deaf_person:",
+        "aliases": ""
+    },
+    "1fa70": {
+        "output": "1fa70",
+        "name": "ballet shoes",
+        "alpha_code": ":ballet_shoes:",
+        "aliases": ""
+    },
+    "1fa71": {
+        "output": "1fa71",
+        "name": "one-piece swimsuit",
+        "alpha_code": ":one_piece_swimsuit:",
+        "aliases": ""
+    },
+    "1fa72": {
+        "output": "1fa72",
+        "name": "briefs",
+        "alpha_code": ":briefs:",
+        "aliases": ""
+    },
+    "1fa73": {
+        "output": "1fa73",
+        "name": "shorts",
+        "alpha_code": ":shorts:",
+        "aliases": ""
+    },
+    "1fa78": {
+        "output": "1fa78",
+        "name": "drop of blood",
+        "alpha_code": ":drop_of_blood:",
+        "aliases": ""
+    },
+    "1fa79": {
+        "output": "1fa79",
+        "name": "adhesive bandage",
+        "alpha_code": ":adhesive_bandage:",
+        "aliases": ""
+    },
+    "1fa7a": {
+        "output": "1fa7a",
+        "name": "stethoscope",
+        "alpha_code": ":stethoscope:",
+        "aliases": ""
+    },
+    "1fa80": {
+        "output": "1fa80",
+        "name": "yo-yo",
+        "alpha_code": ":yo_yo:",
+        "aliases": ""
+    },
+    "1fa81": {
+        "output": "1fa81",
+        "name": "kite",
+        "alpha_code": ":kite:",
+        "aliases": ""
+    },
+    "1fa82": {
+        "output": "1fa82",
+        "name": "parachute",
+        "alpha_code": ":parachute:",
+        "aliases": ""
+    },
+    "1fa90": {
+        "output": "1fa90",
+        "name": "ringed planet",
+        "alpha_code": ":ringed_planet:",
+        "aliases": ""
+    },
+    "1fa91": {
+        "output": "1fa91",
+        "name": "chair",
+        "alpha_code": ":chair:",
+        "aliases": ""
+    },
+    "1fa92": {
+        "output": "1fa92",
+        "name": "razor",
+        "alpha_code": ":razor:",
+        "aliases": ""
+    },
+    "1fa93": {
+        "output": "1fa93",
+        "name": "axe",
+        "alpha_code": ":axe:",
+        "aliases": ""
+    },
+    "1fa94": {
+        "output": "1fa94",
+        "name": "diya lamp",
+        "alpha_code": ":diya_lamp:",
+        "aliases": ""
+    },
+    "1fa95": {
+        "output": "1fa95",
+        "name": "banjo",
+        "alpha_code": ":banjo:",
+        "aliases": ""
+    },
+    "1f468-1f9af": {
+        "output": "1f468-200d-1f9af",
+        "name": "man with probing cane",
+        "alpha_code": ":man_with_probing_cane:",
+        "aliases": ""
+    },
+    "1f468-1f9bc": {
+        "output": "1f468-200d-1f9bc",
+        "name": "man in motorized wheelchair",
+        "alpha_code": ":man_in_motorized_wheelchair:",
+        "aliases": ""
+    },
+    "1f468-1f9bd": {
+        "output": "1f468-200d-1f9bd",
+        "name": "man in manual wheelchair",
+        "alpha_code": ":man_in_manual_wheelchair:",
+        "aliases": ""
+    },
+    "1f469-1f9af": {
+        "output": "1f469-200d-1f9af",
+        "name": "woman with probing cane",
+        "alpha_code": ":woman_with_probing_cane:",
+        "aliases": ""
+    },
+    "1f469-1f9bc": {
+        "output": "1f469-200d-1f9bc",
+        "name": "woman in motorized wheelchair",
+        "alpha_code": ":woman_in_motorized_wheelchair:",
+        "aliases": ""
+    },
+    "1f469-1f9bd": {
+        "output": "1f469-200d-1f9bd",
+        "name": "woman in manual wheelchair",
+        "alpha_code": ":woman_in_manual_wheelchair:",
+        "aliases": ""
+    },
+    "1f9cd-2640": {
+        "output": "1f9cd-200d-2640-fe0f",
+        "name": "woman standing",
+        "alpha_code": ":woman_standing:",
+        "aliases": ""
+    },
+    "1f9cd-2642": {
+        "output": "1f9cd-200d-2642-fe0f",
+        "name": "man standing",
+        "alpha_code": ":man_standing:",
+        "aliases": ""
+    },
+    "1f9ce-2640": {
+        "output": "1f9ce-200d-2640-fe0f",
+        "name": "woman kneeling",
+        "alpha_code": ":woman_kneeling:",
+        "aliases": ""
+    },
+    "1f9ce-2642": {
+        "output": "1f9ce-200d-2642-fe0f",
+        "name": "man kneeling",
+        "alpha_code": ":man_kneeling:",
+        "aliases": ""
+    },
+    "1f9cf-2640": {
+        "output": "1f9cf-200d-2640-fe0f",
+        "name": "deaf woman",
+        "alpha_code": ":deaf_woman:",
+        "aliases": ""
+    },
+    "1f9cf-2642": {
+        "output": "1f9cf-200d-2642-fe0f",
+        "name": "deaf man",
+        "alpha_code": ":deaf_man:",
+        "aliases": ""
+    },
+    "1f415-1f9ba": {
+        "output": "1f415-200d-1f9ba",
+        "name": "service dog",
+        "alpha_code": ":service_dog:",
+        "aliases": ""
+    },
+    "1f9d1-1f9b0": {
+        "output": "1f9d1-200d-1f9b0",
+        "name": "person: red hair",
+        "alpha_code": ":person_red_hair:",
+        "aliases": ""
+    },
+    "1f9d1-1f9b1": {
+        "output": "1f9d1-200d-1f9b1",
+        "name": "person: curly hair",
+        "alpha_code": ":person_curly_hair:",
+        "aliases": ""
+    },
+    "1f9d1-1f9b3": {
+        "output": "1f9d1-200d-1f9b3",
+        "name": "person: white hair",
+        "alpha_code": ":person_white_hair:",
+        "aliases": ""
+    },
+    "1f9d1-1f9b2": {
+        "output": "1f9d1-200d-1f9b2",
+        "name": "person: bald",
+        "alpha_code": ":person_bald:",
+        "aliases": ""
+    },
+    "1f9d1-2695": {
+        "output": "1f9d1-200d-2695-fe0f",
+        "name": "health worker",
+        "alpha_code": ":health_worker:",
+        "aliases": ""
+    },
+    "1f9d1-1f393": {
+        "output": "1f9d1-200d-1f393",
+        "name": "student",
+        "alpha_code": ":student:",
+        "aliases": ""
+    },
+    "1f9d1-1f3eb": {
+        "output": "1f9d1-200d-1f3eb",
+        "name": "teacher",
+        "alpha_code": ":teacher:",
+        "aliases": ""
+    },
+    "1f9d1-2696": {
+        "output": "1f9d1-200d-2696-fe0f",
+        "name": "judge",
+        "alpha_code": ":judge:",
+        "aliases": ""
+    },
+    "1f9d1-1f33e": {
+        "output": "1f9d1-200d-1f33e",
+        "name": "farmer",
+        "alpha_code": ":farmer:",
+        "aliases": ""
+    },
+    "1f9d1-1f373": {
+        "output": "1f9d1-200d-1f373",
+        "name": "cook",
+        "alpha_code": ":cook:",
+        "aliases": ""
+    },
+    "1f9d1-1f527": {
+        "output": "1f9d1-200d-1f527",
+        "name": "mechanic",
+        "alpha_code": ":mechanic:",
+        "aliases": ""
+    },
+    "1f9d1-1f3ed": {
+        "output": "1f9d1-200d-1f3ed",
+        "name": "factory worker",
+        "alpha_code": ":factory_worker:",
+        "aliases": ""
+    },
+    "1f9d1-1f4bc": {
+        "output": "1f9d1-200d-1f4bc",
+        "name": "office worker",
+        "alpha_code": ":office_worker:",
+        "aliases": ""
+    },
+    "1f9d1-1f52c": {
+        "output": "1f9d1-200d-1f52c",
+        "name": "scientist",
+        "alpha_code": ":scientist:",
+        "aliases": ""
+    },
+    "1f9d1-1f4bb": {
+        "output": "1f9d1-200d-1f4bb",
+        "name": "technologist",
+        "alpha_code": ":technologist:",
+        "aliases": ""
+    },
+    "1f9d1-1f3a4": {
+        "output": "1f9d1-200d-1f3a4",
+        "name": "singer",
+        "alpha_code": ":singer:",
+        "aliases": ""
+    },
+    "1f9d1-1f3a8": {
+        "output": "1f9d1-200d-1f3a8",
+        "name": "artist",
+        "alpha_code": ":artist:",
+        "aliases": ""
+    },
+    "1f9d1-2708": {
+        "output": "1f9d1-200d-2708-fe0f",
+        "name": "pilot",
+        "alpha_code": ":pilot:",
+        "aliases": ""
+    },
+    "1f9d1-1f680": {
+        "output": "1f9d1-200d-1f680",
+        "name": "astronaut",
+        "alpha_code": ":astronaut:",
+        "aliases": ""
+    },
+    "1f9d1-1f692": {
+        "output": "1f9d1-200d-1f692",
+        "name": "firefighter",
+        "alpha_code": ":firefighter:",
+        "aliases": ""
+    },
+    "1f9d1-1f9af": {
+        "output": "1f9d1-200d-1f9af",
+        "name": "person with probing cane",
+        "alpha_code": ":person_with_probing_cane:",
+        "aliases": ""
+    },
+    "1f9d1-1f9bc": {
+        "output": "1f9d1-200d-1f9bc",
+        "name": "person in motorized wheelchair",
+        "alpha_code": ":person_in_motorized_wheelchair:",
+        "aliases": ""
+    },
+    "1f9d1-1f9bd": {
+        "output": "1f9d1-200d-1f9bd",
+        "name": "person in manual wheelchair",
+        "alpha_code": ":person_in_manual_wheelchair:",
+        "aliases": ""
+    },
+    "1f972": {
+        "output": "1f972",
+        "name": "smiling face with tear",
+        "alpha_code": ":smiling_face_with_tear:",
+        "aliases": ""
+    },
+    "1f978": {
+        "output": "1f978",
+        "name": "disguised face",
+        "alpha_code": ":disguised_face:",
+        "aliases": ""
+    },
+    "1f90c": {
+        "output": "1f90c",
+        "name": "pinched fingers",
+        "alpha_code": ":pinched_fingers:",
+        "aliases": ""
+    },
+    "1fac0": {
+        "output": "1fac0",
+        "name": "anatomical heart",
+        "alpha_code": ":anatomical_heart:",
+        "aliases": ""
+    },
+    "1fac1": {
+        "output": "1fac1",
+        "name": "lungs",
+        "alpha_code": ":lungs:",
+        "aliases": ""
+    },
+    "1f977": {
+        "output": "1f977",
+        "name": "ninja",
+        "alpha_code": ":ninja:",
+        "aliases": ""
+    },
+    "1f935-2640": {
+        "output": "1f935-200d-2640-fe0f",
+        "name": "woman in tuxedo",
+        "alpha_code": ":woman_in_tuxedo:",
+        "aliases": ""
+    },
+    "1f470-2642": {
+        "output": "1f470-200d-2642-fe0f",
+        "name": "man with veil",
+        "alpha_code": ":man_with_veil:",
+        "aliases": ""
+    },
+    "1f470-2640": {
+        "output": "1f470-200d-2640-fe0f",
+        "name": "woman with veil",
+        "alpha_code": ":woman_with_veil:",
+        "aliases": ""
+    },
+    "1f469-1f37c": {
+        "output": "1f469-200d-1f37c",
+        "name": "woman feeding baby",
+        "alpha_code": ":woman_feeding_baby:",
+        "aliases": ""
+    },
+    "1f468-1f37c": {
+        "output": "1f468-200d-1f37c",
+        "name": "man feeding baby",
+        "alpha_code": ":man_feeding_baby:",
+        "aliases": ""
+    },
+    "1f9d1-1f37c": {
+        "output": "1f9d1-200d-1f37c",
+        "name": "person feeding baby",
+        "alpha_code": ":person_feeding_baby:",
+        "aliases": ""
+    },
+    "1f9d1-1f384": {
+        "output": "1f9d1-200d-1f384",
+        "name": "mx claus",
+        "alpha_code": ":mx_claus:",
+        "aliases": ""
+    },
+    "1fac2": {
+        "output": "1fac2",
+        "name": "people hugging",
+        "alpha_code": ":people_hugging:",
+        "aliases": ""
+    },
+    "1f408-2b1b": {
+        "output": "1f408-200d-2b1b",
+        "name": "black cat",
+        "alpha_code": ":black_cat:",
+        "aliases": ""
+    },
+    "1f9ac": {
+        "output": "1f9ac",
+        "name": "bison",
+        "alpha_code": ":bison:",
+        "aliases": ""
+    },
+    "1f9a3": {
+        "output": "1f9a3",
+        "name": "mammoth",
+        "alpha_code": ":mammoth:",
+        "aliases": ""
+    },
+    "1f9ab": {
+        "output": "1f9ab",
+        "name": "beaver",
+        "alpha_code": ":beaver:",
+        "aliases": ""
+    },
+    "1f43b-2744": {
+        "output": "1f43b-200d-2744-fe0f",
+        "name": "polar bear",
+        "alpha_code": ":polar_bear:",
+        "aliases": ""
+    },
+    "1f9a4": {
+        "output": "1f9a4",
+        "name": "dodo",
+        "alpha_code": ":dodo:",
+        "aliases": ""
+    },
+    "1fab6": {
+        "output": "1fab6",
+        "name": "feather",
+        "alpha_code": ":feather:",
+        "aliases": ""
+    },
+    "1f9ad": {
+        "output": "1f9ad",
+        "name": "seal",
+        "alpha_code": ":seal:",
+        "aliases": ""
+    },
+    "1fab2": {
+        "output": "1fab2",
+        "name": "beetle",
+        "alpha_code": ":beetle_bug:",
+        "aliases": ""
+    },
+    "1fab3": {
+        "output": "1fab3",
+        "name": "cockroach",
+        "alpha_code": ":cockroach:",
+        "aliases": ""
+    },
+    "1fab0": {
+        "output": "1fab0",
+        "name": "fly",
+        "alpha_code": ":fly:",
+        "aliases": ""
+    },
+    "1fab1": {
+        "output": "1fab1",
+        "name": "worm",
+        "alpha_code": ":worm:",
+        "aliases": ""
+    },
+    "1fab4": {
+        "output": "1fab4",
+        "name": "potted plant",
+        "alpha_code": ":potted_plant:",
+        "aliases": ""
+    },
+    "1fad0": {
+        "output": "1fad0",
+        "name": "blueberries",
+        "alpha_code": ":blueberries:",
+        "aliases": ""
+    },
+    "1fad2": {
+        "output": "1fad2",
+        "name": "olive",
+        "alpha_code": ":olive:",
+        "aliases": ""
+    },
+    "1fad1": {
+        "output": "1fad1",
+        "name": "bell pepper",
+        "alpha_code": ":bell_pepper:",
+        "aliases": ""
+    },
+    "1fad3": {
+        "output": "1fad3",
+        "name": "flatbread",
+        "alpha_code": ":flatbread:",
+        "aliases": ""
+    },
+    "1fad4": {
+        "output": "1fad4",
+        "name": "tamale",
+        "alpha_code": ":tamale:",
+        "aliases": ""
+    },
+    "1fad5": {
+        "output": "1fad5",
+        "name": "fondue",
+        "alpha_code": ":fondue:",
+        "aliases": ""
+    },
+    "1fad6": {
+        "output": "1fad6",
+        "name": "teapot",
+        "alpha_code": ":teapot:",
+        "aliases": ""
+    },
+    "1f9cb": {
+        "output": "1f9cb",
+        "name": "bubble tea",
+        "alpha_code": ":bubble_tea:",
+        "aliases": ""
+    },
+    "1faa8": {
+        "output": "1faa8",
+        "name": "rock",
+        "alpha_code": ":rock:",
+        "aliases": ""
+    },
+    "1fab5": {
+        "output": "1fab5",
+        "name": "wood",
+        "alpha_code": ":wood:",
+        "aliases": ""
+    },
+    "1f6d6": {
+        "output": "1f6d6",
+        "name": "hut",
+        "alpha_code": ":hut:",
+        "aliases": ""
+    },
+    "1f6fb": {
+        "output": "1f6fb",
+        "name": "pickup truck",
+        "alpha_code": ":pickup_truck:",
+        "aliases": ""
+    },
+    "1f6fc": {
+        "output": "1f6fc",
+        "name": "roller skate",
+        "alpha_code": ":roller_skate:",
+        "aliases": ""
+    },
+    "1fa84": {
+        "output": "1fa84",
+        "name": "magic wand",
+        "alpha_code": ":magic_wand:",
+        "aliases": ""
+    },
+    "1fa85": {
+        "output": "1fa85",
+        "name": "piñata",
+        "alpha_code": ":pinata:",
+        "aliases": ""
+    },
+    "1fa86": {
+        "output": "1fa86",
+        "name": "nesting dolls",
+        "alpha_code": ":nesting_dolls:",
+        "aliases": ""
+    },
+    "1faa1": {
+        "output": "1faa1",
+        "name": "sewing needle",
+        "alpha_code": ":sewing_needle:",
+        "aliases": ""
+    },
+    "1faa2": {
+        "output": "1faa2",
+        "name": "knot",
+        "alpha_code": ":knot:",
+        "aliases": ""
+    },
+    "1fa74": {
+        "output": "1fa74",
+        "name": "thong sandal",
+        "alpha_code": ":thong_sandal:",
+        "aliases": ""
+    },
+    "1fa96": {
+        "output": "1fa96",
+        "name": "military helmet",
+        "alpha_code": ":military_helmet:",
+        "aliases": ""
+    },
+    "1fa97": {
+        "output": "1fa97",
+        "name": "accordion",
+        "alpha_code": ":accordion:",
+        "aliases": ""
+    },
+    "1fa98": {
+        "output": "1fa98",
+        "name": "long drum",
+        "alpha_code": ":long_drum:",
+        "aliases": ""
+    },
+    "1fa99": {
+        "output": "1fa99",
+        "name": "coin",
+        "alpha_code": ":coin:",
+        "aliases": ""
+    },
+    "1fa83": {
+        "output": "1fa83",
+        "name": "boomerang",
+        "alpha_code": ":boomerang:",
+        "aliases": ""
+    },
+    "1fa9a": {
+        "output": "1fa9a",
+        "name": "carpentry saw",
+        "alpha_code": ":carpentry_saw:",
+        "aliases": ""
+    },
+    "1fa9b": {
+        "output": "1fa9b",
+        "name": "screwdriver",
+        "alpha_code": ":screwdriver:",
+        "aliases": ""
+    },
+    "1fa9d": {
+        "output": "1fa9d",
+        "name": "hook",
+        "alpha_code": ":hook:",
+        "aliases": ""
+    },
+    "1fa9c": {
+        "output": "1fa9c",
+        "name": "ladder",
+        "alpha_code": ":ladder:",
+        "aliases": ""
+    },
+    "1f6d7": {
+        "output": "1f6d7",
+        "name": "elevator",
+        "alpha_code": ":elevator:",
+        "aliases": ""
+    },
+    "1fa9e": {
+        "output": "1fa9e",
+        "name": "mirror",
+        "alpha_code": ":mirror:",
+        "aliases": ""
+    },
+    "1fa9f": {
+        "output": "1fa9f",
+        "name": "window",
+        "alpha_code": ":window:",
+        "aliases": ""
+    },
+    "1faa0": {
+        "output": "1faa0",
+        "name": "plunger",
+        "alpha_code": ":plunger:",
+        "aliases": ""
+    },
+    "1faa4": {
+        "output": "1faa4",
+        "name": "mouse trap",
+        "alpha_code": ":mouse_trap:",
+        "aliases": ""
+    },
+    "1faa3": {
+        "output": "1faa3",
+        "name": "bucket",
+        "alpha_code": ":bucket:",
+        "aliases": ""
+    },
+    "1faa5": {
+        "output": "1faa5",
+        "name": "toothbrush",
+        "alpha_code": ":toothbrush:",
+        "aliases": ""
+    },
+    "1faa6": {
+        "output": "1faa6",
+        "name": "headstone",
+        "alpha_code": ":headstone:",
+        "aliases": ""
+    },
+    "1faa7": {
+        "output": "1faa7",
+        "name": "placard",
+        "alpha_code": ":placard:",
+        "aliases": ""
+    },
+    "26a7": {
+        "output": "26a7-fe0f",
+        "name": "transgender symbol",
+        "alpha_code": ":transgender_symbol:",
+        "aliases": ""
+    },
+    "1f3f3-26a7": {
+        "output": "1f3f3-fe0f-200d-26a7-fe0f",
+        "name": "transgender flag",
+        "alpha_code": ":transgender_flag:",
+        "aliases": ""
+    },
+    "1f636-1f32b": {
+        "output": "1f636-200d-1f32b-fe0f",
+        "name": "face in clouds",
+        "alpha_code": ":face_in_clouds:",
+        "aliases": ""
+    },
+    "1f62e-1f4a8": {
+        "output": "1f62e-200d-1f4a8",
+        "name": "face exhaling",
+        "alpha_code": ":face_exhaling:",
+        "aliases": ""
+    },
+    "1f635-1f4ab": {
+        "output": "1f635-200d-1f4ab",
+        "name": "face with spiral eyes",
+        "alpha_code": ":face_with_spiral_eyes:",
+        "aliases": ""
+    },
+    "2764-1f525": {
+        "output": "2764-fe0f-200d-1f525",
+        "name": "heart on fire",
+        "alpha_code": ":heart_on_fire:",
+        "aliases": ""
+    },
+    "2764-1fa79": {
+        "output": "2764-fe0f-200d-1fa79",
+        "name": "mending heart",
+        "alpha_code": ":mending_heart:",
+        "aliases": ""
+    },
+    "1f9d4-2642": {
+        "output": "1f9d4-200d-2642-fe0f",
+        "name": "man: beard",
+        "alpha_code": ":man_beard:",
+        "aliases": ""
+    },
+    "1f9d4-2640": {
+        "output": "1f9d4-200d-2640-fe0f",
+        "name": "woman: beard",
+        "alpha_code": ":woman_beard:",
+        "aliases": ""
+    },
+    "1fae0": {
+        "output": "1fae0",
+        "name": "melting face",
+        "alpha_code": ":melting_face:",
+        "aliases": ""
+    },
+    "1fae2": {
+        "output": "1fae2",
+        "name": "face with open eyes and hand over mouth",
+        "alpha_code": ":face_with_open_eyes_and_hand_over_mouth:",
+        "aliases": ""
+    },
+    "1fae3": {
+        "output": "1fae3",
+        "name": "face with peeking eye",
+        "alpha_code": ":face_with_peeking_eye:",
+        "aliases": ""
+    },
+    "1fae1": {
+        "output": "1fae1",
+        "name": "saluting face",
+        "alpha_code": ":saluting_face:",
+        "aliases": ""
+    },
+    "1fae5": {
+        "output": "1fae5",
+        "name": "dotted line face",
+        "alpha_code": ":dotted_line_face:",
+        "aliases": ""
+    },
+    "1fae4": {
+        "output": "1fae4",
+        "name": "face with diagonal mouth",
+        "alpha_code": ":face_with_diagonal_mouth:",
+        "aliases": ""
+    },
+    "1f979": {
+        "output": "1f979",
+        "name": "face holding back tears",
+        "alpha_code": ":face_holding_back_tears:",
+        "aliases": ""
+    },
+    "1faf1": {
+        "output": "1faf1",
+        "name": "rightwards hand",
+        "alpha_code": ":rightwards_hand:",
+        "aliases": ""
+    },
+    "1faf2": {
+        "output": "1faf2",
+        "name": "leftwards hand",
+        "alpha_code": ":leftwards_hand:",
+        "aliases": ""
+    },
+    "1faf3": {
+        "output": "1faf3",
+        "name": "palm down hand",
+        "alpha_code": ":palm_down_hand:",
+        "aliases": ""
+    },
+    "1faf4": {
+        "output": "1faf4",
+        "name": "palm up hand",
+        "alpha_code": ":palm_up_hand:",
+        "aliases": ""
+    },
+    "1faf0": {
+        "output": "1faf0",
+        "name": "hand with index finger and thumb crossed",
+        "alpha_code": ":hand_with_index_finger_and_thumb_crossed:",
+        "aliases": ""
+    },
+    "1faf5": {
+        "output": "1faf5",
+        "name": "index pointing at the viewer",
+        "alpha_code": ":index_pointing_at_the_viewer:",
+        "aliases": ""
+    },
+    "1faf6": {
+        "output": "1faf6",
+        "name": "heart hands",
+        "alpha_code": ":heart_hands:",
+        "aliases": ""
+    },
+    "1fae6": {
+        "output": "1fae6",
+        "name": "biting lip",
+        "alpha_code": ":biting_lip:",
+        "aliases": ""
+    },
+    "1fac5": {
+        "output": "1fac5",
+        "name": "person with crown",
+        "alpha_code": ":person_with_crown:",
+        "aliases": ""
+    },
+    "1fac3": {
+        "output": "1fac3",
+        "name": "pregnant man",
+        "alpha_code": ":pregnant_man:",
+        "aliases": ""
+    },
+    "1fac4": {
+        "output": "1fac4",
+        "name": "pregnant person",
+        "alpha_code": ":pregnant_person:",
+        "aliases": ""
+    },
+    "1f9cc": {
+        "output": "1f9cc",
+        "name": "troll",
+        "alpha_code": ":troll:",
+        "aliases": ""
+    },
+    "1fab8": {
+        "output": "1fab8",
+        "name": "coral",
+        "alpha_code": ":coral:",
+        "aliases": ""
+    },
+    "1fab7": {
+        "output": "1fab7",
+        "name": "lotus",
+        "alpha_code": ":lotus:",
+        "aliases": ""
+    },
+    "1fab9": {
+        "output": "1fab9",
+        "name": "empty nest",
+        "alpha_code": ":empty_nest:",
+        "aliases": ""
+    },
+    "1faba": {
+        "output": "1faba",
+        "name": "nest with eggs",
+        "alpha_code": ":nest_with_eggs:",
+        "aliases": ""
+    },
+    "1fad8": {
+        "output": "1fad8",
+        "name": "beans",
+        "alpha_code": ":beans:",
+        "aliases": ""
+    },
+    "1fad7": {
+        "output": "1fad7",
+        "name": "pouring liquid",
+        "alpha_code": ":pouring_liquid:",
+        "aliases": ""
+    },
+    "1fad9": {
+        "output": "1fad9",
+        "name": "jar",
+        "alpha_code": ":jar:",
+        "aliases": ""
+    },
+    "1f6dd": {
+        "output": "1f6dd",
+        "name": "playground slide",
+        "alpha_code": ":playground_slide:",
+        "aliases": ""
+    },
+    "1f6de": {
+        "output": "1f6de",
+        "name": "wheel",
+        "alpha_code": ":wheel:",
+        "aliases": ""
+    },
+    "1f6df": {
+        "output": "1f6df",
+        "name": "ring buoy",
+        "alpha_code": ":ring_buoy:",
+        "aliases": ""
+    },
+    "1faac": {
+        "output": "1faac",
+        "name": "hamsa",
+        "alpha_code": ":hamsa:",
+        "aliases": ""
+    },
+    "1faa9": {
+        "output": "1faa9",
+        "name": "mirror ball",
+        "alpha_code": ":mirror_ball:",
+        "aliases": ""
+    },
+    "1faab": {
+        "output": "1faab",
+        "name": "low battery",
+        "alpha_code": ":low_battery:",
+        "aliases": ""
+    },
+    "1fa7c": {
+        "output": "1fa7c",
+        "name": "crutch",
+        "alpha_code": ":crutch:",
+        "aliases": ""
+    },
+    "1fa7b": {
+        "output": "1fa7b",
+        "name": "x-ray",
+        "alpha_code": ":x_ray:",
+        "aliases": ""
+    },
+    "1fae7": {
+        "output": "1fae7",
+        "name": "bubbles",
+        "alpha_code": ":bubbles:",
+        "aliases": ""
+    },
+    "1faaa": {
+        "output": "1faaa",
+        "name": "identification card",
+        "alpha_code": ":identification_card:",
+        "aliases": ""
+    },
+    "1f7f0": {
+        "output": "1f7f0",
+        "name": "heavy equals sign",
+        "alpha_code": ":heavy_equals_sign:",
+        "aliases": ""
+    },
+    "1fae8": {
+        "output": "1fae8",
+        "name": "shaking face",
+        "alpha_code": ":shaking_face:",
+        "aliases": ""
+    },
+    "1fa77": {
+        "output": "1fa77",
+        "name": "pink heart",
+        "alpha_code": ":pink_heart:",
+        "aliases": ""
+    },
+    "1fa75": {
+        "output": "1fa75",
+        "name": "light blue heart",
+        "alpha_code": ":light_blue_heart:",
+        "aliases": ""
+    },
+    "1fa76": {
+        "output": "1fa76",
+        "name": "grey heart",
+        "alpha_code": ":grey_heart:",
+        "aliases": ""
+    },
+    "1faf7": {
+        "output": "1faf7",
+        "name": "leftwards pushing hand",
+        "alpha_code": ":leftwards_pushing_hand:",
+        "aliases": ""
+    },
+    "1faf8": {
+        "output": "1faf8",
+        "name": "rightwards pushing hand",
+        "alpha_code": ":rightwards_pushing_hand:",
+        "aliases": ""
+    },
+    "1face": {
+        "output": "1face",
+        "name": "moose",
+        "alpha_code": ":moose:",
+        "aliases": ""
+    },
+    "1facf": {
+        "output": "1facf",
+        "name": "donkey",
+        "alpha_code": ":donkey:",
+        "aliases": ""
+    },
+    "1fabd": {
+        "output": "1fabd",
+        "name": "wing",
+        "alpha_code": ":wing:",
+        "aliases": ""
+    },
+    "1f426-2b1b": {
+        "output": "1f426-200d-2b1b",
+        "name": "black bird",
+        "alpha_code": ":black_bird:",
+        "aliases": ""
+    },
+    "1fabf": {
+        "output": "1fabf",
+        "name": "goose",
+        "alpha_code": ":goose:",
+        "aliases": ""
+    },
+    "1fabc": {
+        "output": "1fabc",
+        "name": "jellyfish",
+        "alpha_code": ":jellyfish:",
+        "aliases": ""
+    },
+    "1fabb": {
+        "output": "1fabb",
+        "name": "hyacinth",
+        "alpha_code": ":hyacinth:",
+        "aliases": ""
+    },
+    "1fada": {
+        "output": "1fada",
+        "name": "ginger root",
+        "alpha_code": ":ginger_root:",
+        "aliases": ""
+    },
+    "1fadb": {
+        "output": "1fadb",
+        "name": "pea pod",
+        "alpha_code": ":pea_pod:",
+        "aliases": ""
+    },
+    "1faad": {
+        "output": "1faad",
+        "name": "folding hand fan",
+        "alpha_code": ":folding_hand_fan:",
+        "aliases": ""
+    },
+    "1faae": {
+        "output": "1faae",
+        "name": "hair pick",
+        "alpha_code": ":hair_pick:",
+        "aliases": ""
+    },
+    "1fa87": {
+        "output": "1fa87",
+        "name": "maracas",
+        "alpha_code": ":maracas:",
+        "aliases": ""
+    },
+    "1fa88": {
+        "output": "1fa88",
+        "name": "flute",
+        "alpha_code": ":flute:",
+        "aliases": ""
+    },
+    "1faaf": {
+        "output": "1faaf",
+        "name": "khanda",
+        "alpha_code": ":khanda:",
+        "aliases": ""
+    },
+    "1f6dc": {
+        "output": "1f6dc",
+        "name": "wireless",
+        "alpha_code": ":wireless:",
+        "aliases": ""
+    },
+    "1f642-2194": {
+        "output": "1f642-200d-2194-fe0f",
+        "name": "head shaking horizontally",
+        "alpha_code": ":head_shaking_horizontally:",
+        "aliases": ""
+    },
+    "1f642-2195": {
+        "output": "1f642-200d-2195-fe0f",
+        "name": "head shaking vertically",
+        "alpha_code": ":head_shaking_vertically:",
+        "aliases": ""
+    },
+    "1f6b6-27a1": {
+        "output": "1f6b6-200d-27a1-fe0f",
+        "name": "person walking facing right",
+        "alpha_code": ":person_walking_facing_right:",
+        "aliases": ""
+    },
+    "1f6b6-2640-27a1": {
+        "output": "1f6b6-200d-2640-fe0f-200d-27a1-fe0f",
+        "name": "woman walking facing right",
+        "alpha_code": ":woman_walking_facing_right:",
+        "aliases": ""
+    },
+    "1f6b6-2642-27a1": {
+        "output": "1f6b6-200d-2642-fe0f-200d-27a1-fe0f",
+        "name": "man walking facing right",
+        "alpha_code": ":man_walking_facing_right:",
+        "aliases": ""
+    },
+    "1f9ce-27a1": {
+        "output": "1f9ce-200d-27a1-fe0f",
+        "name": "person kneeling facing right",
+        "alpha_code": ":person_kneeling_facing_right:",
+        "aliases": ""
+    },
+    "1f9ce-2640-27a1": {
+        "output": "1f9ce-200d-2640-fe0f-200d-27a1-fe0f",
+        "name": "woman kneeling facing right",
+        "alpha_code": ":woman_kneeling_facing_right:",
+        "aliases": ""
+    },
+    "1f9ce-2642-27a1": {
+        "output": "1f9ce-200d-2642-fe0f-200d-27a1-fe0f",
+        "name": "man kneeling facing right",
+        "alpha_code": ":man_kneeling_facing_right:",
+        "aliases": ""
+    },
+    "1f9d1-1f9af-27a1": {
+        "output": "1f9d1-200d-1f9af-200d-27a1-fe0f",
+        "name": "person with white cane facing right",
+        "alpha_code": ":person_with_white_cane_facing_right:",
+        "aliases": ""
+    },
+    "1f468-1f9af-27a1": {
+        "output": "1f468-200d-1f9af-200d-27a1-fe0f",
+        "name": "man with white cane facing right",
+        "alpha_code": ":man_with_white_cane_facing_right:",
+        "aliases": ""
+    },
+    "1f469-1f9af-27a1": {
+        "output": "1f469-200d-1f9af-200d-27a1-fe0f",
+        "name": "woman with white cane facing right",
+        "alpha_code": ":woman_with_white_cane_facing_right:",
+        "aliases": ""
+    },
+    "1f9d1-1f9bc-27a1": {
+        "output": "1f9d1-200d-1f9bc-200d-27a1-fe0f",
+        "name": "person in motorized wheelchair facing right",
+        "alpha_code": ":person_in_motorized_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f468-1f9bc-27a1": {
+        "output": "1f468-200d-1f9bc-200d-27a1-fe0f",
+        "name": "man in motorized wheelchair facing right",
+        "alpha_code": ":man_in_motorized_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f469-1f9bc-27a1": {
+        "output": "1f469-200d-1f9bc-200d-27a1-fe0f",
+        "name": "woman in motorized wheelchair facing right",
+        "alpha_code": ":woman_in_motorized_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f9d1-1f9bd-27a1": {
+        "output": "1f9d1-200d-1f9bd-200d-27a1-fe0f",
+        "name": "person in manual wheelchair facing right",
+        "alpha_code": ":person_in_manual_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f468-1f9bd-27a1": {
+        "output": "1f468-200d-1f9bd-200d-27a1-fe0f",
+        "name": "man in manual wheelchair facing right",
+        "alpha_code": ":man_in_manual_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f469-1f9bd-27a1": {
+        "output": "1f469-200d-1f9bd-200d-27a1-fe0f",
+        "name": "woman in manual wheelchair facing right",
+        "alpha_code": ":woman_in_manual_wheelchair_facing_right:",
+        "aliases": ""
+    },
+    "1f3c3-27a1": {
+        "output": "1f3c3-200d-27a1-fe0f",
+        "name": "person running facing right",
+        "alpha_code": ":person_running_facing_right:",
+        "aliases": ""
+    },
+    "1f3c3-2640-27a1": {
+        "output": "1f3c3-200d-2640-fe0f-200d-27a1-fe0f",
+        "name": "woman running facing right",
+        "alpha_code": ":woman_running_facing_right:",
+        "aliases": ""
+    },
+    "1f3c3-2642-27a1": {
+        "output": "1f3c3-200d-2642-fe0f-200d-27a1-fe0f",
+        "name": "man running facing right",
+        "alpha_code": ":man_running_facing_right:",
+        "aliases": ""
+    },
+    "1f426-1f525": {
+        "output": "1f426-200d-1f525",
+        "name": "phoenix",
+        "alpha_code": ":phoenix:",
+        "aliases": ""
+    },
+    "1f34b-1f7e9": {
+        "output": "1f34b-200d-1f7e9",
+        "name": "lime",
+        "alpha_code": ":lime:",
+        "aliases": ""
+    },
+    "1f344-1f7eb": {
+        "output": "1f344-200d-1f7eb",
+        "name": "brown mushroom",
+        "alpha_code": ":brown_mushroom:",
+        "aliases": ""
+    },
+    "26d3-1f4a5": {
+        "output": "26d3-fe0f-200d-1f4a5",
+        "name": "broken chain",
+        "alpha_code": ":broken_chain:",
+        "aliases": ""
+    },
+    "1fae9": {
+        "output": "1fae9",
+        "name": "face with bags under eyes",
+        "alpha_code": ":face_with_bags_under_eyes:",
+        "aliases": ""
+    },
+    "1fac6": {
+        "output": "1fac6",
+        "name": "fingerprint",
+        "alpha_code": ":fingerprint:",
+        "aliases": ""
+    },
+    "1fabe": {
+        "output": "1fabe",
+        "name": "leafless tree",
+        "alpha_code": ":leafless_tree:",
+        "aliases": ""
+    },
+    "1fadc": {
+        "output": "1fadc",
+        "name": "root vegetable",
+        "alpha_code": ":root_vegetable:",
+        "aliases": ""
+    },
+    "1fa89": {
+        "output": "1fa89",
+        "name": "harp",
+        "alpha_code": ":harp:",
+        "aliases": ""
+    },
+    "1fa8f": {
+        "output": "1fa8f",
+        "name": "shovel",
+        "alpha_code": ":shovel:",
+        "aliases": ""
+    },
+    "1fadf": {
+        "output": "1fadf",
+        "name": "splatter",
+        "alpha_code": ":splatter:",
+        "aliases": ""
+    },
+    "1f1e8-1f1f6": {
+        "output": "1f1e8-1f1f6",
+        "name": "flag: Sark",
+        "alpha_code": ":flag_cq:",
+        "aliases": ":flag_sark:"
+    },
     "1faea": {
         "output": "1faea",
         "name": "distorted face",
         "alpha_code": ":distorted_face:",
+        "aliases": ""
+    },
+    "1faef": {
+        "output": "1faef",
+        "name": "fight cloud",
+        "alpha_code": ":fight_cloud:",
+        "aliases": ""
+    },
+    "1fac8": {
+        "output": "1fac8",
+        "name": "hairy creature",
+        "alpha_code": ":hairy_creature:",
+        "aliases": ""
+    },
+    "1f9d1-1fa70": {
+        "output": "1f9d1-200d-1fa70",
+        "name": "ballet dancer",
+        "alpha_code": ":ballet_dancer:",
+        "aliases": ""
+    },
+    "1facd": {
+        "output": "1facd",
+        "name": "orca",
+        "alpha_code": ":orca:",
+        "aliases": ""
+    },
+    "1f6d8": {
+        "output": "1f6d8",
+        "name": "landslide",
+        "alpha_code": ":landslide:",
+        "aliases": ""
+    },
+    "1fa8a": {
+        "output": "1fa8a",
+        "name": "trombone",
+        "alpha_code": ":trombone:",
+        "aliases": ""
+    },
+    "1fa8e": {
+        "output": "1fa8e",
+        "name": "treasure chest",
+        "alpha_code": ":treasure_chest:",
         "aliases": ""
     },
     "1f3f4-e0067-e0062-e0065-e006e-e0067-e007f": {
