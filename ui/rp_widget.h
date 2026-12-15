@@ -8,6 +8,7 @@
 
 #include "base/unique_qptr.h"
 #include "ui/style/style_core_direction.h"
+#include "ui/style/style_core_scale.h"
 
 #include <rpl/event_stream.h>
 #include <rpl/map.h>
@@ -68,6 +69,7 @@ public:
 	[[nodiscard]] rpl::producer<not_null<QScreen*>> screenValue() const;
 	[[nodiscard]] rpl::producer<qreal> dpiValue() const;
 	[[nodiscard]] rpl::producer<qreal> dprValue() const;
+	[[nodiscard]] rpl::producer<style::ScaleKey> scaleKeyValue() const;
 	[[nodiscard]] rpl::producer<bool> windowActiveValue() const;
 	[[nodiscard]] rpl::producer<QRect> paintRequest() const;
 	void paintOn(Fn<void(QPainter&)> callback);

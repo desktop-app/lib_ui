@@ -21,6 +21,7 @@ namespace {
 
 int DevicePixelRatioValue = 1;
 int ScaleValue = kScaleDefault;
+float64 MainScreenDpi = 0.;
 
 } // namespace
 
@@ -40,6 +41,27 @@ void SetScale(int scale) {
 	Expects(scale != 0);
 
 	ScaleValue = scale;
+}
+
+void SetMainScreenDpi(float64 dpi) {
+	Expects(dpi > 0.);
+
+	MainScreenDpi = dpi;
+}
+
+ScaleKey AppScaleKey() {
+	return { Scale(), DevicePixelRatio() };
+}
+
+ScaleKey ScreenScaleKey(float64 dpi, float64 ratio) {
+	Expects(MainScreenDpi > 0.);
+
+	const auto useRatio = std::clamp(int(std::ceil(ratio)), 1, 3);
+	const auto scale = int(base::SafeRound(Scale() * dpi / MainScreenDpi));
+	return {
+		std::clamp(scale, kScaleMin, MaxScaleForRatio(useRatio)),
+		useRatio,
+	};
 }
 
 int MaxScaleForRatio(int ratio) {

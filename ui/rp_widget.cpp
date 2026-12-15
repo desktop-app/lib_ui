@@ -148,6 +148,14 @@ rpl::producer<qreal> RpWidgetWrap::dprValue() const {
 	return stream.events_starting_with(rpWidget()->devicePixelRatioF());
 }
 
+rpl::producer<style::ScaleKey> RpWidgetWrap::scaleKeyValue() const {
+	return rpl::combine(
+		dpiValue(),
+		dprValue(),
+		style::ScreenScaleKey
+	) | rpl::distinct_until_changed();
+}
+
 rpl::producer<bool> RpWidgetWrap::windowActiveValue() const {
 	auto &stream = eventStreams().windowActive;
 	return stream.events_starting_with(

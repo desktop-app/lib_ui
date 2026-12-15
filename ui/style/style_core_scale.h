@@ -8,6 +8,7 @@
 
 #include "base/algorithm.h"
 #include "base/assertion.h"
+#include "base/basic_types.h"
 
 #include <QtCore/QSize>
 
@@ -22,11 +23,23 @@ inline constexpr auto kScaleDefault = 100;
 inline constexpr auto kScaleMax = 300;
 inline constexpr auto kScaleAlwaysAllowMax = 200;
 
+struct ScaleKey {
+	int scale = kScaleDefault;
+	int ratio = 1;
+
+	friend inline bool operator==(ScaleKey, ScaleKey) = default;
+};
+
 [[nodiscard]] int DevicePixelRatio();
 void SetDevicePixelRatio(int ratio);
 
 [[nodiscard]] int Scale();
 void SetScale(int scale);
+
+void SetMainScreenDpi(float64 dpi);
+
+[[nodiscard]] ScaleKey AppScaleKey();
+[[nodiscard]] ScaleKey ScreenScaleKey(float64 dpi, float64 ratio);
 
 [[nodiscard]] int MaxScaleForRatio(int ratio);
 [[nodiscard]] int CheckScale(int scale);
