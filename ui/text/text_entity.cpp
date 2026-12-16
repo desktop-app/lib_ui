@@ -2452,8 +2452,11 @@ EntitiesInText ConvertTextTagsToEntities(const TextWithTags::Tags &tags) {
 				}
 			} else if (IsFormattedDateMetaTag(single)) {
 				result.formattedDateMetadata = FormattedDateMetaTagData(single);
-			} else if (const auto link = ParseLinkTag(single); link) {
-				result.link = link;
+			} else if (const auto link = ParseLinkTag(single)) {
+				if (result.link.type != EntityType::CustomEmoji
+					|| link.type == EntityType::CustomEmoji) {
+					result.link = link;
+				}
 			}
 		}
 		return result;
