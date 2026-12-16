@@ -4027,10 +4027,16 @@ void InputField::processFormatting(
 					action.intervalStart,
 					action.intervalEnd);
 			} else if (action.type == ActionType::FixPreTag) {
-				cursor.setCharFormat(PrepareTagFormat(
+				auto format = PrepareTagFormat(
 					_st,
 					blockTag,
-					_instantViewEditorTagsEnabled));
+					_instantViewEditorTagsEnabled);
+				if (cursor.charFormat().isImageFormat()) {
+					format.setVerticalAlignment(QTextCharFormat::AlignTop);
+					cursor.mergeCharFormat(format);
+				} else {
+					cursor.setCharFormat(format);
+				}
 			} else if (action.type == ActionType::RemoveCustomEmoji) {
 				RemoveCustomEmojiTag(
 					_st,
