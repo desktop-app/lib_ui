@@ -201,27 +201,33 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	drawContent(context);
 }
 
-
-bool Renderer::visitPlain(
+bool Renderer::visitRuns(
 		const PaintContext &context,
-		const TextItemVisitor &visitor) {
+		QColor color,
+		const RunVisitor &visitor) {
 	if (_t->isEmpty()) {
 		return true;
-	} else if (context.geometry.layout || context.elisionLines
-		|| context.elisionHeight || context.linePostprocess
+	} else if (context.geometry.layout || context.elisionMiddle
+		|| context.progress.current || context.linePostprocess
 		|| !context.selection.empty() || context.highlight) {
 		return false;
 	}
+	const auto supported = TextBlockFlag::Bold
+		| TextBlockFlag::Semibold
+		| TextBlockFlag::Italic;
 	for (const auto &block : _t->_blocks) {
 		const auto type = block->type();
 		if ((type != TextBlockType::Text
 				&& type != TextBlockType::Newline
-				&& type != TextBlockType::Skip)
-			|| block->flags() || block->linkIndex()
+				&& type != TextBlockType::Skip
+				&& !(type == TextBlockType::Emoji && visitor.emoji))
+			|| (block->flags() & ~supported)
 			|| block->colorIndex() || block->bgIndex()) {
 			return false;
 		}
 	}
+	_originalPen = QPen(color);
+	_palette = context.palette ? context.palette : &st::defaultTextPalette;
 	_visitor = &visitor;
 	drawContent(context);
 	return base::take(_visitor) != nullptr;
@@ -1077,6 +1083,15 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 		const auto textHeight = _f->height;
 		if (item.object) {
 			if (_visitor) {
+				if (block->type() == TextBlockType::Emoji
+					&& !_visitor->emoji(
+						QPoint(
+							(x + st::emojiPadding).toInt(),
+							(_y + _yDelta + emojiY).toInt()),
+						static_cast<const EmojiBlock*>(block)->emoji())) {
+					_visitor = nullptr;
+					return false;
+				}
 				x += item.width;
 				continue;
 			}
@@ -1435,12 +1450,12 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 			const auto position = QPointF(
 				x.toReal(),
 				(textY + baselineShift).toReal());
-			if (!shaped.visit(
-					*_visitor,
-					position,
-					drawFrom,
-					drawTill,
-					_drawFont)) {
+			const auto pass = [&](QPointF at, const QTextItem &run) {
+				return _visitor->text(at, run, _currentPen->color());
+			};
+			if (_drawFont.underline() || _drawFont.strikeOut()
+				|| _drawFont.overline()
+				|| !shaped.visit(pass, position, drawFrom, drawTill, _drawFont)) {
 				_visitor = nullptr;
 				return false;
 			}
@@ -2312,7 +2327,7 @@ void Renderer::applyBlockProperties(
 			: _f;
 		_drawFont = use->f;
 	}
-	if (_p) {
+	if (_p || _visitor) {
 		const auto flags = block->flags();
 		const auto isMono = IsMono(flags);
 		_background = {};

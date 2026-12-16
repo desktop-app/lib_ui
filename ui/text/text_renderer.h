@@ -32,15 +32,21 @@ struct FixedRange {
 [[nodiscard]] FixedRange United(FixedRange a, FixedRange b);
 [[nodiscard]] bool Distinct(FixedRange a, FixedRange b);
 
+struct RunVisitor {
+	Fn<bool(QPointF, const QTextItem&, QColor)> text;
+	Fn<bool(QPoint, EmojiPtr)> emoji;
+};
+
 class Renderer final {
 public:
 	explicit Renderer(const Ui::Text::String &t);
 	~Renderer();
 
 	void draw(QPainter &p, const PaintContext &context);
-	[[nodiscard]] bool visitPlain(
+	[[nodiscard]] bool visitRuns(
 		const PaintContext &context,
-		const TextItemVisitor &visitor);
+		QColor color,
+		const RunVisitor &visitor);
 	[[nodiscard]] StateResult getState(
 		QPoint point,
 		GeometryDescriptor geometry,
@@ -161,7 +167,7 @@ private:
 	SpoilerData *_spoiler = nullptr;
 	SpoilerMessCache *_spoilerCache = nullptr;
 	QPainter *_p = nullptr;
-	const TextItemVisitor *_visitor = nullptr;
+	const RunVisitor *_visitor = nullptr;
 	const style::TextPalette *_palette = nullptr;
 	std::span<SpecialColor> _colors;
 	bool _pausedEmoji = false;
