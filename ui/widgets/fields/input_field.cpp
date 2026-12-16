@@ -3728,6 +3728,26 @@ void InputField::processFormatting(
 
 				if (_customObject
 					&& format.objectType() == kCustomEmojiFormat) {
+					if (blockTag == kTagPre) {
+						const auto fullTag = FullTag(format, blockFormat);
+						if (!HasBlockTag(fullTag)) {
+							// Parts sorting before the marker make JoinTag drop it.
+							auto parts = TextUtilities::SplitTags(fullTag);
+							parts.erase(ranges::remove_if(parts, [](QStringView part) {
+								return (part < kTagPre);
+							}), parts.end());
+							PrepareFormattingOptimization(document);
+							auto cursor = QTextCursor(document);
+							cursor.setPosition(fragmentPosition);
+							cursor.setPosition(fragmentEnd, QTextCursor::KeepAnchor);
+							cursor.mergeCharFormat(PrepareTagFormat(
+								_st,
+								TextUtilities::TagWithAdded(
+									TextUtilities::JoinTag(parts),
+									blockTag),
+								_instantViewEditorTagsEnabled));
+						}
+					}
 					if (fragmentText == kObjectReplacement) {
 						checkedTill = fragmentEnd;
 						continue;
