@@ -502,6 +502,7 @@ public:
 	[[nodiscard]] virtual QAccessible::Role accessibilityChildSubItemRole() const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemName(int row, int column) const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemDescription(int row, int column) const;
+	[[nodiscard]] virtual QString accessibilityChildSubItemIdentifier(int row, int column) const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemValue(int row, int column) const;
 
 	// Announces a child as the one holding accessible focus. Meant for a
