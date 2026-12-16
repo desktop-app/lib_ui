@@ -142,12 +142,6 @@ QVariant InputDocument::loadResource(int type, const QUrl &name) {
 	return tag.startsWith(kTagPre);
 }
 
-[[nodiscard]] bool IsBlockTag(QStringView tag) {
-	return (tag == kTagBlockquote)
-		|| (tag == kTagBlockquoteCollapsed)
-		|| IsTagPre(tag);
-}
-
 [[nodiscard]] bool IsUsernameChar(QChar ch) {
 	const auto code = ch.unicode();
 	return (code >= 'a' && code <= 'z')
@@ -278,11 +272,6 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 
 [[nodiscard]] bool HasBlockTag(QStringView tag) {
 	return !FindBlockTag(tag).isEmpty();
-}
-
-[[nodiscard]] bool HasBlockTag(const QTextBlock &block) {
-	return HasBlockTag(
-		block.blockFormat().property(kQuoteFormatId).toString());
 }
 
 [[nodiscard]] bool HasSpoilerTag(QStringView tag) {
@@ -1623,6 +1612,17 @@ struct FormattingAction {
 };
 
 } // namespace
+
+bool IsBlockTag(QStringView tag) {
+	return (tag == kTagBlockquote)
+		|| (tag == kTagBlockquoteCollapsed)
+		|| IsTagPre(tag);
+}
+
+bool HasBlockTag(const QTextBlock &block) {
+	return HasBlockTag(
+		block.blockFormat().property(kQuoteFormatId).toString());
+}
 
 // kTagUnderline is not used for Markdown.
 
@@ -5493,7 +5493,9 @@ auto InputField::addMarkdownTag(TextRange range, const QString &tag)
 		tags.push_back({ filled, int(current.text.size()) - filled, tag });
 	}
 	current.tags = TextUtilities::SimplifyTags(std::move(tags));
-	const auto result = insertWithTags(range, std::move(current));
+	const auto result = formatAcrossBlocks(range, current, tag)
+		? range
+		: insertWithTags(range, std::move(current));
 
 	// Fire the tag to the spellchecker.
 	_markdownTagApplies.fire(
@@ -5583,6 +5585,9 @@ void InputField::removeMarkdownTag(TextRange range, const QString &tag) {
 	}
 	current.tags = std::move(tags);
 
+	if (formatAcrossBlocks(range, current, tag)) {
+		return;
+	}
 	_insertedTagsReplace = true;
 	finishMarkdownTagChange(range, PrepareForInsert(std::move(current)));
 	_insertedTagsReplace = false;
@@ -5590,7 +5595,8 @@ void InputField::removeMarkdownTag(TextRange range, const QString &tag) {
 
 void InputField::finishMarkdownTagChange(
 		TextRange range,
-		const TextWithTags &textWithTags) {
+		const TextWithTags &textWithTags,
+		bool keepBlocks) {
 	auto cursor = _inner->textCursor();
 	cursor.beginEditBlock();
 	cursor.setPosition(range.from);
@@ -5598,7 +5604,15 @@ void InputField::finishMarkdownTagChange(
 	_insertedTags = textWithTags.tags;
 	_realInsertPosition = range.from;
 	_realCharsAdded = textWithTags.text.size();
-	cursor.insertText(textWithTags.text);
+	if (keepBlocks) {
+		const auto clean = PrepareTagFormat(
+			_st,
+			QString(),
+			_instantViewEditorTagsEnabled);
+		resetFormatAcrossBlocks(cursor, range, clean);
+	} else {
+		cursor.insertText(textWithTags.text);
+	}
 
 	cursor.setCharFormat(_defaultCharFormat);
 	cursor.endEditBlock();
@@ -5661,7 +5675,10 @@ void InputField::commitMarkdownLinkEdit(
 		|| !_editLinkCallback) {
 		return;
 	}
-	auto prepared = PrepareForInsert(textWithTags);
+	const auto editData = selectionEditLinkData(selection);
+	const auto range = TextRange{ editData.from, editData.till };
+	const auto kept = linkLabelAcrossBlocks(range, link, textWithTags);
+	auto prepared = kept ? *kept : PrepareForInsert(textWithTags);
 	{
 		auto from = 0;
 		const auto till = int(prepared.text.size());
@@ -5699,15 +5716,18 @@ void InputField::commitMarkdownLinkEdit(
 			}
 		}
 	}
-	_insertedTags = prepared.tags;
 	_insertedTagsAreFromMime = false;
+	if (kept) {
+		_reverseMarkdownReplacement = false;
+		finishMarkdownTagChange(range, prepared, true);
+		return;
+	}
+	_insertedTags = prepared.tags;
 
 	auto cursor = textCursor();
-	const auto editData = selectionEditLinkData(selection);
 	cursor.setPosition(editData.from);
 	cursor.setPosition(editData.till, QTextCursor::KeepAnchor);
 	auto format = _defaultCharFormat;
-	_insertedTagsAreFromMime = false;
 	const auto text = prepared.text;
 	cursor.insertText(
 		(editData.from == editData.till) ? (text + QChar(' ')) : text,
