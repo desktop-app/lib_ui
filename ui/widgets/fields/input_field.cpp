@@ -3134,11 +3134,23 @@ void InputField::editPreLanguage(int quoteId, QStringView tag) {
 		auto block = FindBlock(document(), quoteId);
 		if (block.isValid()) {
 			const auto id = kTagPre + language;
-			_insertedTags = { { block.position(), block.length() - 1, id } };
-			auto cursor = QTextCursor(document());
-			cursor.setPosition(block.position());
-			cursor.setBlockFormat(PrepareBlockFormat(_st, id));
+			const auto blockFormat = PrepareBlockFormat(_st, id);
+			auto tags = TagAccumulator(_insertedTags);
+			for (auto i = block.begin(); !i.atEnd(); ++i) {
+				const auto format = i.fragment().charFormat();
+				const auto custom = (format.objectType() == kCustomEmojiFormat);
+				tags.feed(
+					custom ? FullTag(format, blockFormat) : id,
+					i.fragment().position() - block.position());
+			}
+			tags.feed(QString(), block.length() - 1);
+			tags.finish();
+			_insertedTagsAreFromMime = false;
+			_realInsertPosition = block.position();
+			_realCharsAdded = block.length() - 1;
+			QTextCursor(block).setBlockFormat(blockFormat);
 			_insertedTags.clear();
+			_realInsertPosition = -1;
 		}
 	});
 	_editLanguageCallback(tag.mid(kTagPre.size()).toString(), apply);
@@ -3728,7 +3740,12 @@ void InputField::processFormatting(
 
 				if (_customObject
 					&& format.objectType() == kCustomEmojiFormat) {
-					if (blockTag == kTagPre) {
+					auto fixedTag = QString();
+					if (fragmentText == kObjectReplacement
+						&& format.property(kTagProperty).toString().isEmpty()
+						&& format.property(kCustomEmojiId).toULongLong()) {
+						fixedTag = format.property(kCustomEmojiLink).toString();
+					} else if (blockTag == kTagPre) {
 						const auto fullTag = FullTag(format, blockFormat);
 						if (!HasBlockTag(fullTag)) {
 							// Parts sorting before the marker make JoinTag drop it.
@@ -3736,17 +3753,20 @@ void InputField::processFormatting(
 							parts.erase(ranges::remove_if(parts, [](QStringView part) {
 								return (part < kTagPre);
 							}), parts.end());
-							PrepareFormattingOptimization(document);
-							auto cursor = QTextCursor(document);
-							cursor.setPosition(fragmentPosition);
-							cursor.setPosition(fragmentEnd, QTextCursor::KeepAnchor);
-							cursor.mergeCharFormat(PrepareTagFormat(
-								_st,
-								TextUtilities::TagWithAdded(
-									TextUtilities::JoinTag(parts),
-									blockTag),
-								_instantViewEditorTagsEnabled));
+							fixedTag = TextUtilities::TagWithAdded(
+								TextUtilities::JoinTag(parts),
+								blockTag);
 						}
+					}
+					if (!fixedTag.isEmpty()) {
+						PrepareFormattingOptimization(document);
+						auto cursor = QTextCursor(document);
+						cursor.setPosition(fragmentPosition);
+						cursor.setPosition(fragmentEnd, QTextCursor::KeepAnchor);
+						cursor.mergeCharFormat(PrepareTagFormat(
+							_st,
+							fixedTag,
+							_instantViewEditorTagsEnabled));
 					}
 					if (fragmentText == kObjectReplacement) {
 						checkedTill = fragmentEnd;
