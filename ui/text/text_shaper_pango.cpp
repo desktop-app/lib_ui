@@ -2378,6 +2378,15 @@ Fixed ShapedItem::rightBearingBefore(int offset) const {
 		: Fixed();
 }
 
+bool ShapedItem::visit(
+		const TextItemVisitor &visitor,
+		QPointF at,
+		int fromOffset,
+		int tillOffset,
+		const QFont &font) const {
+	return false;
+}
+
 void ShapedItem::draw(
 		QPainter &p,
 		QPointF at,

@@ -240,16 +240,18 @@ ShapedItem::Hit ShapedItem::hitTest(
 		: Hit{ fromOffset, false };
 }
 
-void ShapedItem::draw(
-		QPainter &p,
-		QPointF at,
+namespace {
+
+template <typename Callback>
+bool WithTextItem(
+		const ItemView &entry,
 		int fromOffset,
 		int tillOffset,
-		const QFont &font) const {
+		const QFont &font,
+		Callback callback) {
 	if (fromOffset >= tillOffset) {
-		return;
+		return true;
 	}
-	const auto &entry = View(_view);
 	const auto glyphsStart = entry.logClusters[fromOffset];
 	const auto glyphsEnd = (tillOffset < entry.length)
 		? entry.logClusters[tillOffset]
@@ -258,7 +260,7 @@ void ShapedItem::draw(
 		// A half of a middle elision can come out with no letter of its own:
 		// the ellipsis is drawn either way, and half a letter is worse than
 		// none.
-		return;
+		return true;
 	}
 	auto &e = *entry.engine;
 	if (e.fnt != font) {
@@ -274,14 +276,41 @@ void ShapedItem::draw(
 	item.num_chars = tillOffset - fromOffset;
 	item.fontEngine = e.fontEngine(*entry.si);
 	item.logClusters = entry.logClusters + fromOffset;
-	item.width = QFixed::fromFixed(width(fromOffset, tillOffset).raw());
+	item.width = GlyphsAdvance(entry.glyphs, glyphsStart, glyphsEnd);
 	item.justified = false;
 	InitTextItemWithScriptItem(item, *entry.si);
 	if (!item.width) {
 		item.flags &= ~QTextItem::Underline;
 		item.underlineStyle = QTextCharFormat::NoUnderline;
 	}
-	p.drawTextItem(at, item);
+	return callback(item);
+}
+
+} // namespace
+
+void ShapedItem::draw(
+		QPainter &p,
+		QPointF at,
+		int fromOffset,
+		int tillOffset,
+		const QFont &font) const {
+	const auto paint = [&](const QTextItem &item) {
+		p.drawTextItem(at, item);
+		return true;
+	};
+	WithTextItem(View(_view), fromOffset, tillOffset, font, paint);
+}
+
+bool ShapedItem::visit(
+		const TextItemVisitor &visitor,
+		QPointF at,
+		int fromOffset,
+		int tillOffset,
+		const QFont &font) const {
+	const auto visit = [&](const QTextItem &item) {
+		return visitor(at, item);
+	};
+	return WithTextItem(View(_view), fromOffset, tillOffset, font, visit);
 }
 
 bool ShapedItem::invisibleAt(int offset) const {

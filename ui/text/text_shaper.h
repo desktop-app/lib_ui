@@ -16,6 +16,7 @@
 #include <cstddef>
 
 class QPainter;
+class QTextItem;
 
 namespace Ui::Text {
 
@@ -24,6 +25,8 @@ namespace Ui::Text {
 // what lets the implementation be chosen when the library is built without the
 // callers - or anything that includes them - being rebuilt.
 class LineShaper;
+
+using TextItemVisitor = Fn<bool(QPointF, const QTextItem&)>;
 
 // One itemized run: a stretch of text with a single font, direction and
 // script, or a single object block.
@@ -103,6 +106,12 @@ public:
 	// did - a link is underlined only while the cursor is over it.
 	void draw(
 		QPainter &p,
+		QPointF at,
+		int fromOffset,
+		int tillOffset,
+		const QFont &font) const;
+	[[nodiscard]] bool visit(
+		const TextItemVisitor &visitor,
 		QPointF at,
 		int fromOffset,
 		int tillOffset,

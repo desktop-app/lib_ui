@@ -38,6 +38,9 @@ public:
 	~Renderer();
 
 	void draw(QPainter &p, const PaintContext &context);
+	[[nodiscard]] bool visitPlain(
+		const PaintContext &context,
+		const TextItemVisitor &visitor);
 	[[nodiscard]] StateResult getState(
 		QPoint point,
 		GeometryDescriptor geometry,
@@ -55,6 +58,7 @@ private:
 	struct BidiControl;
 	struct HighlightBatch;
 
+	void drawContent(const PaintContext &context);
 	void enumerate();
 	void enumerateBatch(
 		HighlightBatch &batch,
@@ -157,6 +161,7 @@ private:
 	SpoilerData *_spoiler = nullptr;
 	SpoilerMessCache *_spoilerCache = nullptr;
 	QPainter *_p = nullptr;
+	const TextItemVisitor *_visitor = nullptr;
 	const style::TextPalette *_palette = nullptr;
 	std::span<SpecialColor> _colors;
 	bool _pausedEmoji = false;

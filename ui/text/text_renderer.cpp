@@ -198,7 +198,36 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	const auto keepPen = (_palette->selectFg->c.alphaF() == 0);
 	_originalPenSelected = keepPen ? _originalPen : _palette->selectFg->p;
 	_selectedKeepsProgress = keepPen && context.progress.current;
+	drawContent(context);
+}
 
+
+bool Renderer::visitPlain(
+		const PaintContext &context,
+		const TextItemVisitor &visitor) {
+	if (_t->isEmpty()) {
+		return true;
+	} else if (context.geometry.layout || context.elisionLines
+		|| context.elisionHeight || context.linePostprocess
+		|| !context.selection.empty() || context.highlight) {
+		return false;
+	}
+	for (const auto &block : _t->_blocks) {
+		const auto type = block->type();
+		if ((type != TextBlockType::Text
+				&& type != TextBlockType::Newline
+				&& type != TextBlockType::Skip)
+			|| block->flags() || block->linkIndex()
+			|| block->colorIndex() || block->bgIndex()) {
+			return false;
+		}
+	}
+	_visitor = &visitor;
+	drawContent(context);
+	return base::take(_visitor) != nullptr;
+}
+
+void Renderer::drawContent(const PaintContext &context) {
 	_x = _startLeft = context.position.x();
 	_y = _startTop = context.position.y();
 	_yFrom = context.clip.isNull() ? 0 : context.clip.y();
@@ -873,7 +902,7 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 			x,
 			(trimmedLineEnd == _lineStart) && !_elidedLine);
 	}
-	if (!_p) {
+	if (!_p && !_visitor) {
 		if (_lookupX < x) {
 			if (_lookupSymbol) {
 				lookupLineEdge(lineEnd, false);
@@ -1047,6 +1076,10 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 		const auto textTop = (textY + baselineShift - _f->fascent).toInt();
 		const auto textHeight = _f->height;
 		if (item.object) {
+			if (_visitor) {
+				x += item.width;
+				continue;
+			}
 			const auto _type = block->type();
 			if (!_p && _lookupX >= x && _lookupX < x + item.width) { // _lookupRequest
 				if (_elisionMiddle) {
@@ -1398,7 +1431,20 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 		}
 
 
-		if (!_p && _lookupX >= x && _lookupX < x + itemWidth) { // _lookupRequest
+		if (_visitor) {
+			const auto position = QPointF(
+				x.toReal(),
+				(textY + baselineShift).toReal());
+			if (!shaped.visit(
+					*_visitor,
+					position,
+					drawFrom,
+					drawTill,
+					_drawFont)) {
+				_visitor = nullptr;
+				return false;
+			}
+		} else if (!_p && _lookupX >= x && _lookupX < x + itemWidth) { // _lookupRequest
 			if (_elisionMiddle) {
 				return false;
 			}
@@ -1627,7 +1673,7 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 			x -= itemWidth;
 		}
 	}
-	if (!_p && !_elisionMiddle) {
+	if (!_p && !_visitor && !_elisionMiddle) {
 		// Nothing on the line took the point, so it landed between where the
 		// items ended and where the line is wide enough to be past: the line
 		// width counts the last word's right bearing and the items do not.
