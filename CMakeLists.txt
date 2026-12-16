@@ -235,6 +235,7 @@ PRIVATE
     ui/widgets/fields/contents_change.cpp
     ui/widgets/fields/custom_field_object.cpp
     ui/widgets/fields/custom_field_object.h
+    ui/widgets/fields/formatting_across_blocks.cpp
     ui/widgets/fields/input_field.cpp
     ui/widgets/fields/input_field.h
     ui/widgets/fields/input_method_commit.cpp

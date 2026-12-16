@@ -23,6 +23,7 @@
 class QMenu;
 class QShortcut;
 class QTextEdit;
+class QTextBlock;
 class QContextMenuEvent;
 class QPainter;
 
@@ -606,7 +607,20 @@ private:
 	void removeMarkdownTag(TextRange range, const QString &tag);
 	void finishMarkdownTagChange(
 		TextRange range,
-		const TextWithTags &textWithTags);
+		const TextWithTags &textWithTags,
+		bool keepBlocks = false);
+	bool formatAcrossBlocks(
+		TextRange range,
+		const TextWithTags &textWithTags,
+		const QString &tag);
+	void resetFormatAcrossBlocks(
+		QTextCursor &cursor,
+		TextRange range,
+		const QTextCharFormat &clean);
+	[[nodiscard]] std::optional<TextWithTags> linkLabelAcrossBlocks(
+		TextRange range,
+		const QString &link,
+		const TextWithTags &label);
 	void toggleSelectionMarkdown(const QString &tag);
 	void clearSelectionMarkdown();
 
@@ -768,6 +782,9 @@ private:
 };
 
 void PrepareFormattingOptimization(not_null<QTextDocument*> document);
+
+[[nodiscard]] bool IsBlockTag(QStringView tag);
+[[nodiscard]] bool HasBlockTag(const QTextBlock &block);
 
 [[nodiscard]] int ComputeRealUnicodeCharactersCount(const QString &text);
 [[nodiscard]] int ComputeFieldCharacterCount(not_null<InputField*> field);
