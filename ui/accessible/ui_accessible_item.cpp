@@ -347,6 +347,8 @@ QString SubItem::text(QAccessible::Text t) const {
 		return parent->accessibilityChildSubItemDescription(row, _column);
 	case QAccessible::Value:
 		return parent->accessibilityChildSubItemValue(row, _column);
+	case QAccessible::Identifier:
+		return parent->accessibilityChildSubItemIdentifier(row, _column);
 	}
 	return {};
 }
