@@ -14,6 +14,7 @@
 class QColor;
 class QImage;
 class QPainter;
+class QPoint;
 class QRect;
 class QRectF;
 
@@ -30,6 +31,7 @@ struct PainterOperations {
 		std::span<const QRectF> stars,
 		QColor center,
 		QColor edge)> drawStars;
+	Fn<bool(QPoint at, const QImage &image)> drawFrame;
 };
 
 class PainterOperationsScope final {
