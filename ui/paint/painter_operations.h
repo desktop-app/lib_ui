@@ -9,6 +9,7 @@
 #include "base/assertion.h"
 #include "base/basic_types.h"
 
+#include <memory>
 #include <span>
 
 class QColor;
@@ -32,6 +33,9 @@ struct PainterOperations {
 		QColor center,
 		QColor edge)> drawStars;
 	Fn<bool(QPoint at, const QImage &image)> drawFrame;
+	Fn<bool(
+		QRect target,
+		const std::shared_ptr<void> &buffer)> drawNativeFrame;
 };
 
 class PainterOperationsScope final {
