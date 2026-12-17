@@ -9,12 +9,14 @@
 #include "ui/effects/animation_value.h"
 #include "ui/effects/frame_generator.h"
 #include "ui/style/style_core_palette.h"
+#include "ui/text/custom_emoji_paint.h"
 #include "ui/dynamic_image.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 
 #include "styles/style_basic.h"
 
+#include <QtGui/QPaintEngine>
 #include <crl/crl_async.h>
 #include <lz4.h>
 
@@ -39,6 +41,17 @@ void PaintScaledImage(
 		const QRect &target,
 		const Cache::Frame &frame,
 		const Context &context) {
+	if (context.internal.colorized && !context.scaled) {
+		const auto mask = dynamic_cast<MaskPainter*>(p.paintEngine());
+		if (mask
+			&& mask->drawEmojiMask(
+				target,
+				*frame.image,
+				frame.source.isNull() ? frame.image->rect() : frame.source,
+				context.textColor)) {
+			return;
+		}
+	}
 	static QImage PaintCache;
 	const auto cache = context.internal.colorized ? &PaintCache : nullptr;
 	auto q = std::optional<QPainter>();

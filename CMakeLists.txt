@@ -182,6 +182,7 @@ PRIVATE
     ui/text/custom_emoji_helper.h
     ui/text/custom_emoji_instance.cpp
     ui/text/custom_emoji_instance.h
+    ui/text/custom_emoji_paint.h
     ui/text/custom_emoji_text_badge.cpp
     ui/text/custom_emoji_text_badge.h
     ui/text/text.cpp
