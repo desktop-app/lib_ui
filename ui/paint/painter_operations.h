@@ -21,6 +21,11 @@ class QRectF;
 
 namespace Ui {
 
+struct NativeVideoFrame {
+	std::shared_ptr<void> buffer;
+	Fn<bool()> request;
+};
+
 struct PainterOperations {
 	Fn<bool(
 		const QRect &target,
@@ -35,7 +40,8 @@ struct PainterOperations {
 	Fn<bool(QPoint at, const QImage &image)> drawFrame;
 	Fn<bool(
 		QRect target,
-		const std::shared_ptr<void> &buffer)> drawNativeFrame;
+		const std::shared_ptr<void> &buffer,
+		std::weak_ptr<NativeVideoFrame> &live)> drawNativeFrame;
 };
 
 class PainterOperationsScope final {
