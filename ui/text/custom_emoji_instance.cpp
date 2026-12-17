@@ -8,15 +8,14 @@
 
 #include "ui/effects/animation_value.h"
 #include "ui/effects/frame_generator.h"
+#include "ui/paint/painter_operations.h"
 #include "ui/style/style_core_palette.h"
-#include "ui/text/custom_emoji_paint.h"
 #include "ui/dynamic_image.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
 
 #include "styles/style_basic.h"
 
-#include <QtGui/QPaintEngine>
 #include <crl/crl_async.h>
 #include <lz4.h>
 
@@ -42,9 +41,10 @@ void PaintScaledImage(
 		const Cache::Frame &frame,
 		const Context &context) {
 	if (context.internal.colorized && !context.scaled) {
-		const auto mask = dynamic_cast<MaskPainter*>(p.paintEngine());
-		if (mask
-			&& mask->drawEmojiMask(
+		const auto ops = PainterOperationsScope::Lookup(p);
+		if (ops
+			&& ops->drawEmojiMask
+			&& ops->drawEmojiMask(
 				target,
 				*frame.image,
 				frame.source.isNull() ? frame.image->rect() : frame.source,

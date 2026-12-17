@@ -127,6 +127,7 @@ PRIVATE
     ui/paint/blobs.h
     ui/paint/blobs_linear.cpp
     ui/paint/blobs_linear.h
+    ui/paint/painter_operations.h
     ui/platform/linux/ui_font_settings_linux.cpp
     ui/platform/linux/ui_font_settings_linux.h
     ui/platform/linux/ui_refresh_ticker_linux.cpp
@@ -182,7 +183,6 @@ PRIVATE
     ui/text/custom_emoji_helper.h
     ui/text/custom_emoji_instance.cpp
     ui/text/custom_emoji_instance.h
-    ui/text/custom_emoji_paint.h
     ui/text/custom_emoji_text_badge.cpp
     ui/text/custom_emoji_text_badge.h
     ui/text/text.cpp
