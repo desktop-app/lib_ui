@@ -28,6 +28,11 @@ struct NativeVideoFrame {
 
 struct PainterOperations {
 	Fn<bool(
+		QRect rect,
+		std::span<const QColor> colors,
+		int shift,
+		int radius)> drawStripes;
+	Fn<bool(
 		const QRect &target,
 		const QImage &image,
 		const QRect &source,

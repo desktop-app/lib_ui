@@ -6,6 +6,7 @@
 //
 #include "ui/text/text_quote.h"
 
+#include "ui/paint/painter_operations.h"
 #include "ui/painter.h"
 
 #include "styles/style_basic.h"
@@ -24,7 +25,7 @@ void ValidateQuotePaintCache(
 	const auto collapse = st.collapse.empty() ? nullptr : &st.collapse;
 	if (!cache.corners.isNull()
 		&& cache.bgCached == cache.bg
-		&& cache.outlines == cache.outlines
+		&& cache.outlinesCached == cache.outlines
 		&& (!st.header || cache.headerCached == cache.header)
 		&& ((!icon && !expand && !collapse)
 			|| cache.iconCached == cache.icon)) {
@@ -32,6 +33,7 @@ void ValidateQuotePaintCache(
 	}
 	cache.bgCached = cache.bg;
 	cache.outlinesCached = cache.outlines;
+	cache.bottomCorner = QImage();
 	if (st.header) {
 		cache.headerCached = cache.header;
 	}
@@ -147,12 +149,26 @@ void FillQuotePaint(
 	auto y = rect.top();
 	auto height = rect.height();
 	const auto till = y + height;
+	const auto outline = st.outline;
+	const auto ops = PainterOperationsScope::Lookup(p);
+	const auto stripes = !cache.outline.isNull()
+		&& !parts.skippedTop
+		&& !parts.skipBottom
+		&& height >= 2 * hhalf
+		&& ops
+		&& ops->drawStripes
+		&& ops->drawStripes(
+			QRect(x, y, outline, height),
+			cache.outlines,
+			st.outlineShift,
+			st.radius);
 	if (!parts.skippedTop) {
 		const auto top = std::min(height, hhalf);
+		const auto skip = stripes ? outline : 0;
 		p.drawImage(
-			QRect(x, y, whalf, top),
+			QRect(x + skip, y, whalf - skip, top),
 			image,
-			QRect(0, 0, whalf * ratio, top * ratio));
+			QRect(skip * ratio, 0, (whalf - skip) * ratio, top * ratio));
 		p.drawImage(
 			QRect(x + width - whalf, y, whalf, top),
 			image,
@@ -176,7 +192,6 @@ void FillQuotePaint(
 		y += top;
 		rect.setTop(y);
 	}
-	const auto outline = st.outline;
 	if (!parts.skipBottom) {
 		const auto bottom = std::min(height, hhalf);
 		const auto skip = !cache.outline.isNull() ? outline : 0;
@@ -201,10 +216,11 @@ void FillQuotePaint(
 				QRect(x + whalf, y + height - bottom, middle, bottom),
 				cache.bg);
 		}
-		if (skip) {
-			if (cache.bottomCorner.size() != QSize(skip, whalf)) {
+		if (skip && !stripes) {
+			const auto period = cache.outline.height() / ratio;
+			if (cache.bottomCorner.isNull()) {
 				cache.bottomCorner = QImage(
-					QSize(skip, hhalf) * ratio,
+					QSize(skip * period, hhalf) * ratio,
 					QImage::Format_ARGB32_Premultiplied);
 				cache.bottomCorner.setDevicePixelRatio(ratio);
 				cache.bottomCorner.fill(Qt::transparent);
@@ -215,44 +231,72 @@ void FillQuotePaint(
 				cache.bottomRounding.setDevicePixelRatio(ratio);
 				cache.bottomRounding.fill(Qt::transparent);
 				const auto radius = st.radius;
-				auto q = QPainter(&cache.bottomRounding);
-				auto hq = PainterHighQualityEnabler(q);
-				q.setPen(Qt::NoPen);
-				q.setBrush(Qt::white);
-				q.drawRoundedRect(
-					0,
-					-2 * radius,
-					skip + 2 * radius,
-					hhalf + 2 * radius,
-					radius,
-					radius);
+				{
+					auto q = QPainter(&cache.bottomRounding);
+					auto hq = PainterHighQualityEnabler(q);
+					q.setPen(Qt::NoPen);
+					q.setBrush(Qt::white);
+					q.drawRoundedRect(
+						0,
+						-2 * radius,
+						skip + 2 * radius,
+						hhalf + 2 * radius,
+						radius,
+						radius);
+				}
+
+				auto painter = QPainter(&cache.bottomCorner);
+				for (auto i = 0; i != period; ++i) {
+					painter.save();
+					painter.translate(i * skip, -i);
+					painter.fillRect(0, i, skip, hhalf, cache.outline);
+					painter.setCompositionMode(
+						QPainter::CompositionMode_DestinationIn);
+					painter.drawImage(0, i, cache.bottomRounding);
+					painter.restore();
+				}
 			}
-			auto q = QPainter(&cache.bottomCorner);
-			const auto skipped = (height - bottom)
+			const auto skipped = (height - hhalf)
 				+ (parts.skippedTop ? int(parts.skippedTop) : hhalf)
 				- st.outlineShift;
-			q.translate(0, -skipped);
-			q.fillRect(0, skipped, skip, bottom, cache.outline);
-			q.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-			q.drawImage(0, skipped + bottom - hhalf, cache.bottomRounding);
-			q.end();
-
+			const auto phase = (skipped % period + period) % period;
 			p.drawImage(
 				QRect(x, y + height - bottom, skip, bottom),
 				cache.bottomCorner,
-				QRect(0, 0, skip * ratio, bottom * ratio));
+				QRect(
+					phase * skip * ratio,
+					(hhalf - bottom) * ratio,
+					skip * ratio,
+					bottom * ratio));
 		}
 		height -= bottom;
 		rect.setHeight(height);
 	}
-	if (outline && height > 0) {
+	if (outline && !stripes && height > 0) {
 		if (!cache.outline.isNull()) {
 			const auto skipped = st.outlineShift
 				- (parts.skippedTop ? int(parts.skippedTop) : hhalf);
-			const auto top = y + skipped;
-			p.translate(x, top);
-			p.fillRect(0, -skipped, outline, height, cache.outline);
-			p.translate(-x, -top);
+			if (ops) {
+				const auto period = cache.outline.height() / ratio;
+				auto offset = (-skipped % period + period) % period;
+				for (auto at = 0; at < height; offset = 0) {
+					const auto part = std::min(height - at, period - offset);
+					p.drawImage(
+						QRect(x, y + at, outline, part),
+						cache.outline,
+						QRect(
+							0,
+							offset * ratio,
+							outline * ratio,
+							part * ratio));
+					at += part;
+				}
+			} else {
+				const auto top = y + skipped;
+				p.translate(x, top);
+				p.fillRect(0, -skipped, outline, height, cache.outline);
+				p.translate(-x, -top);
+			}
 		} else {
 			p.fillRect(x, y, outline, height, cache.outlines[0]);
 		}
