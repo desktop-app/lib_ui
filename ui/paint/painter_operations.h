@@ -21,6 +21,10 @@ class QRectF;
 
 namespace Ui {
 
+struct LottieFrame;
+struct LottieRequest;
+struct LottieSource;
+
 struct NativeVideoFrame {
 	std::shared_ptr<void> buffer;
 	Fn<bool()> request;
@@ -47,6 +51,10 @@ struct PainterOperations {
 		QRect target,
 		const std::shared_ptr<void> &buffer,
 		std::weak_ptr<NativeVideoFrame> &live)> drawNativeFrame;
+	Fn<bool(
+		const std::shared_ptr<LottieSource> &source,
+		const LottieRequest &request,
+		LottieFrame &frame)> drawLottie;
 };
 
 class PainterOperationsScope final {

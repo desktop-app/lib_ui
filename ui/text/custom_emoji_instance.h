@@ -144,6 +144,7 @@ struct RendererDescriptor {
 	Fn<void(QByteArray)> put;
 	Fn<std::unique_ptr<Loader>()> loader;
 	int size = 0;
+	QByteArray lottie;
 };
 
 class Renderer final : public base::has_weak_ptr {
@@ -155,6 +156,7 @@ public:
 	[[nodiscard]] std::optional<Cached> ready(const QString &entityData);
 	[[nodiscard]] std::unique_ptr<Loader> cancel();
 
+	[[nodiscard]] bool ready() const;
 	[[nodiscard]] bool canMakePreview() const;
 	[[nodiscard]] Preview makePreview() const;
 	[[nodiscard]] bool readyInDefaultState() const;
@@ -163,6 +165,9 @@ public:
 	[[nodiscard]] Cache takeCache();
 
 private:
+	struct Deferred;
+
+	void start(Fn<std::unique_ptr<Ui::FrameGenerator>()> factory);
 	void frameReady(
 		std::unique_ptr<Ui::FrameGenerator> generator,
 		crl::time duration,
@@ -173,6 +178,7 @@ private:
 	void finish();
 
 	Cache _cache;
+	std::unique_ptr<Deferred> _deferred;
 	std::unique_ptr<Ui::FrameGenerator> _generator;
 	QImage _storage;
 	Fn<void(QByteArray)> _put;
@@ -192,11 +198,14 @@ class Loader {
 public:
 	using LoadResult = std::variant<Caching, Cached>;
 	[[nodiscard]] virtual QString entityData() = 0;
+	virtual void preferLottie() {
+	}
 	virtual void load(Fn<void(LoadResult)> loaded) = 0;
 	[[nodiscard]] virtual bool loading() = 0;
 	virtual void cancel() = 0;
 	[[nodiscard]] virtual Preview preview() = 0;
 	virtual ~Loader() = default;
+
 };
 
 class Loading final : public base::has_weak_ptr {

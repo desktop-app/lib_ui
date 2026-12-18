@@ -127,6 +127,7 @@ PRIVATE
     ui/paint/blobs.h
     ui/paint/blobs_linear.cpp
     ui/paint/blobs_linear.h
+    ui/paint/lottie_frame.h
     ui/paint/painter_operations.h
     ui/platform/linux/ui_font_settings_linux.cpp
     ui/platform/linux/ui_font_settings_linux.h

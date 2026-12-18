@@ -8,6 +8,7 @@
 
 #include "ui/effects/animation_value.h"
 #include "ui/effects/frame_generator.h"
+#include "ui/paint/lottie_frame.h"
 #include "ui/paint/painter_operations.h"
 #include "ui/style/style_core_palette.h"
 #include "ui/dynamic_image.h"
@@ -27,6 +28,7 @@ namespace {
 constexpr auto kMaxFrames = 180;
 constexpr auto kCacheVersion = 2;
 constexpr auto kPreloadFrames = 3;
+constexpr auto kRasterIdle = crl::time(250);
 
 struct CacheHeader {
 	int version = 0;
@@ -474,15 +476,40 @@ Loading Cached::unload() {
 	return Loading(_unloader(), makePreview());
 }
 
+struct Renderer::Deferred {
+	std::shared_ptr<LottieSource> source;
+	Fn<std::unique_ptr<Ui::FrameGenerator>()> factory;
+	int index = -1;
+	crl::time rasterUntil = 0;
+};
+
 Renderer::Renderer(RendererDescriptor &&descriptor)
 : _cache(descriptor.size)
 , _put(std::move(descriptor.put))
 , _loader(std::move(descriptor.loader)) {
 	Expects(_loader != nullptr);
 
+	if (descriptor.lottie.isEmpty()) {
+		start(std::move(descriptor.generator));
+	} else {
+		_deferred = std::make_unique<Deferred>();
+		_deferred->source = std::make_shared<LottieSource>(LottieSource{
+			.content = std::move(descriptor.lottie),
+			.repaint = crl::guard(this, [=] {
+				if (_repaint) {
+					_repaint();
+				}
+			}),
+		});
+		_deferred->factory = std::move(descriptor.generator);
+		crl::on_main(_deferred->source->repaint);
+	}
+}
+
+void Renderer::start(Fn<std::unique_ptr<Ui::FrameGenerator>()> factory) {
 	const auto size = _cache.size();
 	const auto guard = base::make_weak(this);
-	crl::async([=, factory = std::move(descriptor.generator)]() mutable {
+	crl::async([=, factory = std::move(factory)]() mutable {
 		auto generator = factory();
 		auto rendered = generator->renderNext(
 			QImage(),
@@ -515,7 +542,7 @@ void Renderer::frameReady(
 		return;
 	}
 	if (const auto count = generator->count()) {
-		if (!_cache.frames()) {
+		if (!_cache.frames() && !_deferred) {
 			_cache.reserve(std::min(count, kMaxFrames));
 		}
 	}
@@ -572,7 +599,54 @@ void Renderer::finish() {
 }
 
 PaintFrameResult Renderer::paint(QPainter &p, const Context &context) {
+	if (_deferred) {
+		const auto ops = PainterOperationsScope::Lookup(p);
+		const auto side = _cache.size() / style::DevicePixelRatio();
+		const auto request = LottieRequest{
+			.target = QRect(context.position, QSize(side, side)),
+			.tint = context.internal.colorized
+				? *context.textColor
+				: QColor(),
+			.now = context.now,
+			.paused = context.paused,
+			.first = context.internal.forceFirstFrame,
+			.last = context.internal.forceLastFrame,
+			.lastOnWrap = context.internal.overrideFirstWithLastFrame,
+		};
+		auto frame = LottieFrame();
+		const auto native = !context.scaled && ops && ops->drawLottie;
+		if (native && ops->drawLottie(_deferred->source, request, frame)) {
+			if ((_generator || _finished)
+				&& crl::now() >= _deferred->rasterUntil) {
+				_generator.reset();
+				_storage = {};
+				_cache = Cache(_cache.size());
+				_finished = false;
+				_deferred->rasterUntil = 0;
+			}
+			if (frame.index < 0) {
+				return {};
+			}
+			if (!request.first && !request.last) {
+				_deferred->index = frame.index;
+			} else if (_deferred->index < 0) {
+				_deferred->index = 0;
+			}
+			return { request.target, frame.next, frame.duration };
+		}
+		if (!_deferred->rasterUntil) {
+			start(_deferred->factory);
+		}
+		if (native) {
+			_deferred.reset();
+		} else {
+			_deferred->rasterUntil = crl::now() + kRasterIdle;
+		}
+	}
 	const auto result = _cache.paintCurrentFrame(p, context);
+	if (_deferred && result.paintedRect) {
+		_deferred->index = _cache.currentFrame();
+	}
 	if (_generator
 		&& (!result.paintedRect
 			|| _cache.currentFrame() + kPreloadFrames >= _cache.frames())) {
@@ -582,13 +656,17 @@ PaintFrameResult Renderer::paint(QPainter &p, const Context &context) {
 }
 
 std::optional<Cached> Renderer::ready(const QString &entityData) {
-	return _finished
+	return (_finished && !_deferred)
 		? Cached{ entityData, std::move(_loader), std::move(_cache) }
 		: std::optional<Cached>();
 }
 
 std::unique_ptr<Loader> Renderer::cancel() {
 	return _loader();
+}
+
+bool Renderer::ready() const {
+	return _deferred ? (_deferred->index >= 0) : canMakePreview();
 }
 
 bool Renderer::canMakePreview() const {
@@ -600,7 +678,7 @@ Preview Renderer::makePreview() const {
 }
 
 bool Renderer::readyInDefaultState() const {
-	return _cache.readyInDefaultState();
+	return _deferred ? (_deferred->index == 0) : _cache.readyInDefaultState();
 }
 
 void Renderer::setRepaintCallback(Fn<void()> repaint) {
@@ -637,6 +715,10 @@ bool Loading::loading() const {
 }
 
 void Loading::paint(QPainter &p, const Context &context) {
+	if (const auto ops = PainterOperationsScope::Lookup(p)
+		; ops && ops->drawLottie && !context.scaled) {
+		_loader->preferLottie();
+	}
 	if (!_preview) {
 		if (auto preview = _loader->preview()) {
 			_preview = std::move(preview);
@@ -699,7 +781,8 @@ QRect Instance::paint(QPainter &p, const Context &context) {
 		if (!result.paintedRect) {
 			state.preview.paint(p, context);
 		} else {
-			if (!state.preview.isExactImage()) {
+			if (!state.preview.isExactImage()
+				&& state.renderer->canMakePreview()) {
 				state.preview = state.renderer->makePreview();
 			}
 			if (result.next > context.now) {
@@ -729,7 +812,7 @@ bool Instance::ready() {
 		}
 		return false;
 	}, [](Caching &state) {
-		return state.renderer->canMakePreview();
+		return state.renderer->ready();
 	}, [](Cached &state) {
 		return true;
 	});
