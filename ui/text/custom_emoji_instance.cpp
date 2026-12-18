@@ -379,12 +379,13 @@ void Cache::finish() {
 			}
 		}
 	}
-	if (const auto perLine = zero * _size) {
+	_images.clear();
+	if (const auto padding = zero * perLine) {
 		auto dst = dstData
 			+ (rows - 1) * dstPerLine * _size
-			+ (columns - zero) * _size * 4;
+			+ (columns - zero) * perLine;
 		for (auto left = 0; left != _size; ++left) {
-			memset(dst, 0, perLine);
+			memset(dst, 0, padding);
 			dst += dstPerLine;
 		}
 	}
@@ -515,7 +516,7 @@ void Renderer::frameReady(
 	}
 	if (const auto count = generator->count()) {
 		if (!_cache.frames()) {
-			_cache.reserve(std::max(count, kMaxFrames));
+			_cache.reserve(std::min(count, kMaxFrames));
 		}
 	}
 	const auto current = _cache.currentFrame();
