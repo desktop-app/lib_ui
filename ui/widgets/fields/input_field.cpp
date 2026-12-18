@@ -6125,6 +6125,9 @@ void InputField::contextMenuEventInner(QContextMenuEvent *e) {
 	};
 	const auto state = std::make_shared<State>();
 	const auto globalPos = e->globalPos();
+	const auto source = (e->reason() == QContextMenuEvent::Keyboard)
+		? Menu::TriggeredSource::Keyboard
+		: Menu::TriggeredSource::Mouse;
 	const auto show = crl::guard(this, [=] {
 		_contextMenu = base::make_unique_q<PopupMenu>(this, menu, _st.menu);
 		for (const auto &setup : state->setups) {
@@ -6134,7 +6137,7 @@ void InputField::contextMenuEventInner(QContextMenuEvent *e) {
 			_menuShownChanges.fire(false);
 		});
 		_menuShownChanges.fire(true);
-		_contextMenu->popup(globalPos);
+		_contextMenu->popup(globalPos, source);
 	});
 	auto request = ContextMenuRequest{
 		.menu = menu,

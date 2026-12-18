@@ -6,7 +6,9 @@
 //
 #include "ui/widgets/menu/menu_item_base.h"
 
+#include "ui/screen_reader_mode.h"
 #include "ui/widgets/menu/menu.h"
+#include "ui/widgets/popup_menu.h"
 
 #include <QtGui/QtEvents>
 
@@ -28,10 +30,31 @@ void ItemBase::setSelected(
 	if (_selected.current() != selected) {
 		setMouseTracking(!selected);
 		_lastTriggeredSource = source;
-		_selected = selected;
-		update();
-		if (selected && focusPolicy() != Qt::NoFocus) {
+		const auto guard = QPointer(this);
+		if (selected
+			&& focusPolicy() == Qt::NoFocus
+			&& ScreenReaderModeActive()
+			&& accessibilityFocusPolicy() != Qt::NoFocus) {
+			// A new row's accessible interface installs its focus policy.
+			QAccessible::queryAccessibleInterface(this);
+			if (!guard) {
+				return;
+			}
+		}
+		// Selecting the parent can synchronously open and focus its submenu.
+		const auto focus = selected && focusPolicy() != Qt::NoFocus;
+		if (focus && !(_submenu && _submenu->isVisible())) {
 			setFocus();
+			if (!guard) {
+				return;
+			}
+		}
+		_selected = selected;
+		if (!guard) {
+			return;
+		}
+		update();
+		if (focus && isSelected() && !(_submenu && _submenu->isVisible())) {
 			QAccessibleEvent event(this, QAccessible::Focus);
 			QAccessible::updateAccessibility(&event);
 		}
@@ -138,15 +161,24 @@ void ItemBase::enableMouseSelecting(not_null<RpWidget*> widget) {
 			|| (type == QEvent::MouseMove))
 			&& isEnabled()) {
 			const auto leave = (type == QEvent::Leave);
-			if (!leave) {
+			const auto position = [&] {
+				if (leave) {
+					return QCursor::pos();
+				}
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-				_menu->setLastMouseGlobal(static_cast<QSinglePointEvent*>(
-					e.get())->globalPosition().toPoint());
+				return static_cast<QSinglePointEvent*>(
+					e.get())->globalPosition().toPoint();
 #else // Qt >= 6.0.0
-				_menu->setLastMouseGlobal((type == QEvent::Enter)
+				return (type == QEvent::Enter)
 					? static_cast<QEnterEvent*>(e.get())->globalPos()
-					: static_cast<QMouseEvent*>(e.get())->globalPos());
+					: static_cast<QMouseEvent*>(e.get())->globalPos();
 #endif // Qt < 6.0.0
+			}();
+			if (!_menu->acceptMouseHover(position)) {
+				return;
+			}
+			if (!leave) {
+				_menu->setLastMouseGlobal(position);
 			}
 			if (!_menu->mouseSelectionFrozen()) {
 				setSelected(!leave);
@@ -181,6 +213,18 @@ void ItemBase::setText(const QString &text) {
 
 bool ItemBase::hasSubmenu() const {
 	return _hasSubmenu;
+}
+
+void ItemBase::setSubmenu(PopupMenu *submenu) {
+	_submenu = submenu;
+	setHasSubmenu(submenu != nullptr);
+}
+
+std::vector<not_null<QWidget*>> ItemBase::accessibilityChildWidgets() const {
+	if (_submenu) {
+		return { _submenu.data() };
+	}
+	return RippleButton::accessibilityChildWidgets();
 }
 
 void ItemBase::setHasSubmenu(bool value) {
@@ -221,17 +265,44 @@ AccessibilityState ItemBase::accessibilityState() const {
 	auto result = RippleButton::accessibilityState();
 	result.checkable = isCheckable();
 	result.checked = isChecked();
+	if (_submenu) {
+		result.expandable = true;
+		result.expanded = _submenu->isVisible();
+		result.collapsed = !result.expanded;
+	}
 	return result;
 }
 
 QStringList ItemBase::accessibilityActionNames() {
-	return (isEnabled() && !AbstractButton::isDisabled())
-		? QStringList{ QAccessibleActionInterface::pressAction() }
-		: QStringList();
+	if (!isEnabled() || AbstractButton::isDisabled()) {
+		return {};
+	}
+	auto result = QStringList{ QAccessibleActionInterface::pressAction() };
+	if (_submenu) {
+		result.append(QAccessibleActionInterface::showMenuAction());
+	}
+	return result;
 }
 
 void ItemBase::accessibilityDoAction(const QString &name) {
-	if (name == QAccessibleActionInterface::pressAction()) {
+	if (_submenu && name == QAccessibleActionInterface::showMenuAction()) {
+		if (!isEnabled() || AbstractButton::isDisabled()) {
+			return;
+		} else if (_submenu->isVisible()) {
+			_submenu->hideMenu(true);
+		} else {
+			const auto guard = QPointer(this);
+			const auto submenu = _submenu;
+			setSelected(true, TriggeredSource::Keyboard);
+			if (guard
+				&& submenu
+				&& _submenu == submenu
+				&& isSelected()
+				&& !submenu->isVisible()) {
+				setClicked(TriggeredSource::Keyboard);
+			}
+		}
+	} else if (name == QAccessibleActionInterface::pressAction()) {
 		setClicked(TriggeredSource::Keyboard);
 	} else {
 		RippleButton::accessibilityDoAction(name);
@@ -272,12 +343,50 @@ void ItemBase::keyReleaseEvent(QKeyEvent *e) {
 	e->ignore();
 }
 
+void ItemBase::clearState() {
+	_secondaryButtons = {};
+	RippleButton::clearState();
+}
+
+bool ItemBase::eventHook(QEvent *e) {
+	// A custom row may handle the press before calling mousePressEvent().
+	if ((e->type() == QEvent::MouseButtonPress
+		|| e->type() == QEvent::MouseButtonDblClick) && isEnabled()) {
+		const auto mouse = static_cast<QMouseEvent*>(e);
+		// During a grab Qt delivers the other buttons to the pressed row too.
+		const auto secondary = isDown() && (mouse->buttons() != mouse->button());
+		_secondaryButtons.setFlag(mouse->button(), secondary);
+		if (secondary) {
+			mouse->accept();
+			return true;
+		}
+		if (_menu->takeMouseControl() && rect().contains(mouse->pos())) {
+			const auto guard = QPointer(this);
+			_lastTriggeredSource = TriggeredSource::Mouse;
+			setSelected(true, TriggeredSource::Mouse);
+			if (!guard) {
+				return true;
+			}
+		}
+	} else if (e->type() == QEvent::MouseButtonRelease) {
+		const auto mouse = static_cast<QMouseEvent*>(e);
+		const auto secondary = _secondaryButtons.testFlag(mouse->button());
+		_secondaryButtons &= mouse->buttons();
+		if (secondary) {
+			mouse->accept();
+			return true;
+		}
+		if (isDown()) {
+			// Finish the accepted press even if a key took over in between.
+			_menu->takeMouseControl();
+		}
+	}
+	return RippleButton::eventHook(e);
+}
+
 void ItemBase::mousePressEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
-	}
-	if (e->button() == Qt::LeftButton) {
-		_mousePressed = true;
 	}
 	RippleButton::mousePressEvent(e);
 }
@@ -287,36 +396,47 @@ void ItemBase::mouseMoveEvent(QMouseEvent *e) {
 	if (!_menu->hasMouseMoved(e->globalPos())) {
 		return;
 	}
-	if (_mousePressed && _menu && !rect().contains(e->pos())) {
+	const auto buttons = e->buttons() & ~_secondaryButtons;
+	if (isDown()
+		&& (buttons & Qt::LeftButton)
+		&& !rect().contains(e->pos())) {
 		_menu->handlePressedOutside(e->globalPos());
 	}
 	RippleButton::mouseMoveEvent(e);
 }
 
 void ItemBase::mouseReleaseEvent(QMouseEvent *e) {
-	if (!_menu->hasMouseMoved(e->globalPos())) {
-		return;
-	}
-	const auto wasPressed = base::take(_mousePressed);
+	const auto pressed = isDown();
+	if (!pressed) {
+		// A menu opened during a press can receive just the release.
 #ifdef Q_OS_UNIX
-	if (isEnabled() && e->button() == Qt::RightButton) {
-		setClicked(TriggeredSource::Mouse);
-		return;
-	}
+		constexpr auto kReleaseButtons = Qt::LeftButton | Qt::RightButton;
+#else // Q_OS_UNIX
+		constexpr auto kReleaseButtons = Qt::LeftButton;
 #endif // Q_OS_UNIX
-	const auto isInRect = rect().contains(e->pos());
-	if (isInRect
-		&& isEnabled()
-		&& e->button() == Qt::LeftButton
-		&& !wasPressed) {
-		//
-		setClicked(TriggeredSource::Mouse);
+		if (!(kReleaseButtons & e->button())
+			|| !_menu->hasMouseMoved(e->globalPos())
+			|| !isEnabled()
+			|| !rect().contains(e->pos())) {
+			return;
+		}
+	}
+	const auto guard = QPointer(this);
+	const auto over = _menu->handleMouseRelease(e->globalPos(), this, e->button());
+	if (!guard) {
 		return;
 	}
-	if (wasPressed && _menu && !isInRect) {
-		_menu->handleMouseRelease(e->globalPos());
+	// The grab may end at a different position than the last move.
+	const auto inside = over
+		&& rect().marginsRemoved(getMargins()).contains(e->pos());
+	if (pressed) {
+		setOver(inside, StateChangeSource::ByPress);
+		if (guard) {
+			RippleButton::mouseReleaseEvent(e);
+		}
+	} else if (inside) {
+		setClicked(TriggeredSource::Mouse);
 	}
-	RippleButton::mouseReleaseEvent(e);
 }
 
 } // namespace Ui::Menu
