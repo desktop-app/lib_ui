@@ -78,6 +78,7 @@ static constexpr TextSelection AllTextSelection = { 0, 0xFFFF };
 
 namespace Ui::Text {
 
+class String;
 class CustomEmoji;
 class AbstractBlock;
 class Block;
@@ -165,6 +166,38 @@ private:
 
 	std::vector<Entry> _cache;
 	const int _capacity = 0;
+
+};
+
+// Owned by one caller and used only on the thread that paints with it.
+class LayoutCache final {
+public:
+	LayoutCache();
+	~LayoutCache();
+
+	[[nodiscard]] bool empty() const;
+	void clear();
+
+private:
+	friend class Renderer;
+
+	struct Line;
+	struct Identity {
+		float64 ratio = 0.;
+		const String *string = nullptr;
+		style::font font;
+		uint layoutId = 0;
+		int availableWidth = 0;
+		bool rtl = false;
+
+		friend inline bool operator==(
+			const Identity &,
+			const Identity &) = default;
+	};
+
+	std::vector<std::unique_ptr<Line>> _lines;
+	base::flat_map<int, std::shared_ptr<void>> _paragraphs;
+	Identity _identity;
 
 };
 
@@ -266,6 +299,7 @@ struct PaintContext {
 	const LinePostprocess *linePostprocess = nullptr;
 	// Kept by the emoji. Return false to use its original repaint callback.
 	Fn<bool(QRect)> repaintEmoji;
+	LayoutCache *layoutCache = nullptr;
 };
 
 class String {

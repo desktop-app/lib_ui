@@ -67,7 +67,13 @@ private:
 		Qt::LayoutDirection direction);
 	void initNextLine();
 	void resolveLineGeometry(uint16 lineEnd);
+	[[nodiscard]] float64 deviceRatio() const;
 	void initParagraphBidi();
+	[[nodiscard]] LineShaper &prepareLineShaper(
+		std::optional<LineShaper> &fresh,
+		QString &lineText,
+		int lineStart,
+		int lineLength);
 	bool drawLine(
 		uint16 lineEnd,
 		Blocks::const_iterator blocksEnd);
@@ -258,6 +264,7 @@ private:
 	bool _elisionMiddle = false;
 
 	const LinePostprocess *_linePostprocess = nullptr;
+	LayoutCache *_layoutCache = nullptr;
 
 };
 
