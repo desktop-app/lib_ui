@@ -561,6 +561,11 @@ void SeparatePanel::createFullScreenButtons() {
 	_fsBack->entity()->clicks() | rpl::to_empty | rpl::start_to_stream(
 		_synteticBackRequests,
 		_fsBack->lifetime());
+	if (::Platform::IsMac()) {
+		const auto activate = [=] { activateWindow(); };
+		_fsClose->setClickedCallback(activate);
+		_fsBack->entity()->setClickedCallback(activate);
+	}
 	if (_menuToggle) {
 		_fsMenuToggle = std::make_unique<FullScreenButton>(
 			this,
@@ -598,6 +603,10 @@ void SeparatePanel::initFullScreenButton(not_null<QWidget*> button) {
 	if (_fsAllowChildControls) {
 		button->show();
 		return;
+	}
+	if (::Platform::IsMac()) {
+		// Not WindowDoesNotAcceptFocus: a change of key closes the open menu.
+		button->setAttribute(Qt::WA_ShowWithoutActivating);
 	}
 	button->setWindowFlags(Qt::WindowFlags(Qt::FramelessWindowHint)
 		| Qt::BypassWindowManagerHint
@@ -996,6 +1005,10 @@ bool SeparatePanel::createMenu(not_null<RippleButton*> button) {
 		if (weak && weak->_menu == menu) {
 			if (weakButton) {
 				weakButton->setForceRippled(false);
+				if (::Platform::IsMac()
+					&& QApplication::activeWindow() == weakButton.get()) {
+					weak->activateWindow();
+				}
 			}
 		}
 		});
