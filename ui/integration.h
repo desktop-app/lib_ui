@@ -7,10 +7,12 @@
 #pragma once
 
 #include "base/basic_types.h"
+#include "base/object_ptr.h"
 
 #include <rpl/producer.h>
 
 #include <any>
+#include <memory>
 
 // Methods that must be implemented outside lib_ui.
 
@@ -24,6 +26,11 @@ struct ClickContext;
 struct EntityLinkData;
 
 namespace Ui {
+
+class BoxContent;
+class LayerStackDelegate;
+class LayerWidget;
+
 namespace Emoji {
 class One;
 } // namespace Emoji
@@ -70,6 +77,12 @@ public:
 	// 	const ClickContext &context);
 
 	[[nodiscard]] virtual rpl::producer<> forcePopupMenuHideRequests();
+
+	// The frame a box is shown in, a BoxLayerWidget unless overridden.
+	[[nodiscard]] virtual std::unique_ptr<LayerWidget> createBoxLayer(
+		QWidget *parent,
+		not_null<LayerStackDelegate*> delegate,
+		object_ptr<BoxContent> box);
 
 	[[nodiscard]] virtual QString phraseContextCopyText();
 	[[nodiscard]] virtual QString phraseContextCopyEmail();

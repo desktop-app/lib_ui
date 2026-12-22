@@ -7,11 +7,12 @@
 #include "ui/layers/layer_widget.h"
 
 #include "ui/cached_special_layer_shadow_corners.h"
-#include "ui/layers/box_layer_widget.h"
+#include "ui/layers/box_content.h"
 #include "ui/widgets/shadow.h"
 #include "ui/image/image_prepare.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
+#include "ui/integration.h"
 #include "ui/round_rect.h"
 #include "base/qt/qt_tab_key.h"
 #include "base/integration.h"
@@ -871,7 +872,7 @@ void LayerStackWidget::showBox(
 		LayerOptions options,
 		anim::type animated) {
 	showLayer(
-		std::make_unique<BoxLayerWidget>(this, this, std::move(box)),
+		Integration::Instance().createBoxLayer(this, this, std::move(box)),
 		options,
 		animated);
 }

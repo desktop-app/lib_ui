@@ -7,6 +7,7 @@
 #include "ui/integration.h"
 
 #include "ui/gl/gl_detection.h"
+#include "ui/layers/box_layer_widget.h"
 #include "ui/text/text_custom_emoji.h"
 #include "ui/text/text_entity.h"
 #include "ui/toast/toast.h"
@@ -94,6 +95,13 @@ const Emoji::One *Integration::defaultEmojiVariant(const Emoji::One *emoji) {
 
 rpl::producer<> Integration::forcePopupMenuHideRequests() {
 	return rpl::never<rpl::empty_value>();
+}
+
+std::unique_ptr<LayerWidget> Integration::createBoxLayer(
+		QWidget *parent,
+		not_null<LayerStackDelegate*> delegate,
+		object_ptr<BoxContent> box) {
+	return std::make_unique<BoxLayerWidget>(parent, delegate, std::move(box));
 }
 
 QString Integration::phraseContextCopyText() {
