@@ -9,7 +9,9 @@
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/menu/menu_item_base.h"
 #include "ui/widgets/menu/menu_separator.h"
+#include "ui/widgets/menu/menu_surface.h"
 #include "ui/widgets/scroll_area.h"
+#include "ui/integration.h"
 #include "styles/style_widgets.h"
 
 #include <QtGui/QtEvents>
@@ -19,7 +21,8 @@ namespace Ui::Menu {
 
 Menu::Menu(QWidget *parent, const style::Menu &st)
 : RpWidget(parent)
-, _st(st) {
+, _st(st)
+, _sizes(Integration::Instance().menuRowSizes(st, st.separator)) {
 	init();
 }
 
@@ -28,10 +31,11 @@ Menu::~Menu() {
 	// synchronously through sendSyntheticEnterLeave(), and MSVC's vector
 	// keeps its old size() while _Destroy_range nulls the entries.
 	base::take(_items);
+	_surface = nullptr;
 }
 
 void Menu::init() {
-	resize(_forceWidth ? _forceWidth : _st.widthMin, _st.skip * 2);
+	resize(_forceWidth ? _forceWidth : _sizes.widthMin, _st.skip * 2);
 
 	setMouseTracking(true);
 
@@ -41,6 +45,9 @@ void Menu::init() {
 
 	paintRequest(
 	) | rpl::on_next([=](const QRect &clip) {
+		if (_surface) {
+			_surface->flush();
+		}
 		QPainter(this).fillRect(clip, _st.itemBg);
 	}, lifetime());
 
@@ -48,6 +55,31 @@ void Menu::init() {
 	) | rpl::on_next([=] {
 		handleMouseMove(QCursor::pos());
 	}, lifetime());
+}
+
+void Menu::prepareToShow() {
+	if (_surfaceAsked) {
+		return;
+	}
+	_surfaceAsked = true;
+	_surface = Integration::Instance().createMenuSurface(this);
+	if (_surface) {
+		update();
+	}
+}
+
+bool Menu::hasSurface() const {
+	return (_surface != nullptr);
+}
+
+void Menu::rowsChanged() {
+	if (_surface) {
+		_surface->rowsChanged();
+	}
+}
+
+void Menu::showEvent(QShowEvent *e) {
+	prepareToShow();
 }
 
 not_null<Action*> Menu::addAction(
@@ -86,6 +118,9 @@ not_null<ItemBase*> Menu::insertAction(
 
 	raw->selects(
 	) | rpl::on_next([=](const CallbackData &data) {
+		if (_surface) {
+			_surface->selectionChanged();
+		}
 		if (!data.selected) {
 			if (!findSelectedAction()
 				&& data.index < _items.size()
@@ -114,6 +149,9 @@ not_null<ItemBase*> Menu::insertAction(
 	}, raw->lifetime());
 
 	raw->events() | rpl::on_next([=](not_null<QEvent*> event) {
+		if (event->type() == QEvent::EnabledChange) {
+			rowsChanged();
+		}
 		// Select an item under mouse that was disabled and became enabled.
 		if (event->type() == QEvent::EnabledChange
 			&& _lastSelectedByMouse
@@ -136,6 +174,7 @@ not_null<ItemBase*> Menu::insertAction(
 	}, raw->lifetime());
 
 	resizeFromInner(recountWidth(), recountHeight());
+	rowsChanged();
 
 	updateSelected(QCursor::pos());
 
@@ -152,8 +191,8 @@ int Menu::recountWidth() const {
 					_items,
 					std::less<>(),
 					&ItemBase::minWidth))->minWidth()),
-			_st.widthMin,
-			_st.widthMax);
+			_sizes.widthMin,
+			_sizes.widthMax);
 }
 
 int Menu::recountHeight() const {
@@ -182,6 +221,7 @@ void Menu::removeAction(int position) {
 	}
 	widget = nullptr;
 	resizeFromInner(width(), recountHeight());
+	rowsChanged();
 }
 
 not_null<ItemBase*> Menu::addSeparator(const style::MenuSeparator *st) {
@@ -192,7 +232,8 @@ not_null<ItemBase*> Menu::addSeparator(const style::MenuSeparator *st) {
 void Menu::clearActions() {
 	// Detached, not cleared: destroying an item widget can re-enter us.
 	base::take(_items);
-	resizeFromInner(_forceWidth ? _forceWidth : _st.widthMin, _st.skip * 2);
+	resizeFromInner(_forceWidth ? _forceWidth : _sizes.widthMin, _st.skip * 2);
+	rowsChanged();
 }
 
 void Menu::clearLastSeparator() {
@@ -214,6 +255,7 @@ bool Menu::empty() const {
 void Menu::resizeFromInner(int w, int h) {
 	if (const auto s = QSize(w, h); s != size()) {
 		resize(s);
+		rowsChanged();
 		_resizesFromInner.fire({});
 	}
 }

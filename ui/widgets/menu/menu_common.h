@@ -6,6 +6,8 @@
 //
 #pragma once
 
+#include "ui/style/style_core_types.h"
+
 namespace Ui::Menu {
 
 class ItemBase;
@@ -13,6 +15,21 @@ class ItemBase;
 enum class TriggeredSource {
 	Mouse,
 	Keyboard,
+};
+
+// The sizes of plain rows and separators, those of their styles unless the
+// app has others.
+struct RowSizes {
+	style::margins padding;
+	style::margins separator;
+	int separatorWidth = 0;
+	int rightSkip = 0;
+	int widthMin = 0;
+	int widthMax = 0;
+};
+struct FrameSizes {
+	style::margins padding;
+	int radius = 0;
 };
 
 struct CallbackData {

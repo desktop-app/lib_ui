@@ -8,6 +8,8 @@
 
 #include "base/invoke_queued.h"
 #include "ui/effects/ripple_animation.h"
+#include "ui/widgets/menu/menu_surface.h"
+#include "ui/integration.h"
 #include "ui/painter.h"
 
 #include <QAction>
@@ -62,11 +64,12 @@ Action::Action(
 	? std::make_shared<Fn<void()>>(std::move(callback))
 	: nullptr)
 , _st(st)
+, _sizes(Integration::Instance().menuRowSizes(st, st.separator))
 , _icon(icon)
 , _iconOver(iconOver)
-, _height(_st.itemPadding.top()
+, _height(_sizes.padding.top()
 	+ _st.itemStyle.font->height
-	+ _st.itemPadding.bottom()) {
+	+ _sizes.padding.bottom()) {
 	setAcceptBoth(true);
 
 	fitToMenuWidth();
@@ -105,6 +108,9 @@ QAccessible::State Action::accessibilityChildState(int index) const {
 }
 
 void Action::paintEvent(QPaintEvent *e) {
+	if (drawnBelow()) {
+		return;
+	}
 	auto p = QPainter(this);
 	paint(p);
 }
@@ -121,10 +127,38 @@ void Action::paintBackground(QPainter &p, bool selected) {
 void Action::paintText(QPainter &p) {
 	_text.drawLeftElided(
 		p,
-		_st.itemPadding.left(),
-		_st.itemPadding.top(),
+		_sizes.padding.left(),
+		_sizes.padding.top(),
 		_textWidth,
 		width());
+}
+
+std::optional<RowContent> Action::rowContent() const {
+	return RowContent{
+		.st = &_st,
+		.text = _marked,
+		.shortcut = hasSubmenu() ? QString() : _shortcut,
+		.icon = _icon,
+		.iconOver = _iconOver,
+		.sizes = _sizes,
+		.textWidth = _textWidth,
+		.submenu = hasSubmenu(),
+		.enabled = isEnabled(),
+	};
+}
+
+void Action::paintLabel(QPainter &p, QPoint position) {
+	p.setPen(isSelected()
+		? _st.itemFgOver
+		: isEnabled()
+		? _st.itemFg
+		: _st.itemFgDisabled);
+	_text.drawLeftElided(
+		p,
+		position.x(),
+		position.y(),
+		_textWidth,
+		position.x() + _textWidth);
 }
 
 void Action::paint(QPainter &p) {
@@ -140,7 +174,7 @@ void Action::paint(QPainter &p) {
 	p.setPen(selected ? _st.itemFgOver : (enabled ? _st.itemFg : _st.itemFgDisabled));
 	paintText(p);
 	if (hasSubmenu()) {
-		const auto skip = _st.itemRightSkip;
+		const auto skip = _sizes.rightSkip;
 		const auto left = width() - skip - _st.arrow.width();
 		const auto top = (_height - _st.arrow.height()) / 2;
 		if (enabled) {
@@ -159,8 +193,8 @@ void Action::paint(QPainter &p) {
 			: (enabled ? _st.itemFgShortcut : _st.itemFgShortcutDisabled));
 		Ui::DrawTextRight(
 			p,
-			_st.itemPadding.right(),
-			_st.itemPadding.top(),
+			_sizes.padding.right(),
+			_sizes.padding.top(),
 			width(),
 			_shortcut);
 	}
@@ -186,28 +220,29 @@ void Action::setMarkedText(
 		QString shortcut,
 		const Text::MarkedContext &context) {
 	_text.setMarkedText(_st.itemStyle, text, MenuTextOptions, context);
+	_marked = std::move(text);
 	_shortcut = std::move(shortcut);
 	updateTextWidth();
 }
 
 void Action::updateTextWidth() {
 	const auto textWidth = _text.maxWidth();
-	const auto &padding = _st.itemPadding;
+	const auto &padding = _sizes.padding;
 
 	const auto additionalWidth = hasSubmenu()
-		? (_st.itemRightSkip + _st.arrow.width())
+		? (_sizes.rightSkip + _st.arrow.width())
 		: (!_shortcut.isEmpty())
-		? (_st.itemRightSkip + _st.itemStyle.font->width(_shortcut))
+		? (_sizes.rightSkip + _st.itemStyle.font->width(_shortcut))
 		: 0;
 	const auto goodWidth = padding.left()
 		+ textWidth
 		+ additionalWidth
 		+ padding.right();
 
-	const auto w = std::clamp(goodWidth, _st.widthMin, _st.widthMax);
+	const auto w = std::clamp(goodWidth, _sizes.widthMin, _sizes.widthMax);
 	_textWidth = w - (goodWidth - textWidth);
 	setMinWidth(w);
-	update();
+	contentChanged();
 }
 
 const style::Menu &Action::st() const {
@@ -252,7 +287,7 @@ void Action::setIcon(
 		const style::icon *iconOver) {
 	_icon = icon;
 	_iconOver = iconOver ? iconOver : icon;
-	update();
+	contentChanged();
 }
 
 ImportedAction::ImportedAction(

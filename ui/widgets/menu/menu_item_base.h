@@ -14,6 +14,7 @@
 namespace Ui::Menu {
 
 class Menu;
+struct RowContent;
 
 class ItemBase : public RippleButton {
 public:
@@ -67,6 +68,9 @@ public:
 	QStringList accessibilityActionNames() override;
 	void accessibilityDoAction(const QString &name) override;
 
+	// What a surface of the menu draws, nothing for a row that paints itself.
+	[[nodiscard]] virtual std::optional<RowContent> rowContent() const;
+
 	virtual void trigger();
 
 	virtual void finishAnimating();
@@ -77,6 +81,9 @@ protected:
 	}
 
 	void fitToMenuWidth();
+
+	[[nodiscard]] bool drawnBelow() const;
+	void contentChanged();
 
 	void enableMouseSelecting();
 	void enableMouseSelecting(not_null<RpWidget*> widget);

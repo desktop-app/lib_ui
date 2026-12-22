@@ -11,6 +11,9 @@
 #include "ui/text/text_custom_emoji.h"
 #include "ui/text/text_entity.h"
 #include "ui/toast/toast.h"
+#include "ui/widgets/menu/menu_common.h"
+#include "ui/widgets/menu/menu_surface.h"
+#include "styles/style_widgets.h"
 #include "ui/basic_click_handlers.h"
 #include "base/platform/base_platform_info.h"
 
@@ -102,6 +105,28 @@ std::unique_ptr<LayerWidget> Integration::createBoxLayer(
 		not_null<LayerStackDelegate*> delegate,
 		object_ptr<BoxContent> box) {
 	return std::make_unique<BoxLayerWidget>(parent, delegate, std::move(box));
+}
+
+std::unique_ptr<Menu::Surface> Integration::createMenuSurface(
+		not_null<Menu::Menu*> menu) {
+	return nullptr;
+}
+
+Menu::RowSizes Integration::menuRowSizes(
+		const style::Menu &st,
+		const style::MenuSeparator &separator) {
+	return {
+		.padding = st.itemPadding,
+		.separator = separator.padding,
+		.separatorWidth = separator.width,
+		.rightSkip = st.itemRightSkip,
+		.widthMin = st.widthMin,
+		.widthMax = st.widthMax,
+	};
+}
+
+Menu::FrameSizes Integration::menuFrameSizes(const style::PopupMenu &st) {
+	return { .padding = st.scrollPadding, .radius = st.radius };
 }
 
 QString Integration::phraseContextCopyText() {

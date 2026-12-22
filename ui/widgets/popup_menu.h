@@ -231,6 +231,7 @@ private:
 	void updateRoundingOverlay();
 
 	const style::PopupMenu &_st;
+	const Menu::FrameSizes _frame;
 
 	RoundRect _roundRect;
 	BoxShadow _boxShadow;

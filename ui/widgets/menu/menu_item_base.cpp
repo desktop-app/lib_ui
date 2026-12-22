@@ -7,6 +7,7 @@
 #include "ui/widgets/menu/menu_item_base.h"
 
 #include "ui/widgets/menu/menu.h"
+#include "ui/widgets/menu/menu_surface.h"
 
 #include <QtGui/QtEvents>
 
@@ -107,6 +108,19 @@ void ItemBase::fitToMenuWidth() {
 			resize(w, contentHeight());
 		}
 	}, lifetime());
+}
+
+std::optional<RowContent> ItemBase::rowContent() const {
+	return std::nullopt;
+}
+
+bool ItemBase::drawnBelow() const {
+	return _menu->hasSurface();
+}
+
+void ItemBase::contentChanged() {
+	_menu->rowsChanged();
+	update();
 }
 
 void ItemBase::setMinWidth(int w) {

@@ -28,13 +28,15 @@ public:
 
 	bool isSeparator() const override;
 	bool isEnabled() const override;
+	std::optional<RowContent> rowContent() const override;
 
 protected:
 	int contentHeight() const override;
 
 private:
-	const int _lineWidth;
-	const style::margins &_padding;
+	const style::Menu &_st;
+	const style::MenuSeparator &_separator;
+	const RowSizes _sizes;
 	const style::color &_fg;
 	const style::color &_bg;
 	const int _height;

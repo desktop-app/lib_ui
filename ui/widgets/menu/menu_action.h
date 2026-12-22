@@ -45,6 +45,9 @@ public:
 		const style::icon *icon,
 		const style::icon *iconOver = nullptr);
 
+	[[nodiscard]] std::optional<RowContent> rowContent() const override;
+	void paintLabel(QPainter &p, QPoint position);
+
 	void setMarkedText(
 		TextWithEntities text,
 		QString shortcut,
@@ -68,8 +71,10 @@ private:
 
 	std::shared_ptr<Fn<void()>> _queuedCallback;
 	Text::String _text;
+	TextWithEntities _marked;
 	QString _shortcut;
 	const style::Menu &_st;
+	const RowSizes _sizes;
 	const style::icon *_icon;
 	const style::icon *_iconOver;
 //	std::unique_ptr<ToggleView> _toggle;
