@@ -768,14 +768,13 @@ defaultLightButton: RoundButton(defaultActiveButton) {
 defaultTableLabel: FlatLabel(defaultFlatLabel) {
 	textFg: windowBoldFg;
 	minWidth: 1px;
-	maxHeight: 44px;
+	maxHeight: 0px;
 	style: TextStyle(semiboldTextStyle) {
 		font: font(12px semibold);
 	}
 }
 defaultTableValue: FlatLabel(defaultFlatLabel) {
-	minWidth: 1px;
-	maxHeight: 44px;
+	maxHeight: 24px;
 	style: TextStyle(defaultTextStyle) {
 		font: font(12px);
 		linkUnderline: kLinkUnderlineNever;
