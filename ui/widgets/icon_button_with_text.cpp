@@ -43,22 +43,27 @@ IconButtonWithText::Fitted IconButtonWithText::fitted(
 		return (result.ink.width() <= width)
 			&& (result.ink.height() <= height);
 	};
-	const auto min = _st.minFontSize;
+	const auto min = std::min(_st.minFontSize, font->size());
 	if (min <= 0) {
 		return measure(font, _text);
 	}
 	const auto compact = WithoutSpaces(_text);
-	for (auto pixels = font->size(); pixels > min; --pixels) {
+	const auto variants = (compact == _text)
+		? std::vector<QString>{ _text }
+		: std::vector<QString>{ _text, compact };
+	auto result = Fitted();
+	for (auto pixels = font->size(); pixels >= min; --pixels) {
 		const auto smaller = (pixels == font->size())
 			? font
 			: style::font(pixels, font->flags(), font->family());
-		for (const auto &text : { _text, compact }) {
-			if (auto result = measure(smaller, text); fits(result)) {
+		for (const auto &text : variants) {
+			result = measure(smaller, text);
+			if (fits(result)) {
 				return result;
 			}
 		}
 	}
-	return measure(style::font(min, font->flags(), font->family()), compact);
+	return result;
 }
 
 void IconButtonWithText::paintEvent(QPaintEvent *e) {
@@ -81,6 +86,20 @@ void IconButtonWithText::paintEvent(QPaintEvent *e) {
 	const auto position = QPointF(x, y);
 
 	auto p = QPainter(this);
+	const auto available = QSizeF(r.width(), r.y() + r.height() - inkTop);
+	const auto scale = std::min({
+		1.,
+		available.width() / std::max(text.ink.width(), 1.),
+		available.height() / std::max(text.ink.height(), 1.),
+	});
+	if (scale < 1.) {
+		const auto origin = QPointF(
+			(align & Qt::AlignRight) ? (r.x() + r.width()) : r.x(),
+			float64(inkTop));
+		p.translate(origin);
+		p.scale(scale, scale);
+		p.translate(-origin);
+	}
 	p.setFont(text.font);
 	p.setPen((overIconOpacity == 1.) ? _st.textFgOver : _st.textFg);
 	p.drawText(position, text.text);
