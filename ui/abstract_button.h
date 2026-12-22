@@ -86,6 +86,7 @@ public:
 			: QAccessible::Button;
 	}
 	AccessibilityState accessibilityState() const override;
+	QStringList accessibilityActionNames() override;
 	void accessibilityDoAction(const QString &name) override;
 
 protected:
@@ -121,7 +122,8 @@ protected:
 		bool down,
 		StateChangeSource source,
 		Qt::KeyboardModifiers modifiers,
-		Qt::MouseButton button);
+		Qt::MouseButton button,
+		bool requireHover = true);
 
 	virtual void onStateChanged(State was, StateChangeSource source) {
 	}
