@@ -34,6 +34,18 @@ public:
 	void setText(const QString &text);
 	void setColorOverride(std::optional<QColor> textFg);
 
+	[[nodiscard]] const style::LinkButton &st() const {
+		return _st;
+	}
+
+	// What there is to draw where the button is drawn by something else.
+	struct Drawn {
+		QString text;
+		std::optional<QColor> color;
+	};
+	[[nodiscard]] std::optional<Drawn> drawn() const;
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
+
 	QAccessible::Role accessibilityRole() override {
 		return QAccessible::Role::Link;
 	}
@@ -55,6 +67,7 @@ private:
 	QString _text;
 	int _textWidth = 0;
 	std::optional<QColor> _textFgOverride;
+	rpl::event_stream<> _drawnChanges;
 
 };
 
@@ -177,6 +190,15 @@ public:
 
 	[[nodiscard]] int contentWidth() const;
 
+	// What there is to draw where the button is drawn by something else.
+	struct Drawn {
+		TextWithEntities text;
+		bool fullRadius = false;
+	};
+	// None when it looks like more than its style with a text.
+	[[nodiscard]] std::optional<Drawn> drawn() const;
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
+
 	void setFullWidth(int newFullWidth);
 	void setFullRadius(bool enabled);
 	void setCornerRadii(
@@ -189,6 +211,8 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent *e) override;
+
+	void onStateChanged(State was, StateChangeSource source) override;
 
 	QImage prepareRippleMask() const override;
 	QPoint prepareRippleStartPosition() const override;
@@ -219,6 +243,7 @@ private:
 	RoundButtonTextTransform _transform = RoundButtonTextTransform::NoTransform;
 	bool _fullRadius = false;
 	std::optional<std::array<int, 4>> _cornerRadii;
+	rpl::event_stream<> _drawnChanges;
 
 };
 

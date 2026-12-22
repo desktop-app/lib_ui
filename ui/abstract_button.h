@@ -42,6 +42,9 @@ public:
 	void setPointerCursor(bool enablePointerCursor);
 
 	void setAcceptBoth(bool acceptBoth = true, bool triggerOnPress = false);
+	[[nodiscard]] bool acceptsBoth() const {
+		return _acceptBoth;
+	}
 
 	void setClickedCallback(Fn<void()> callback) {
 		_clickedCallback = std::move(callback);

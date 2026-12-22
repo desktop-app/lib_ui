@@ -99,6 +99,7 @@ void LinkButton::setText(const QString &text) {
 	accessibilityNameChanged();
 	resizeToText();
 	update();
+	_drawnChanges.fire({});
 }
 
 void LinkButton::resizeToText() {
@@ -112,10 +113,22 @@ int LinkButton::resizeGetHeight(int newWidth) {
 void LinkButton::setColorOverride(std::optional<QColor> textFg) {
 	_textFgOverride = textFg;
 	update();
+	_drawnChanges.fire({});
+}
+
+std::optional<LinkButton::Drawn> LinkButton::drawn() const {
+	return Drawn{ _text, _textFgOverride };
+}
+
+rpl::producer<> LinkButton::drawnChanges() const {
+	return _drawnChanges.events();
 }
 
 void LinkButton::onStateChanged(State was, StateChangeSource source) {
 	update();
+	if ((was ^ state()) & StateFlag::Disabled) {
+		_drawnChanges.fire({});
+	}
 }
 
 RippleButton::RippleButton(QWidget *parent, const style::RippleAnimation &st)
@@ -359,26 +372,31 @@ void RoundButton::setWidthChangedCallback(Fn<void()> callback) {
 void RoundButton::setBrushOverride(std::optional<QBrush> brush) {
 	_brushOverride = std::move(brush);
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::setRippleOverride(std::optional<QColor> color) {
 	_rippleOverride = std::move(color);
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::setPenOverride(std::optional<QPen> pen) {
 	_penOverride = std::move(pen);
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::setTextFgOverride(std::optional<QColor> textFg) {
 	_textFgOverride = std::move(textFg);
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::setIconOverride(const style::icon *icon) {
 	_iconOverride = icon;
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::finishNumbersAnimation() {
@@ -399,6 +417,7 @@ void RoundButton::setFullWidth(int newFullWidth) {
 void RoundButton::setFullRadius(bool enabled) {
 	_fullRadius = enabled;
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::setCornerRadii(
@@ -408,6 +427,7 @@ void RoundButton::setCornerRadii(
 		int bottomRight) {
 	_cornerRadii = { { topLeft, topRight, bottomLeft, bottomRight } };
 	update();
+	_drawnChanges.fire({});
 }
 
 void RoundButton::resizeToText(const TextWithEntities &text) {
@@ -444,6 +464,40 @@ void RoundButton::resizeToText(const TextWithEntities &text) {
 	setNaturalWidth(width());
 
 	update();
+	_drawnChanges.fire({});
+}
+
+void RoundButton::onStateChanged(State was, StateChangeSource source) {
+	RippleButton::onStateChanged(was, source);
+	if ((was ^ state()) & StateFlag::Disabled) {
+		_drawnChanges.fire({});
+	}
+}
+
+std::optional<RoundButton::Drawn> RoundButton::drawn() const {
+	const auto plain = !_numbers
+		&& !_brushOverride
+		&& !_rippleOverride
+		&& !_penOverride
+		&& !_textFgOverride
+		&& !_iconOverride
+		&& !_cornerRadii
+		&& (_fullWidthOverride >= 0)
+		&& _st.icon.empty()
+		&& _st.padding.isNull()
+		&& !_text.hasCustomEmoji()
+		&& !_text.hasLinks();
+	if (!plain) {
+		return std::nullopt;
+	}
+	return Drawn{
+		.text = _text.toTextWithEntities(),
+		.fullRadius = _fullRadius,
+	};
+}
+
+rpl::producer<> RoundButton::drawnChanges() const {
+	return _drawnChanges.events();
 }
 
 int RoundButton::addedWidth() const {
