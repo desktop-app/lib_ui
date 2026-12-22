@@ -118,7 +118,10 @@ const style::Box &BoxLayerWidget::style() {
 
 int BoxLayerWidget::buttonsHeight() const {
 	const auto padding = st().buttonPadding;
-	return padding.top() + st().buttonHeight + padding.bottom();
+	return padding.top()
+		+ _buttonsRows * st().buttonHeight
+		+ (_buttonsRows - 1) * padding.left()
+		+ padding.bottom();
 }
 
 int BoxLayerWidget::buttonsTop() const {
@@ -306,17 +309,59 @@ void BoxLayerWidget::updateSize() {
 	setDimensions(width(), _maxContentHeight);
 }
 
+int BoxLayerWidget::countButtonsRows() const {
+	const auto padding = st().buttonPadding;
+	const auto available = width() - 2 * padding.right();
+	if (available <= 0 || st().buttonWide) {
+		return 1;
+	}
+	auto rightWidth = 0;
+	for (const auto &button : _buttons) {
+		rightWidth += (rightWidth ? padding.left() : 0) + button->width();
+	}
+	const auto leftWidth = _leftButton
+		? (_leftButton->width() + padding.left())
+		: 0;
+	const auto count = int(_buttons.size()) + (_leftButton ? 1 : 0);
+	if (leftWidth + rightWidth <= available) {
+		return 1;
+	} else if (rightWidth <= available) {
+		return std::min(count, 2);
+	}
+	return count;
+}
+
 void BoxLayerWidget::updateButtonsPositions() {
 	if (!_buttons.empty() || _leftButton) {
-		auto padding = st().buttonPadding;
+		const auto rows = countButtonsRows();
+		if (_buttonsRows != rows) {
+			_buttonsRows = rows;
+			updateMaxRealHeight();
+			updateSize();
+			updateContentGeometry();
+		}
+		const auto padding = st().buttonPadding;
+		const auto rowSkip = st().buttonHeight + padding.left();
+		const auto stacked = (rows > 1)
+			&& (rows == int(_buttons.size()) + (_leftButton ? 1 : 0));
 		auto right = padding.right();
 		auto top = buttonsTop();
-		if (_leftButton) {
-			_leftButton->moveToLeft(right, top);
-		}
-		for (const auto &button : _buttons) {
-			button->moveToRight(right, top);
-			right += button->width() + padding.left();
+		if (stacked) {
+			for (auto i = _buttons.size(); i != 0;) {
+				_buttons[--i]->moveToRight(right, top);
+				top -= rowSkip;
+			}
+			if (_leftButton) {
+				_leftButton->moveToLeft(right, top);
+			}
+		} else {
+			if (_leftButton) {
+				_leftButton->moveToLeft(right, top - (rows - 1) * rowSkip);
+			}
+			for (const auto &button : _buttons) {
+				button->moveToRight(right, top);
+				right += button->width() + padding.left();
+			}
 		}
 	}
 	auto right = 0;

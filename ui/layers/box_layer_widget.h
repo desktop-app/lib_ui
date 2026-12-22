@@ -125,6 +125,7 @@ private:
 	void updateContentGeometry();
 	[[nodiscard]] int buttonsHeight() const;
 	[[nodiscard]] int buttonsTop() const;
+	[[nodiscard]] int countButtonsRows() const;
 	[[nodiscard]] int contentTop() const;
 	[[nodiscard]] int countFullHeight() const;
 	[[nodiscard]] int countRealHeight() const;
@@ -139,6 +140,7 @@ private:
 	rpl::variable<int> _contentHeightMax;
 	int _titleExtra = 0;
 	int _fullHeight = 0;
+	int _buttonsRows = 1;
 	bool _layerType = false;
 
 	bool _noContentMargin = false;
