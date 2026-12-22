@@ -52,29 +52,70 @@ constexpr auto kDefaultSpoilerCacheCapacity = 24;
 		const QString &str,
 		int from,
 		int to) {
-	auto p = reinterpret_cast<const ushort*>(str.unicode()) + from;
-	const auto end = p + (to - from);
-	while (p < end) {
-		uint ucs4 = *p;
-		if (QChar::isHighSurrogate(ucs4) && p < end - 1) {
-			ushort low = p[1];
-			if (QChar::isLowSurrogate(low)) {
-				ucs4 = QChar::surrogateToUcs4(ucs4, low);
-				++p;
+	// WHY: a message that opens with a Latin word reads right-to-left when
+	// most of its words are, but a tie keeps the first strong character, so
+	// a Persian message with a short code snippet doesn't turn around.
+	constexpr auto kLongToken = 24;
+	const auto end = std::min(to, int(str.size()));
+	auto first = Qt::LayoutDirectionAuto;
+	auto wordsLTR = 0;
+	auto wordsRTL = 0;
+	auto lettersLTR = 0;
+	auto lettersRTL = 0;
+	auto tokenLength = 0;
+	const auto flush = [&] {
+		// A link or an identifier, not a word of the text.
+		const auto link = (tokenLength > kLongToken) && !lettersRTL;
+		if (!link) {
+			if (lettersRTL > lettersLTR) {
+				++wordsRTL;
+			} else if (lettersLTR > lettersRTL) {
+				++wordsLTR;
 			}
 		}
+		lettersLTR = 0;
+		lettersRTL = 0;
+		tokenLength = 0;
+	};
+	for (auto i = from; i != end; ++i) {
+		auto ucs4 = uint(str[i].unicode());
+		if (QChar::isHighSurrogate(ushort(ucs4)) && (i + 1) < end) {
+			const auto low = str[i + 1].unicode();
+			if (QChar::isLowSurrogate(low)) {
+				ucs4 = QChar::surrogateToUcs4(ushort(ucs4), low);
+				++i;
+			}
+		}
+		if (QChar::isSpace(ucs4)) {
+			flush();
+			continue;
+		}
+		++tokenLength;
 		switch (QChar::direction(ucs4)) {
 		case QChar::DirL:
-			return Qt::LeftToRight;
+			if (first == Qt::LayoutDirectionAuto) {
+				first = Qt::LeftToRight;
+			}
+			++lettersLTR;
+			break;
 		case QChar::DirR:
 		case QChar::DirAL:
-			return Qt::RightToLeft;
+			if (first == Qt::LayoutDirectionAuto) {
+				first = Qt::RightToLeft;
+			}
+			++lettersRTL;
+			break;
 		default:
 			break;
 		}
-		++p;
 	}
-	return Qt::LayoutDirectionAuto;
+	flush();
+	if (wordsRTL > wordsLTR) {
+		return Qt::RightToLeft;
+	} else if (wordsLTR > wordsRTL) {
+		return Qt::LeftToRight;
+	}
+	return first;
 }
 
 bool IsParagraphSeparator(QChar ch) {
