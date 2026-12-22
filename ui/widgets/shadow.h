@@ -21,6 +21,10 @@ public:
 	PlainShadow(QWidget *parent);
 	PlainShadow(QWidget *parent, style::color color);
 
+	[[nodiscard]] const style::color &color() const {
+		return _color;
+	}
+
 protected:
 	void paintEvent(QPaintEvent *e) override;
 

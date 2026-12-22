@@ -292,6 +292,7 @@ void FlatLabel::textUpdated() {
 		});
 	}
 	update();
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setText(const QString &text) {
@@ -319,6 +320,7 @@ void FlatLabel::setSelectable(bool selectable) {
 		cancelTouchInProgress();
 		setMouseTracking(_selectable || _text.hasLinks());
 		setAttribute(Qt::WA_AcceptTouchEvents, _selectable);
+		_drawnChanges.fire({});
 	}
 }
 
@@ -332,17 +334,20 @@ void FlatLabel::setContextCopyText(const QString &copyText) {
 
 void FlatLabel::setBreakEverywhere(bool breakEverywhere) {
 	_breakEverywhere = breakEverywhere;
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setElisionMiddle(bool elisionMiddle) {
 	if (_elisionMiddle != elisionMiddle) {
 		_elisionMiddle = elisionMiddle;
 		update();
+		_drawnChanges.fire({});
 	}
 }
 
 void FlatLabel::setTryMakeSimilarLines(bool tryMakeSimilarLines) {
 	_tryMakeSimilarLines = tryMakeSimilarLines;
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setSkipBlock(int width, int height) {
@@ -357,11 +362,13 @@ void FlatLabel::setSkipBlock(int width, int height) {
 		_text.removeSkipBlock();
 	}
 	refreshSize();
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setColors(std::span<Text::SpecialColor> colors) {
 	_colors = colors;
 	update();
+	_drawnChanges.fire({});
 }
 
 int FlatLabel::resizeGetHeight(int newWidth) {
@@ -430,6 +437,7 @@ bool FlatLabel::allowTextSelectionByHandler(
 
 void FlatLabel::setLink(uint16 index, const ClickHandlerPtr &lnk) {
 	_text.setLink(index, lnk);
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setLinksTrusted() {
@@ -475,6 +483,7 @@ void FlatLabel::overrideLinkClickHandler(Fn<void(QString url)> handler) {
 
 void FlatLabel::setContextMenuHook(Fn<void(ContextMenuRequest)> hook) {
 	_contextMenuHook = std::move(hook);
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::mouseMoveEvent(QMouseEvent *e) {
@@ -1075,11 +1084,48 @@ Text::StateResult FlatLabel::getTextState(const QPoint &m) const {
 void FlatLabel::setOpacity(float64 o) {
 	_opacity = o;
 	update();
+	_drawnChanges.fire({});
 }
 
 void FlatLabel::setTextColorOverride(std::optional<QColor> color) {
 	_textColorOverride = color;
 	update();
+	_drawnChanges.fire({});
+}
+
+void FlatLabel::clickLink(
+		const ClickHandlerPtr &link,
+		Qt::MouseButton button) {
+	const auto guard = window();
+	if (!_clickHandlerFilter || _clickHandlerFilter(link, button)) {
+		ActivateClickHandler(guard, link, button);
+	}
+}
+
+std::optional<FlatLabel::Drawn> FlatLabel::drawn() const {
+	const auto plain = !_selectable
+		&& !_breakEverywhere
+		&& !_elisionMiddle
+		&& _colors.empty()
+		&& (_opacity == 1.)
+		&& !_contextMenuHook
+		&& !_text.hasSkipBlock()
+		&& !_text.hasSpoilers()
+		&& !_text.hasCustomEmoji()
+		&& !_text.hasPersistentAnimation();
+	if (!plain) {
+		return std::nullopt;
+	}
+	return Drawn{
+		.text = _text.toTextWithEntities(),
+		.links = _text.linkRanges(),
+		.color = _textColorOverride,
+		.similarLines = _tryMakeSimilarLines,
+	};
+}
+
+rpl::producer<> FlatLabel::drawnChanges() const {
+	return _drawnChanges.events();
 }
 
 void FlatLabel::paintEvent(QPaintEvent *e) {

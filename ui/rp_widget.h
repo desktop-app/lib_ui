@@ -122,6 +122,11 @@ public:
 		}, lifetime());
 	}
 
+	// Whether something besides the widget itself paints on it.
+	[[nodiscard]] bool hasPaintConsumers() const {
+		return _eventStreams && _eventStreams->paint.has_consumers();
+	}
+
 	[[nodiscard]] rpl::lifetime &lifetime();
 
 protected:

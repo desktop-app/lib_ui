@@ -537,6 +537,12 @@ public:
 	[[nodiscard]] TextSelection linkRangeFor(
 		const ClickHandlerPtr &link) const;
 
+	struct LinkRange {
+		TextSelection range;
+		ClickHandlerPtr link;
+	};
+	[[nodiscard]] std::vector<LinkRange> linkRanges() const;
+
 	void clear();
 
 private:

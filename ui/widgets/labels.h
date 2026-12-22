@@ -171,6 +171,18 @@ public:
 	void setClickHandlerFilter(ClickHandlerFilter &&filter);
 	void overrideLinkClickHandler(Fn<void()> handler);
 	void overrideLinkClickHandler(Fn<void(QString url)> handler);
+	void clickLink(const ClickHandlerPtr &link, Qt::MouseButton button);
+
+	// What there is to draw where the label is drawn by something else.
+	struct Drawn {
+		TextWithEntities text;
+		std::vector<Text::String::LinkRange> links;
+		std::optional<QColor> color;
+		bool similarLines = false;
+	};
+	// None when it looks or behaves like more than text with links.
+	[[nodiscard]] std::optional<Drawn> drawn() const;
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
 
 	void setPreCache(Fn<not_null<Text::QuotePaintCache*>()> make);
 	void setBlockquoteCache(Fn<not_null<Text::QuotePaintCache*>()> make);
@@ -267,6 +279,7 @@ private:
 	int _skipBlockWidth = 0;
 	int _skipBlockHeight = 0;
 	std::span<Text::SpecialColor> _colors;
+	rpl::event_stream<> _drawnChanges;
 
 	style::cursor _cursor = style::cur_default;
 	bool _selectable = false;
@@ -316,6 +329,10 @@ public:
 		const style::margins &padding,
 		const style::DividerBar &st = st::defaultDividerBar,
 		RectParts parts = RectPart::Top | RectPart::Bottom);
+
+	[[nodiscard]] not_null<const BoxContentDivider*> background() const {
+		return _background.data();
+	}
 
 protected:
 	void resizeEvent(QResizeEvent *e) override;

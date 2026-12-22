@@ -809,6 +809,24 @@ const ClickHandlerPtr &String::linkByIndex(uint16 index) const {
 		: kEmpty;
 }
 
+std::vector<String::LinkRange> String::linkRanges() const {
+	auto result = std::vector<LinkRange>();
+	auto last = uint16();
+	for (auto i = 0, count = int(_blocks.size()); i != count; ++i) {
+		const auto index = _blocks[i]->linkIndex();
+		const auto till = (i + 1 < count)
+			? _blocks[i + 1]->position()
+			: uint16(_text.size());
+		if (index && index == last) {
+			result.back().range.to = till;
+		} else if (const auto &link = linkByIndex(index)) {
+			result.push_back({ { _blocks[i]->position(), till }, link });
+		}
+		last = linkByIndex(index) ? index : uint16();
+	}
+	return result;
+}
+
 TextSelection String::linkRangeFor(const ClickHandlerPtr &link) const {
 	if (!_extended || !link) {
 		return {};

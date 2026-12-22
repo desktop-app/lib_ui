@@ -29,6 +29,12 @@ public:
 		RectParts parts = RectPart::Top | RectPart::Bottom);
 
 	[[nodiscard]] const style::color &color() const;
+	[[nodiscard]] const style::DividerBar &st() const {
+		return _st;
+	}
+	[[nodiscard]] RectParts parts() const {
+		return _parts;
+	}
 
 	QAccessible::Role accessibilityRole() override {
 		return QAccessible::Role::Separator;
