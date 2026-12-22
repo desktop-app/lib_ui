@@ -367,6 +367,7 @@ IconButtonWithText {
 	textFgOver: color;
 	textPadding: margins;
 	textAlign: align;
+	textInkTop: pixels;
 
 	font: font;
 	minFontSize: pixels;

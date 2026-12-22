@@ -26,7 +26,12 @@ protected:
 	void paintEvent(QPaintEvent *e) override;
 
 private:
-	[[nodiscard]] style::font fittingFont(int width) const;
+	struct Fitted {
+		style::font font;
+		QString text;
+		QRectF ink;
+	};
+	[[nodiscard]] Fitted fitted(int width, int height) const;
 
 	const style::IconButtonWithText &_st;
 	QString _text;
