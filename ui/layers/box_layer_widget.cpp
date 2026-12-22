@@ -319,9 +319,7 @@ int BoxLayerWidget::countButtonsRows() const {
 	for (const auto &button : _buttons) {
 		rightWidth += (rightWidth ? padding.left() : 0) + button->width();
 	}
-	const auto leftWidth = _leftButton
-		? (_leftButton->width() + padding.left())
-		: 0;
+	const auto leftWidth = _leftButton ? _leftButton->width() : 0;
 	const auto count = int(_buttons.size()) + (_leftButton ? 1 : 0);
 	if (leftWidth + rightWidth <= available) {
 		return 1;
@@ -332,14 +330,14 @@ int BoxLayerWidget::countButtonsRows() const {
 }
 
 void BoxLayerWidget::updateButtonsPositions() {
+	const auto rows = countButtonsRows();
+	if (_buttonsRows != rows) {
+		_buttonsRows = rows;
+		updateMaxRealHeight();
+		updateSize();
+		updateContentGeometry();
+	}
 	if (!_buttons.empty() || _leftButton) {
-		const auto rows = countButtonsRows();
-		if (_buttonsRows != rows) {
-			_buttonsRows = rows;
-			updateMaxRealHeight();
-			updateSize();
-			updateContentGeometry();
-		}
 		const auto padding = st().buttonPadding;
 		const auto rowSkip = st().buttonHeight + padding.left();
 		const auto stacked = (rows > 1)
