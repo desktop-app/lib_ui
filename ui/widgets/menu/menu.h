@@ -28,6 +28,7 @@ namespace Ui::Menu {
 class Action;
 class ItemBase;
 class RippleAnimation;
+class Surface;
 
 class Menu : public RpWidget {
 public:
@@ -53,6 +54,11 @@ public:
 	void clearActions();
 	void clearLastSeparator();
 	void finishAnimating();
+
+	// Before the first show, a grab for the show animation included.
+	void prepareToShow();
+	[[nodiscard]] bool hasSurface() const;
+	void rowsChanged();
 
 	bool empty() const;
 
@@ -120,6 +126,7 @@ public:
 	[[nodiscard]] rpl::producer<ScrollToRequest> scrollToRequests() const;
 
 protected:
+	void showEvent(QShowEvent *e) override;
 	void keyPressEvent(QKeyEvent *e) override;
 	void mouseMoveEvent(QMouseEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
@@ -143,6 +150,7 @@ private:
 		int visibleBottom) override;
 
 	const style::Menu &_st;
+	const RowSizes _sizes;
 	std::optional<QPoint> _lastMouseGlobal;
 	Fn<void(QPoint globalPosition)> _mouseMovedCallback;
 	bool _mouseSelectionFrozen = false;
@@ -155,6 +163,8 @@ private:
 	Fn<void(QPoint globalPosition)> _mouseReleaseDelegate;
 
 	std::vector<base::unique_qptr<ItemBase>> _items;
+	std::unique_ptr<Surface> _surface;
+	bool _surfaceAsked = false;
 
 	int _forceWidth = 0;
 	int _visibleTop = 0;

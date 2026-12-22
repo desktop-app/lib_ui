@@ -25,11 +25,24 @@ class ClickHandler;
 struct ClickContext;
 struct EntityLinkData;
 
+namespace style {
+struct Menu;
+struct MenuSeparator;
+struct PopupMenu;
+} // namespace style
+
 namespace Ui {
 
 class BoxContent;
 class LayerStackDelegate;
 class LayerWidget;
+
+namespace Menu {
+class Menu;
+class Surface;
+struct RowSizes;
+struct FrameSizes;
+} // namespace Menu
 
 namespace Emoji {
 class One;
@@ -83,6 +96,15 @@ public:
 		QWidget *parent,
 		not_null<LayerStackDelegate*> delegate,
 		object_ptr<BoxContent> box);
+
+	// Draws a menu under its rows. The rows paint themselves without one.
+	[[nodiscard]] virtual std::unique_ptr<Menu::Surface> createMenuSurface(
+		not_null<Menu::Menu*> menu);
+	[[nodiscard]] virtual Menu::RowSizes menuRowSizes(
+		const style::Menu &st,
+		const style::MenuSeparator &separator);
+	[[nodiscard]] virtual Menu::FrameSizes menuFrameSizes(
+		const style::PopupMenu &st);
 
 	[[nodiscard]] virtual QString phraseContextCopyText();
 	[[nodiscard]] virtual QString phraseContextCopyEmail();

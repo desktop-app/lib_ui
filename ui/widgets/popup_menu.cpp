@@ -107,14 +107,15 @@ struct PopupMenu::SubmenuAim {
 PopupMenu::PopupMenu(QWidget *parent, const style::PopupMenu &st)
 : RpWidget(parent)
 , _st(st)
-, _roundRect(_st.radius, _st.menu.itemBg)
+, _frame(Integration::Instance().menuFrameSizes(st))
+, _roundRect(_frame.radius, _st.menu.itemBg)
 , _boxShadow(_st.shadow)
 , _scroll(this, st::defaultMultiSelect.scroll)
 , _menu(_scroll->setOwnedWidget(
 	object_ptr<PaddingWrap<Menu::Menu>>(
 		_scroll.data(),
 		object_ptr<Menu::Menu>(_scroll.data(), _st.menu),
-		_st.scrollPadding))->entity()) {
+		_frame.padding))->entity()) {
 	init();
 }
 
@@ -278,7 +279,7 @@ void PopupMenu::updateRoundingOverlay() {
 		_roundRect.paint(p, _inner, RectPart::AllCorners);
 		if (!_grabbingForPanelAnimation) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-			_boxShadow.paint(p, _inner, _st.radius);
+			_boxShadow.paint(p, _inner, _frame.radius);
 		}
 	}, _roundingOverlay->lifetime());
 
@@ -289,8 +290,8 @@ void PopupMenu::handleMenuResize() {
 	if (_switchState) {
 		return;
 	}
-	auto newWidth = _padding.left() + _st.scrollPadding.left() + _menu->width() + _st.scrollPadding.right() + _padding.right();
-	auto newHeight = _padding.top() + _st.scrollPadding.top() + _menu->height() + _st.scrollPadding.bottom() + _padding.bottom();
+	auto newWidth = _padding.left() + _frame.padding.left() + _menu->width() + _frame.padding.right() + _padding.right();
+	auto newHeight = _padding.top() + _frame.padding.top() + _menu->height() + _frame.padding.bottom() + _padding.bottom();
 	const auto wantedHeight = newHeight - _padding.top() - _padding.bottom();
 	const auto scrollHeight = _st.maxHeight
 		? std::min(_st.maxHeight, wantedHeight)
@@ -896,9 +897,9 @@ void PopupMenu::prepareShowAnimation() {
 
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
-	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _st.radius);
+	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _frame.radius);
 	if (_useTransparency) {
-		_showAnimation->setCornerMasks(Images::CornersMask(_st.radius));
+		_showAnimation->setCornerMasks(Images::CornersMask(_frame.radius));
 	} else {
 		_showAnimation->setSkipShadow(true);
 	}
@@ -1067,6 +1068,8 @@ bool PopupMenu::prepareGeometryFor(
 		}
 	}
 
+	_menu->prepareToShow();
+
 	_parent = parent;
 	if (_parent) {
 		watchMouseMoves();
@@ -1130,7 +1133,7 @@ bool PopupMenu::prepareGeometryFor(
 						parentActionWidget->window(),
 						QPoint()),
 					parentActionWidget->size())
-				+ _st.scrollPadding);
+				+ _frame.padding);
 		} else if (padding.top()) {
 			// provide the compositor with a range for flip_y so it uses
 			// the cursor point instead of the padding's top point
@@ -1257,12 +1260,12 @@ void PopupMenu::setupMenuWidget() {
 	paddingWrap->paintRequest(
 	) | rpl::on_next([=](QRect clip) {
 		const auto top = clip.intersected(
-			QRect(0, 0, paddingWrap->width(), _st.scrollPadding.top()));
+			QRect(0, 0, paddingWrap->width(), _frame.padding.top()));
 		const auto bottom = clip.intersected(QRect(
 			0,
-			paddingWrap->height() - _st.scrollPadding.bottom(),
+			paddingWrap->height() - _frame.padding.bottom(),
 			paddingWrap->width(),
-			_st.scrollPadding.bottom()));
+			_frame.padding.bottom()));
 		auto p = QPainter(paddingWrap);
 		if (!top.isEmpty()) {
 			p.fillRect(top, _st.menu.itemBg);
@@ -1284,10 +1287,10 @@ void PopupMenu::setupMenuWidget() {
 	_menu->scrollToRequests(
 	) | rpl::on_next([=](ScrollToRequest request) {
 		_scroll->scrollTo({
-			request.ymin ? (_st.scrollPadding.top() + request.ymin) : 0,
+			request.ymin ? (_frame.padding.top() + request.ymin) : 0,
 			(request.ymax == _menu->height()
 				? paddingWrap->height()
-				: (_st.scrollPadding.top() + request.ymax)),
+				: (_frame.padding.top() + request.ymax)),
 		});
 	}, _menu->lifetime());
 
@@ -1330,6 +1333,7 @@ void PopupMenu::swapWithStashed() {
 	// Stash current content.
 	_stashedContent->wrap = std::move(currentWrap);
 	_stashedContent->menu = currentMenu;
+	_menu->prepareToShow();
 
 	// _submenus stays shared — items from both pages use it.
 }
@@ -1352,7 +1356,7 @@ void PopupMenu::stashContent(Fn<void(not_null<PopupMenu*>)> fillNew) {
 	auto wrap = object_ptr<PaddingWrap<Menu::Menu>>(
 		_scroll.data(),
 		object_ptr<Menu::Menu>(_scroll.data(), _st.menu),
-		_st.scrollPadding);
+		_frame.padding);
 	_menu = wrap->entity();
 	_scroll->setOwnedWidget(std::move(wrap));
 	setupMenuWidget();
@@ -1407,9 +1411,9 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 
 	const auto newPixmap = GrabWidget(_menu);
 	const auto newMenuHeight = _menu->height();
-	const auto wantedHeight = _st.scrollPadding.top()
+	const auto wantedHeight = _frame.padding.top()
 		+ newMenuHeight
-		+ _st.scrollPadding.bottom();
+		+ _frame.padding.bottom();
 	const auto newScrollHeight = _st.maxHeight
 		? std::min(_st.maxHeight, wantedHeight)
 		: wantedHeight;
@@ -1455,7 +1459,7 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 		_roundingOverlay->raise();
 	}
 
-	const auto scrollPadding = _st.scrollPadding;
+	const auto scrollPadding = _frame.padding;
 
 	raw->overlay->paintRequest(
 	) | rpl::on_next([=](QRect clip) {
