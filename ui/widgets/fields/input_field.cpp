@@ -2999,7 +2999,9 @@ void InputField::paintEvent(QPaintEvent *e) {
 	const auto r = rect().intersected(e->rect());
 	const auto errorDegree = _a_error.value(_error ? 1. : 0.);
 	const auto focusedDegree = _a_focused.value(_focused ? 1. : 0.);
-	paintSurrounding(p, r, errorDegree, focusedDegree);
+	if (!_frameDrawnOutside) {
+		paintSurrounding(p, r, errorDegree, focusedDegree);
+	}
 
 	const auto margins = placeholderPaintMargins();
 
@@ -3081,6 +3083,30 @@ int InputField::placeholderSkipWidth() const {
 		result += _st.style.font->spacew;
 	}
 	return result;
+}
+
+FieldFrame InputField::frame() const {
+	return {
+		.lineFrom = std::clamp(_borderAnimationStart, 0, width()),
+		.focused = _focused,
+		.error = _error,
+	};
+}
+
+rpl::producer<> InputField::frameChanges() const {
+	return _frameChanges.events();
+}
+
+void InputField::setFrameDrawnOutside(bool outside) {
+	if (_frameDrawnOutside == outside) {
+		return;
+	}
+	_frameDrawnOutside = outside;
+	const auto filled = !outside
+		&& (_st.textBg->c.alphaF() >= 1.)
+		&& !_st.borderRadius;
+	setAttribute(Qt::WA_OpaquePaintEvent, filled);
+	update();
 }
 
 void InputField::startBorderAnimation() {
@@ -3377,6 +3403,7 @@ void InputField::setFocused(bool focused) {
 		_a_focused.start([this] { update(); }, _focused ? 0. : 1., _focused ? 1. : 0., _st.duration);
 		startPlaceholderAnimation();
 		startBorderAnimation();
+		_frameChanges.fire({});
 	}
 }
 
@@ -6446,6 +6473,7 @@ void InputField::setErrorShown(bool error) {
 		_error = error;
 		_a_error.start([this] { update(); }, _error ? 0. : 1., _error ? 1. : 0., _st.duration);
 		startBorderAnimation();
+		_frameChanges.fire({});
 	}
 }
 

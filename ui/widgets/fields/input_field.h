@@ -12,6 +12,7 @@
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
 #include "ui/text/text_entity.h"
+#include "ui/widgets/fields/field_frame.h"
 
 #include <rpl/variable.h>
 
@@ -212,6 +213,14 @@ public:
 
 	[[nodiscard]] const style::InputField &st() const {
 		return _st;
+	}
+
+	// Something else draws the frame then, and the field only what is in it.
+	[[nodiscard]] FieldFrame frame() const;
+	[[nodiscard]] rpl::producer<> frameChanges() const;
+	void setFrameDrawnOutside(bool outside);
+	[[nodiscard]] bool frameDrawnOutside() const {
+		return _frameDrawnOutside;
 	}
 
 	void showError();
@@ -732,6 +741,8 @@ private:
 	int _borderAnimationStart = 0;
 	Animations::Simple _a_borderOpacity;
 	bool _borderVisible = false;
+	rpl::event_stream<> _frameChanges;
+	bool _frameDrawnOutside = false;
 
 	Animations::Simple _a_focused;
 	Animations::Simple _a_error;
