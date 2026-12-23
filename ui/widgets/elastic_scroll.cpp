@@ -913,10 +913,11 @@ bool ElasticScroll::handleWheelEvent(
 	}
 	const auto multiply = e->modifiers()
 		& (Qt::ControlModifier | Qt::ShiftModifier);
+	const auto page = _vertical ? visibleSize() : height();
 	const auto pixels = multiply
 		? QPoint(
 			(unmultiplied.x() * std::max(width(), 120) / 120.),
-			(unmultiplied.y() * std::max(height(), 120) / 120.))
+			(unmultiplied.y() * std::max(page, 120) / 120.))
 		: unmultiplied;
 	auto ignore = false;
 	auto delta = _vertical ? -pixels.y() : -pixels.x();
