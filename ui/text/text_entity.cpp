@@ -453,6 +453,7 @@ base::flat_set<int32> CreateValidTopDomains() {
 	addOne(QString::fromLatin1("ceo"));
 	addOne(QString::fromLatin1("com"));
 	addOne(QString::fromLatin1("coop"));
+	addOne(QString::fromLatin1("dev"));
 	addOne(QString::fromLatin1("info"));
 	addOne(QString::fromLatin1("int"));
 	addOne(QString::fromLatin1("jobs"));
@@ -463,6 +464,7 @@ base::flat_set<int32> CreateValidTopDomains() {
 	addOne(QString::fromLatin1("org"));
 	addOne(QString::fromLatin1("post"));
 	addOne(QString::fromLatin1("pro"));
+	addOne(QString::fromLatin1("run"));
 	addOne(QString::fromLatin1("tel"));
 	addOne(QString::fromLatin1("travel"));
 	addOne(QString::fromLatin1("xxx"));

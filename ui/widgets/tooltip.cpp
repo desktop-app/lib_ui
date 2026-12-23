@@ -91,6 +91,10 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 	_point = m;
 	_st = st;
 	_text = Text::String(_st->textStyle, text, kPlainTextOptions, 1);
+	if (!_text.maxWidth() || !_text.minHeight()) {
+		Hide();
+		return;
+	}
 	accessibilityNameChanged();
 
 	_useTransparency = Platform::TranslucentWindowsSupported();

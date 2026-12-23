@@ -390,6 +390,9 @@ void AccessibilityState::writeTo(QAccessible::State &state) {
 	state.readOnly = readOnly ? 1 : 0;
 	state.selectable = selectable ? 1 : 0;
 	state.selected = selected ? 1 : 0;
+	state.collapsed |= collapsed;
+	state.expandable |= expandable;
+	state.expanded |= expanded;
 }
 
 RpWidget::RpWidget(QWidget *parent)
@@ -480,6 +483,10 @@ QString RpWidget::accessibilityChildSubItemName(int row, int column) const {
 }
 
 QString RpWidget::accessibilityChildSubItemDescription(int row, int column) const {
+	return QString();
+}
+
+QString RpWidget::accessibilityChildSubItemIdentifier(int row, int column) const {
 	return QString();
 }
 
