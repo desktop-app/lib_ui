@@ -500,7 +500,7 @@ void RpWidget::accessibilityChildDescriptionChanged(int index) {
 }
 
 void RpWidget::accessibilityChildValueChanged(int index) {
-	QAccessibleEvent event(this, QAccessible::ValueChanged);
+	QAccessibleValueChangeEvent event(this, accessibilityChildValue(index));
 	event.setChild(index);
 	QAccessible::updateAccessibility(&event);
 }
