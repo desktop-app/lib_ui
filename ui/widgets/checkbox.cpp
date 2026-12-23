@@ -55,6 +55,10 @@ void AbstractCheckView::update() {
 	}
 }
 
+void AbstractCheckView::overrideChanged() {
+	_overrideChanges.fire({});
+}
+
 void AbstractCheckView::finishAnimating() {
 	_toggleAnimation.stop();
 }
@@ -273,6 +277,7 @@ void CheckView::setUntoggledOverride(
 		std::optional<QColor> untoggledOverride) {
 	_untoggledOverride = untoggledOverride;
 	update();
+	overrideChanged();
 }
 
 Fn<void()> CheckView::PrepareNonToggledError(
@@ -454,12 +459,14 @@ bool RadioView::checkRippleStartPosition(QPoint position) const {
 void RadioView::setToggledOverride(std::optional<QColor> toggledOverride) {
 	_toggledOverride = toggledOverride;
 	update();
+	overrideChanged();
 }
 
 void RadioView::setUntoggledOverride(
 		std::optional<QColor> untoggledOverride) {
 	_untoggledOverride = untoggledOverride;
 	update();
+	overrideChanged();
 }
 
 Checkbox::Checkbox(
@@ -581,6 +588,28 @@ int Checkbox::countTextMinWidth() const {
 		: kQFixedMax;
 }
 
+std::optional<Checkbox::Drawn> Checkbox::drawn() const {
+	const auto plain = (_checkAlignment == style::al_left)
+		&& !_textBreakEverywhere
+		&& !_text.hasLinks()
+		&& !_text.hasSpoilers()
+		&& !_text.hasCustomEmoji();
+	if (!plain) {
+		return std::nullopt;
+	}
+	return Drawn{
+		.text = _text.toTextWithEntities(),
+		.lines = _allowTextLines,
+	};
+}
+
+rpl::producer<> Checkbox::drawnChanges() const {
+	return rpl::merge(
+		_drawnChanges.events(),
+		_check->overrideChanges(),
+		_check->checkedChanges() | rpl::to_empty);
+}
+
 QRect Checkbox::checkRect() const {
 	auto size = _check->getSize();
 	return QRect({
@@ -607,6 +636,7 @@ void Checkbox::setMarkedText(const TextWithEntities &text) {
 	resizeToText();
 	setMouseTracking(_text.hasLinks());
 	update();
+	_drawnChanges.fire({});
 }
 
 void Checkbox::setCheckAlignment(style::align alignment) {
@@ -614,6 +644,7 @@ void Checkbox::setCheckAlignment(style::align alignment) {
 		_checkAlignment = alignment;
 		resizeToText();
 		update();
+		_drawnChanges.fire({});
 	}
 }
 
@@ -621,10 +652,12 @@ void Checkbox::setAllowTextLines(int lines) {
 	_allowTextLines = lines;
 	resizeToText();
 	update();
+	_drawnChanges.fire({});
 }
 
 void Checkbox::setTextBreakEverywhere(bool allow) {
 	_textBreakEverywhere = allow;
+	_drawnChanges.fire({});
 }
 
 void Checkbox::setLink(uint16 index, const ClickHandlerPtr &lnk) {
@@ -891,6 +924,9 @@ void Checkbox::onStateChanged(State was, StateChangeSource source) {
 	} else if (!isDisabled() && (was & StateFlag::Disabled)) {
 		setCursor(style::cur_pointer);
 		_checkCache = QPixmap();
+	}
+	if ((was ^ state()) & StateFlag::Disabled) {
+		_drawnChanges.fire({});
 	}
 
 	auto now = state();

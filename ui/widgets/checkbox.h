@@ -35,6 +35,9 @@ public:
 	auto checkedValue() const {
 		return _checks.events_starting_with(checked());
 	}
+	[[nodiscard]] rpl::producer<> overrideChanges() const {
+		return _overrideChanges.events();
+	}
 
 	virtual QSize getSize() const = 0;
 
@@ -43,6 +46,9 @@ public:
 	virtual bool checkRippleStartPosition(QPoint position) const = 0;
 
 	virtual ~AbstractCheckView() = default;
+
+protected:
+	void overrideChanged();
 
 private:
 	virtual void checkedChangedHook(anim::type animated) {
@@ -54,6 +60,7 @@ private:
 	Ui::Animations::Simple _toggleAnimation;
 
 	rpl::event_stream<bool> _checks;
+	rpl::event_stream<> _overrideChanges;
 
 };
 
@@ -70,6 +77,13 @@ public:
 	void paint(QPainter &p, int left, int top, int outerWidth) override;
 	QImage prepareRippleMask() const override;
 	bool checkRippleStartPosition(QPoint position) const override;
+
+	[[nodiscard]] const style::Check &st() const {
+		return *_st;
+	}
+	[[nodiscard]] bool overridden() const {
+		return _untoggledOverride.has_value();
+	}
 
 	void setUntoggledOverride(
 		std::optional<QColor> untoggledOverride);
@@ -119,6 +133,13 @@ public:
 		Fn<void()> updateCallback = nullptr);
 
 	void setStyle(const style::Radio &st);
+
+	[[nodiscard]] const style::Radio &st() const {
+		return *_st;
+	}
+	[[nodiscard]] bool overridden() const {
+		return _toggledOverride || _untoggledOverride;
+	}
 
 	void setToggledOverride(std::optional<QColor> toggledOverride);
 	void setUntoggledOverride(std::optional<QColor> untoggledOverride);
@@ -250,6 +271,17 @@ public:
 		return _check.get();
 	}
 
+	[[nodiscard]] const style::Checkbox &st() const {
+		return _st;
+	}
+	struct Drawn {
+		TextWithEntities text;
+		int lines = 0; // 0 for as many as it takes
+	};
+	// None when it looks or behaves like more than a mark before a text.
+	[[nodiscard]] std::optional<Drawn> drawn() const;
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
+
 protected:
 	void paintEvent(QPaintEvent *e) override;
 
@@ -281,6 +313,7 @@ private:
 	const style::Checkbox &_st;
 	std::unique_ptr<AbstractCheckView> _check;
 	rpl::event_stream<bool> _checkedChanges;
+	rpl::event_stream<> _drawnChanges;
 	ClickHandlerPtr _activatingHandler;
 	QPixmap _checkCache;
 
