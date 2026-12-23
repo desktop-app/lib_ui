@@ -466,7 +466,9 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 				const auto lbaseline = position + QPoint(0, font->ascent);
 				const auto headerText = _t->quoteHeaderText(_quote);
 				_p->setFont(font);
-				_p->setPen(_palette->monoFg->p);
+				_p->setPen((cache && cache->headerFg.isValid())
+					? QPen(cache->headerFg)
+					: _palette->monoFg->p);
 				if (headerText.size() > kQuoteHeaderTextLarge) {
 					const auto availableWidth = _startLineWidth
 						- st.headerPosition.x()

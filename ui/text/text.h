@@ -225,6 +225,7 @@ struct QuotePaintCache {
 
 	std::array<QColor, kMaxQuoteOutlines> outlines;
 	QColor header;
+	QColor headerFg;
 	QColor bg;
 	QColor icon;
 };
