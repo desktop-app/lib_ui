@@ -38,6 +38,18 @@ class Show;
 using ShowPtr = std::shared_ptr<Show>;
 using ShowFactory = Fn<ShowPtr()>;
 
+// The shadow around a box. It is st::boxRoundShadow while the blur is zero.
+struct BoxSurround {
+	int radius = 0;
+	int shadowBlur = 0;
+	int shadowTop = 0;
+	int shadowPercent = 0;
+
+	friend inline bool operator==(
+		const BoxSurround &,
+		const BoxSurround &) = default;
+};
+
 // Delegate the BoxLayerWidget queries for higher-level layer-stack concerns:
 // style overrides, nested box showing, layer hiding, popup outer container.
 // Implemented by LayerStackWidget for embedded usage and by standalone

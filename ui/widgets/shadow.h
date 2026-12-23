@@ -102,6 +102,9 @@ public:
 		const QRect &box,
 		int cornerRadius,
 		float64 opacity) const;
+	[[nodiscard]] QPixmap grab(
+		not_null<RpWidget*> target,
+		int cornerRadius) const;
 
 private:
 	friend class RoundShadowAnimation;
