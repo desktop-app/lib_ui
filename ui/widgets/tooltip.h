@@ -77,7 +77,7 @@ private:
 	QPoint _point;
 
 	const style::Tooltip *_st = nullptr;
-	const std::unique_ptr<BubbleSurface> _surface;
+	std::unique_ptr<BubbleSurface> _surface;
 	style::margins _padding;
 	int _radius = 0;
 

@@ -49,9 +49,7 @@ AbstractTooltipShower::~AbstractTooltipShower() {
 	}
 }
 
-Tooltip::Tooltip()
-: RpWidget(nullptr)
-, _surface(Integration::Instance().createBubbleSurface(this)) {
+Tooltip::Tooltip() : RpWidget(nullptr) {
 	TooltipInstance = this;
 
 	setWindowFlags(Qt::WindowFlags(Qt::FramelessWindowHint) | Qt::BypassWindowManagerHint | Qt::NoDropShadowWindowHint | Qt::ToolTip);
@@ -98,6 +96,9 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 	if (!_isEventFilter) {
 		_isEventFilter = true;
 		QCoreApplication::instance()->installEventFilter(this);
+	}
+	if (!_surface) {
+		_surface = Integration::Instance().createBubbleSurface(this);
 	}
 
 	_point = m;
