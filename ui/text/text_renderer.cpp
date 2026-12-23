@@ -1938,6 +1938,10 @@ void Renderer::fillSelectRange(FixedRange range, int top, int height) {
 
 	top = std::min(top, defaultLineTop.toInt());
 	height = bottom - top;
+	if (_lineHeight < _t->_st->font->height) {
+		top = _y;
+		height = _lineHeight;
+	}
 
 	const auto left = range.from.toInt();
 	const auto width = range.till.toInt() - left;
