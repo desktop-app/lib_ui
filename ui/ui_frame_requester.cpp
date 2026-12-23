@@ -9,6 +9,7 @@
 #include "ui/qt_object_factory.h"
 
 #include <QtCore/QEvent>
+#include <QtCore/QPointer>
 #include <QtGui/QWindow>
 
 namespace Ui {
@@ -59,13 +60,18 @@ bool WindowFrames::eventFilter(QObject *object, QEvent *event) {
 	if (event->type() != QEvent::UpdateRequest || _requesters.empty()) {
 		return false;
 	}
+	const auto alive = QPointer<QObject>(object);
 	for (const auto &weak : base::take(_requesters)) {
 		if (const auto strong = weak.get()) {
 			strong->_callback();
 		}
 	}
+#ifdef Q_OS_MACOS
+	return !alive; // our patched Qt paints the widgets from this event
+#else // Q_OS_MACOS
 	// QWidgetWindow answers UpdateRequest with a full top-level repaint()
 	return true;
+#endif // Q_OS_MACOS
 }
 
 FrameRequester::FrameRequester(Fn<void()> callback)
