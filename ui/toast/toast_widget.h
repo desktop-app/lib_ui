@@ -11,11 +11,16 @@
 #include "ui/rp_widget.h"
 #include "ui/round_rect.h"
 
+namespace Ui {
+class BubbleSurface;
+} // namespace Ui
+
 namespace Ui::Toast::internal {
 
 class Widget final : public RpWidget {
 public:
 	Widget(QWidget *parent, Config &&config);
+	~Widget();
 
 	// shownLevel=1 completely visible, shownLevel=0 completely invisible
 	void setShownLevel(float64 shownLevel);
@@ -33,6 +38,7 @@ private:
 	void scheduleChildrenPaintRestore();
 
 	const not_null<const style::Toast*> _st;
+	const std::unique_ptr<BubbleSurface> _surface;
 	RoundRect _roundRect;
 	RectPart _attach = RectPart::None;
 	rpl::variable<int> _addToAttach;

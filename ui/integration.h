@@ -37,6 +37,11 @@ class BoxContent;
 class LayerStackDelegate;
 class LayerWidget;
 
+class RpWidget;
+class BubbleSurface;
+enum class BubbleKind;
+struct BubbleSizes;
+
 namespace Menu {
 class Menu;
 class Surface;
@@ -105,6 +110,13 @@ public:
 		const style::MenuSeparator &separator);
 	[[nodiscard]] virtual Menu::FrameSizes menuFrameSizes(
 		const style::PopupMenu &st);
+
+	// Draws a tooltip or a toast under its content.
+	[[nodiscard]] virtual auto createBubbleSurface(not_null<RpWidget*> bubble)
+		-> std::unique_ptr<BubbleSurface>;
+	[[nodiscard]] virtual BubbleSizes bubbleSizes(
+		BubbleKind kind,
+		const BubbleSizes &native);
 
 	[[nodiscard]] virtual QString phraseContextCopyText();
 	[[nodiscard]] virtual QString phraseContextCopyEmail();

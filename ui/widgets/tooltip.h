@@ -29,6 +29,8 @@ extern const style::PopupMenu &defaultPopupMenu;
 namespace Ui {
 
 class FlatLabel;
+class BubbleSurface;
+struct BubbleSizes;
 
 class AbstractTooltipShower {
 public:
@@ -65,6 +67,7 @@ private:
 	~Tooltip();
 
 	void popup(const QPoint &p, const QString &text, const style::Tooltip *st);
+	[[nodiscard]] int shownLines() const;
 
 	friend class AbstractTooltipShower;
 	const AbstractTooltipShower *_shower = nullptr;
@@ -74,6 +77,9 @@ private:
 	QPoint _point;
 
 	const style::Tooltip *_st = nullptr;
+	const std::unique_ptr<BubbleSurface> _surface;
+	style::margins _padding;
+	int _radius = 0;
 
 	base::Timer _hideByLeaveTimer;
 	bool _isEventFilter = false;
@@ -87,6 +93,7 @@ public:
 		QWidget *parent,
 		object_ptr<RpWidget> content,
 		const style::ImportantTooltip &st);
+	~ImportantTooltip();
 
 	QAccessible::Role accessibilityRole() override {
 		return QAccessible::Role::ToolTip;
@@ -113,6 +120,7 @@ protected:
 private:
 	void animationCallback();
 	[[nodiscard]] QRect countInner() const;
+	void updateSurface();
 	void countApproachSide(RectParts preferSide);
 	void resizeToContent();
 	void updateContentPosition();
@@ -122,6 +130,9 @@ private:
 
 	base::Timer _hideTimer;
 	const style::ImportantTooltip &_st;
+	const std::unique_ptr<BubbleSurface> _surface;
+	const style::margins _padding;
+	const int _radius = 0;
 	object_ptr<RpWidget> _content;
 	QRect _area;
 	RectParts _side = RectPart::Top | RectPart::Left;

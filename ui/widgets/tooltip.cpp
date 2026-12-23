@@ -10,6 +10,7 @@
 #include "ui/ui_utility.h"
 #include "ui/painter.h"
 #include "ui/platform/ui_platform_utility.h"
+#include "ui/widgets/bubble_surface.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/buttons.h"
 #include "ui/wrap/padding_wrap.h"
@@ -26,6 +27,15 @@
 #endif // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 
 namespace Ui {
+namespace {
+
+[[nodiscard]] BubbleSizes ImportantSizes(const style::ImportantTooltip &st) {
+	return Integration::Instance().bubbleSizes(
+		BubbleKind::Important,
+		{ .padding = st.padding, .radius = st.radius });
+}
+
+} // namespace
 
 Tooltip *TooltipInstance = nullptr;
 
@@ -39,7 +49,9 @@ AbstractTooltipShower::~AbstractTooltipShower() {
 	}
 }
 
-Tooltip::Tooltip() : RpWidget(nullptr) {
+Tooltip::Tooltip()
+: RpWidget(nullptr)
+, _surface(Integration::Instance().createBubbleSurface(this)) {
 	TooltipInstance = this;
 
 	setWindowFlags(Qt::WindowFlags(Qt::FramelessWindowHint) | Qt::BypassWindowManagerHint | Qt::NoDropShadowWindowHint | Qt::ToolTip);
@@ -93,11 +105,17 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 	_text = Text::String(_st->textStyle, text, kPlainTextOptions, 1);
 	accessibilityNameChanged();
 
+	const auto sizes = Integration::Instance().bubbleSizes(
+		BubbleKind::Tooltip,
+		{ .padding = _st->textPadding, .radius = st::roundRadiusSmall });
+	_padding = sizes.padding;
+	_radius = sizes.radius;
+
 	_useTransparency = Platform::TranslucentWindowsSupported();
 	setAttribute(Qt::WA_OpaquePaintEvent, !_useTransparency);
 
-	int32 addw = 2 * st::lineWidth + _st->textPadding.left() + _st->textPadding.right();
-	int32 addh = 2 * st::lineWidth + _st->textPadding.top() + _st->textPadding.bottom();
+	int32 addw = 2 * st::lineWidth + _padding.left() + _padding.right();
+	int32 addh = 2 * st::lineWidth + _padding.top() + _padding.bottom();
 
 	// count tooltip size
 	QSize s(addw + _text.maxWidth(), addh + _text.minHeight());
@@ -169,19 +187,43 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 
 	move(p);
 	setFixedSize(s);
+	if (_surface) {
+		const auto border = style::margins(
+			st::lineWidth,
+			st::lineWidth,
+			st::lineWidth,
+			st::lineWidth);
+		_surface->show({
+			.tooltip = _st,
+			.sizes = { .padding = _padding + border, .radius = _radius },
+			.inner = rect(),
+			.text = text,
+			.lines = shownLines(),
+		});
+	}
 
 	_hideByLeaveTimer.cancel();
 	show();
 }
 
+int Tooltip::shownLines() const {
+	return (height()
+		- 2 * st::lineWidth
+		- _padding.top()
+		- _padding.bottom()) / _st->textStyle.font->height;
+}
+
 void Tooltip::paintEvent(QPaintEvent *e) {
+	if (_surface && _useTransparency) {
+		return;
+	}
 	auto p = QPainter(this);
 
 	if (_useTransparency) {
 		p.setPen(_st->textBorder);
 		p.setBrush(_st->textBg);
 		PainterHighQualityEnabler hq(p);
-		p.drawRoundedRect(QRectF(0.5, 0.5, width() - 1., height() - 1.), st::roundRadiusSmall, st::roundRadiusSmall);
+		p.drawRoundedRect(QRectF(0.5, 0.5, width() - 1., height() - 1.), _radius, _radius);
 	} else {
 		p.fillRect(rect(), _st->textBg);
 
@@ -190,11 +232,10 @@ void Tooltip::paintEvent(QPaintEvent *e) {
 		p.fillRect(QRect(0, st::lineWidth, st::lineWidth, height() - 2 * st::lineWidth), _st->textBorder);
 		p.fillRect(QRect(width() - st::lineWidth, st::lineWidth, st::lineWidth, height() - 2 * st::lineWidth), _st->textBorder);
 	}
-	const auto lines = (height() - 2 * st::lineWidth - _st->textPadding.top() - _st->textPadding.bottom())
-		/ _st->textStyle.font->height;
+	const auto lines = shownLines();
 
 	p.setPen(_st->textFg);
-	_text.drawElided(p, st::lineWidth + _st->textPadding.left(), st::lineWidth + _st->textPadding.top(), width() - 2 * st::lineWidth - _st->textPadding.left() - _st->textPadding.right(), lines);
+	_text.drawElided(p, st::lineWidth + _padding.left(), st::lineWidth + _padding.top(), width() - 2 * st::lineWidth - _padding.left() - _padding.right(), lines);
 }
 
 void Tooltip::hideEvent(QHideEvent *e) {
@@ -231,6 +272,9 @@ ImportantTooltip::ImportantTooltip(
 	const style::ImportantTooltip &st)
 : RpWidget(parent)
 , _st(st)
+, _surface(Integration::Instance().createBubbleSurface(this))
+, _padding(ImportantSizes(st).padding)
+, _radius(ImportantSizes(st).radius)
 , _content(std::move(content)) {
 	_content->setParent(this);
 	_hideTimer.setCallback([this] { toggleAnimated(false); });
@@ -241,6 +285,8 @@ ImportantTooltip::ImportantTooltip(
 		resizeToContent();
 	}, lifetime());
 }
+
+ImportantTooltip::~ImportantTooltip() = default;
 
 void ImportantTooltip::pointAt(
 		QRect area,
@@ -254,7 +300,7 @@ void ImportantTooltip::pointAt(
 }
 
 void ImportantTooltip::resizeToContent() {
-	auto size = _content->rect().marginsAdded(_st.padding).size();
+	auto size = _content->rect().marginsAdded(_padding).size();
 	size.setHeight(size.height() + _st.arrow);
 	if (size.width() < 2 * (_st.arrowSkipMin + _st.arrow)) {
 		size.setWidth(2 * (_st.arrowSkipMin + _st.arrow));
@@ -268,11 +314,33 @@ void ImportantTooltip::resizeToContent() {
 }
 
 void ImportantTooltip::updateContentPosition() {
-	auto contentTop = _st.padding.top();
+	auto contentTop = _padding.top();
 	if (_side & RectPart::Bottom) {
 		contentTop += _st.arrow;
 	}
-	_content->moveToLeft(_st.padding.left(), contentTop);
+	_content->moveToLeft(_padding.left(), contentTop);
+	updateSurface();
+}
+
+void ImportantTooltip::updateSurface() {
+	if (!_surface) {
+		return;
+	}
+	const auto side = (_side & RectPart::Top)
+		? RectPart::Bottom
+		: (_side & RectPart::Bottom)
+		? RectPart::Top
+		: (_side & RectPart::Right)
+		? RectPart::Right
+		: RectPart::None;
+	const auto middle = _area.x() + (_area.width() / 2);
+	_surface->show({
+		.important = &_st,
+		.sizes = { .padding = _padding, .radius = _radius },
+		.inner = countInner(),
+		.arrowSide = side,
+		.arrowLeft = middle - x() - _st.arrow,
+	});
 }
 
 void ImportantTooltip::countApproachSide(RectParts preferSide) {
@@ -392,6 +460,7 @@ void ImportantTooltip::updateGeometry() {
 	move(
 		position.x() + (isTop || isBottom ? 0 : shift),
 		position.y() + (isTop || isBottom ? shift : 0));
+	updateSurface();
 }
 
 void ImportantTooltip::resizeEvent(QResizeEvent *e) {
@@ -399,7 +468,7 @@ void ImportantTooltip::resizeEvent(QResizeEvent *e) {
 }
 
 QRect ImportantTooltip::countInner() const {
-	return _content->geometry().marginsAdded(_st.padding);
+	return _content->geometry().marginsAdded(_padding);
 }
 
 void ImportantTooltip::paintEvent(QPaintEvent *e) {
@@ -411,13 +480,13 @@ void ImportantTooltip::paintEvent(QPaintEvent *e) {
 		p.setOpacity(opacity);
 		p.drawPixmap(0, 0, _cache);
 	} else {
-		if (!_visible) {
+		if (!_visible || _surface) {
 			return;
 		}
 		p.setBrush(_st.bg);
 		p.setPen(Qt::NoPen);
 		PainterHighQualityEnabler hq(p);
-		p.drawRoundedRect(inner, _st.radius, _st.radius);
+		p.drawRoundedRect(inner, _radius, _radius);
 
 		const auto arrow = _st.arrow;
 		auto areaMiddle = _area.x() + (_area.width() / 2) - x();

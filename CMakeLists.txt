@@ -222,6 +222,7 @@ PRIVATE
     ui/toast/toast_widget.h
     ui/widgets/box_content_divider.cpp
     ui/widgets/box_content_divider.h
+    ui/widgets/bubble_surface.h
     ui/widgets/buttons.cpp
     ui/widgets/buttons.h
     ui/widgets/checkbox.cpp

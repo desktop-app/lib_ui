@@ -13,6 +13,7 @@
 #include "ui/toast/toast.h"
 #include "ui/widgets/menu/menu_common.h"
 #include "ui/widgets/menu/menu_surface.h"
+#include "ui/widgets/bubble_surface.h"
 #include "styles/style_widgets.h"
 #include "ui/basic_click_handlers.h"
 #include "base/platform/base_platform_info.h"
@@ -127,6 +128,17 @@ Menu::RowSizes Integration::menuRowSizes(
 
 Menu::FrameSizes Integration::menuFrameSizes(const style::PopupMenu &st) {
 	return { .padding = st.scrollPadding, .radius = st.radius };
+}
+
+std::unique_ptr<BubbleSurface> Integration::createBubbleSurface(
+		not_null<RpWidget*> bubble) {
+	return nullptr;
+}
+
+BubbleSizes Integration::bubbleSizes(
+		BubbleKind kind,
+		const BubbleSizes &native) {
+	return native;
 }
 
 QString Integration::phraseContextCopyText() {

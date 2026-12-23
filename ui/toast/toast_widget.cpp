@@ -7,9 +7,11 @@
 #include "ui/toast/toast_widget.h"
 
 #include "ui/image/image_prepare.h"
+#include "ui/integration.h"
 #include "ui/painter.h"
 #include "ui/text/text_utilities.h"
 #include "ui/ui_utility.h"
+#include "ui/widgets/bubble_surface.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/tooltip.h"
 #include "styles/palette.h"
@@ -19,6 +21,12 @@
 
 namespace Ui::Toast::internal {
 namespace {
+
+[[nodiscard]] BubbleSizes Sizes(const style::Toast &st) {
+	return Integration::Instance().bubbleSizes(
+		BubbleKind::Toast,
+		{ .padding = st.padding, .radius = st.radius });
+}
 
 [[nodiscard]] TextWithEntities ComputeText(const Config &config) {
 	auto result = config.text;
@@ -41,6 +49,7 @@ namespace {
 		return std::move(config.content);
 	}
 	auto lifetime = rpl::lifetime();
+	const auto padding = Sizes(*config.st).padding;
 	const auto st = lifetime.make_state<style::FlatLabel>(
 		st::defaultFlatLabel);
 	st->style = config.st->style;
@@ -49,8 +58,8 @@ namespace {
 	st->minWidth = config.padding
 		? style::ConvertScale(1) // We don't really know.
 		: (config.st->minWidth
-			- config.st->padding.left()
-			- config.st->padding.right());
+			- padding.left()
+			- padding.right());
 	st->maxHeight = config.st->style.font->height
 		* (config.singleline ? 1 : config.maxlines);
 
@@ -382,7 +391,7 @@ ContentLayoutMetrics Content::layoutMetrics() const {
 		parent,
 		config.iconAlign,
 		std::move(config.iconPadding),
-		config.st->padding);
+		Sizes(*config.st).padding);
 	const auto raw = result.data();
 	raw->setBody(MakeBodyContent(raw, config));
 	raw->setIcon(MakeIconContent(raw, config));
@@ -399,7 +408,8 @@ ContentLayoutMetrics Content::layoutMetrics() const {
 Widget::Widget(QWidget *parent, Config &&config)
 : RpWidget(parent)
 , _st(config.st)
-, _roundRect(_st->radius, st::toastBg)
+, _surface(Integration::Instance().createBubbleSurface(this))
+, _roundRect(Sizes(*_st).radius, st::toastBg)
 , _attach(config.attach)
 , _addToAttach(config.addToAttachSide
 	? std::move(config.addToAttachSide)
@@ -425,6 +435,8 @@ Widget::Widget(QWidget *parent, Config &&config)
 
 	show();
 }
+
+Widget::~Widget() = default;
 
 void Widget::parentResized() {
 	updateGeometry();
@@ -455,6 +467,9 @@ void Widget::updateGeometry() {
 	_content->move(0, 0);
 
 	const auto rect = QRect(0, 0, width, height);
+	if (_surface) {
+		_surface->show({ .toast = _st, .sizes = Sizes(*_st), .inner = rect });
+	}
 	const auto outer = parentWidget()->size();
 	const auto full = QPoint(outer.width(), outer.height());
 	const auto middle = QPoint(
@@ -509,6 +524,9 @@ void Widget::setShownLevel(float64 shownLevel) {
 }
 
 void Widget::paintBackground(QPainter &p) {
+	if (_surface) {
+		return;
+	}
 	auto hq = PainterHighQualityEnabler(p);
 	_roundRect.paint(p, rect());
 }
