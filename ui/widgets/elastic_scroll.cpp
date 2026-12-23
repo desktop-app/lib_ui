@@ -1770,6 +1770,10 @@ void ElasticScroll::doSetOwnedWidget(object_ptr<QWidget> w) {
 				_widget->setAttribute(attribute);
 			}
 		}
+		if (const auto inset = _contentTopInset) {
+			const auto shift = _vertical ? QPoint(0, inset) : QPoint(inset, 0);
+			_widget->move(_widget->pos() + shift);
+		}
 		updateState();
 	}
 }
