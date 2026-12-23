@@ -16,11 +16,24 @@ struct MenuSeparator;
 
 namespace Ui::Menu {
 
-// What a surface draws of a row, the row widget is empty over it.
+// A text under that of a row.
+struct RowAbout {
+	TextWithEntities text;
+	const style::font *font = nullptr;
+	QPoint position;
+	int width = 0;
+	int height = 0;
+	bool pale = false; // In the color of shortcuts.
+};
+
+// What a surface draws of a row. The row widget is empty over it or paints
+// only what isn't here.
 struct RowContent {
 	const style::Menu *st = nullptr;
 	const style::MenuSeparator *separator = nullptr; // Only a line then.
+	const style::font *font = nullptr; // That of |st| if null.
 	TextWithEntities text;
+	RowAbout about;
 	QString shortcut;
 	const style::icon *icon = nullptr;
 	const style::icon *iconOver = nullptr;
@@ -28,6 +41,8 @@ struct RowContent {
 	int textWidth = 0;
 	bool submenu = false;
 	bool enabled = false;
+	bool plain = false; // Looks the same when selected.
+	bool ripple = true;
 };
 
 // The background of a menu and its rows, drawn by one widget under them.

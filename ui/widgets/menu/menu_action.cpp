@@ -169,7 +169,7 @@ void Action::paint(QPainter &p) {
 		RippleButton::paintRipple(p, 0, 0);
 	}
 	if (const auto icon = (selected ? _iconOver : _icon)) {
-		icon->paint(p, _st.itemIconPosition, width());
+		icon->paint(p, _sizes.iconPosition, width());
 	}
 	p.setPen(selected ? _st.itemFgOver : (enabled ? _st.itemFg : _st.itemFgDisabled));
 	paintText(p);
@@ -247,6 +247,10 @@ void Action::updateTextWidth() {
 
 const style::Menu &Action::st() const {
 	return _st;
+}
+
+const RowSizes &Action::sizes() const {
+	return _sizes;
 }
 
 void Action::changeEvent(QEvent *e) {

@@ -35,6 +35,7 @@ public:
 	QAccessible::State accessibilityChildState(int index) const override;
 
 	[[nodiscard]] const style::Menu &st() const;
+	[[nodiscard]] const RowSizes &sizes() const;
 
 	void setText(const QString &text) override;
 	void setHasSubmenu(bool value) override;

@@ -121,6 +121,7 @@ Menu::RowSizes Integration::menuRowSizes(
 		.separator = separator.padding,
 		.separatorWidth = separator.width,
 		.rightSkip = st.itemRightSkip,
+		.iconPosition = st.itemIconPosition,
 		.widthMin = st.widthMin,
 		.widthMax = st.widthMax,
 	};

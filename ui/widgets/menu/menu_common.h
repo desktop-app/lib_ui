@@ -24,6 +24,7 @@ struct RowSizes {
 	style::margins separator;
 	int separatorWidth = 0;
 	int rightSkip = 0;
+	QPoint iconPosition;
 	int widthMin = 0;
 	int widthMax = 0;
 };
