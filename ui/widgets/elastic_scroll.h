@@ -212,6 +212,13 @@ public:
 	void setOverscrollBg(QColor bg);
 	void setContentBottomInset(int inset);
 
+	// The part at the top where the content is drawn, but not counted as
+	// visible: scroll values are the same as without that part.
+	void setContentTopInset(int inset);
+	[[nodiscard]] int contentTopInset() const {
+		return _contentTopInset;
+	}
+
 	// Decides, while scrolling heads toward an edge, whether the elastic
 	// overscroll (bounce) is allowed for that edge. Predicates return true
 	// when that edge is a genuine boundary (fully loaded) and the bounce
@@ -291,6 +298,8 @@ private:
 	[[nodiscard]] std::optional<int> lookupOverscrollPinnedEdge() const;
 	void reanchorOverscroll();
 
+	[[nodiscard]] int visibleSize() const;
+	void moveWidgetTo(int position);
 	void doSetOwnedWidget(object_ptr<QWidget> widget);
 	object_ptr<QWidget> doTakeWidget();
 
@@ -341,6 +350,7 @@ private:
 	int _barTopInset = 0;
 	int _barBottomInset = 0;
 	int _contentBottomInset = 0;
+	int _contentTopInset = 0;
 	ScrollState _state;
 
 	base::Timer _touchTimer;
