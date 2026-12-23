@@ -299,6 +299,7 @@ void WindowHelper::Private::enforceStyle() {
 	revalidateWeakPointers();
 	if (_nativeWindow && _customTitleHeight > 0) {
 		[_nativeWindow setStyleMask:[_nativeWindow styleMask] | NSWindowStyleMaskFullSizeContentView];
+		[_nativeWindow setTitlebarAppearsTransparent:YES];
 	}
 }
 
@@ -331,9 +332,6 @@ void WindowHelper::Private::initCustomTitle() {
 		return;
 	}
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
-	_owner->window()->setWindowFlag(Qt::NoTitleBarBackgroundHint);
-#endif
 	[_nativeWindow setTitlebarAppearsTransparent:YES];
 	[_nativeWindow setTitleVisibility:NSWindowTitleHidden];
 	if (_observer) {
@@ -418,6 +416,10 @@ void WindowHelper::Private::initCustomTitle() {
 
 void WindowHelper::Private::init() {
 	initOpenGL();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+	// If set after winId(), Qt 6.12 later re-applies it as opaque on x86_64.
+	_owner->window()->setWindowFlag(Qt::NoTitleBarBackgroundHint);
+#endif
 	resolveWeakPointers();
 	initCustomTitle();
 }

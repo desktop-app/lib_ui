@@ -159,6 +159,10 @@ public:
 		int blockIndexLimit,
 		qreal ratio = 1.);
 
+	// Adopted back only by the same paragraph: nothing is checked.
+	[[nodiscard]] std::shared_ptr<void> shared() const;
+	void adopt(std::shared_ptr<void> shared);
+
 	// The ellipsis is not a part of the text, so it is laid out as a tail of
 	// the paragraph that goes the same way as the character before it.
 	void elide(int position, int count, bool baseRtl);

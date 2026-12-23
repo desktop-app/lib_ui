@@ -41,6 +41,7 @@
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QWidget>
 
+#include <array>
 #include <atomic>
 #include <mutex>
 #include <new>
@@ -1234,10 +1235,6 @@ struct Itemized {
 	// One per character.
 	std::vector<uchar> levels;
 
-	// How many paragraphs are reading it right now: the ring lends it out
-	// and must not write over a slot while a line is laid out from it.
-	int borrowers = 0;
-
 	~Itemized() {
 		if (items) {
 			g_list_free_full(items, [](gpointer item) {
@@ -1254,23 +1251,7 @@ struct Itemized {
 // it, and the ellipsis one line may add belongs to the use and not to the
 // text, so it is kept here and not there.
 struct Paragraph::State {
-	void point(Itemized *to) {
-		if (itemized == to) {
-			return;
-		} else if (itemized) {
-			--itemized->borrowers;
-		}
-		itemized = to;
-		elideAt = -1;
-		if (itemized) {
-			++itemized->borrowers;
-		}
-	}
-	~State() {
-		point(nullptr);
-	}
-
-	Itemized *itemized = nullptr;
+	std::shared_ptr<Itemized> itemized;
 
 	// Where a line put an ellipsis, in characters of the paragraph. Beyond it
 	// the text of a line is its own and no longer the paragraph's, however
@@ -1297,11 +1278,20 @@ const Paragraph::State &Paragraph::state() const {
 }
 
 void Paragraph::clear() {
-	state().point(nullptr);
+	state() = State();
 }
 
 bool Paragraph::ready() const {
 	return state().itemized != nullptr;
+}
+
+std::shared_ptr<void> Paragraph::shared() const {
+	return state().itemized;
+}
+
+void Paragraph::adopt(std::shared_ptr<void> shared) {
+	state() = State();
+	state().itemized = std::static_pointer_cast<Itemized>(std::move(shared));
 }
 
 namespace {
@@ -1337,14 +1327,11 @@ constexpr auto kKeptParagraphs = 4;
 
 struct Resolved {
 	ResolvedKey key;
-	std::unique_ptr<Itemized> itemized;
+	std::shared_ptr<Itemized> itemized;
 };
 
-// Four of them, and for a while more than four: a paragraph that is being
-// read from cannot be written over, so when every slot is busy the ring grows
-// rather than take one away - and gives the room back as soon as it can.
 struct Ring {
-	std::vector<Resolved> kept = std::vector<Resolved>(kKeptParagraphs);
+	std::array<Resolved, kKeptParagraphs> kept;
 	int next = 0;
 };
 
@@ -1366,54 +1353,25 @@ PerThread::~PerThread() {
 	return *local.ring;
 }
 
-[[nodiscard]] Itemized *KeptFor(const ResolvedKey &key) {
+[[nodiscard]] std::shared_ptr<Itemized> KeptFor(const ResolvedKey &key) {
 	for (const auto &entry : KeptRing().kept) {
 		if (entry.itemized && entry.key == key) {
-			return entry.itemized.get();
+			return entry.itemized;
 		}
 	}
 	return nullptr;
 }
 
 // Takes the paragraph into the slot that waited the longest and answers with
-// where it now lives. The ring owns every paragraph it was given until it can
-// let go of it, so nothing it lent out is ever taken from under a line.
-[[nodiscard]] Itemized *Keep(
+// where it now lives.
+[[nodiscard]] std::shared_ptr<Itemized> Keep(
 		const ResolvedKey &key,
-		std::unique_ptr<Itemized> itemized) {
-	auto &kept = KeptRing().kept;
-	auto &next = KeptRing().next;
-
-	// First the room the ring took while everything was being read from,
-	// given back now that something may not be.
-	for (auto i = int(kept.size()); i > kKeptParagraphs;) {
-		--i;
-		if (!kept[i].itemized || !kept[i].itemized->borrowers) {
-			kept.erase(begin(kept) + i);
-			if (next > i) {
-				--next;
-			}
-		}
-	}
-	if (next >= int(kept.size())) {
-		next = 0;
-	}
-
-	const auto result = itemized.get();
-	const auto count = int(kept.size());
-	for (auto i = 0; i != count; ++i) {
-		const auto at = (next + i) % count;
-		if (kept[at].itemized && kept[at].itemized->borrowers) {
-			continue;
-		}
-		kept[at] = { key, std::move(itemized) };
-		next = (at + 1) % count;
-		return result;
-	}
-
-	// Everything is being read from, so the ring holds one more for now.
-	kept.push_back({ key, std::move(itemized) });
-	return result;
+		std::shared_ptr<Itemized> itemized) {
+	auto &ring = KeptRing();
+	auto &slot = ring.kept[ring.next];
+	ring.next = (ring.next + 1) % kKeptParagraphs;
+	slot = { key, std::move(itemized) };
+	return slot.itemized;
 }
 
 } // namespace
@@ -1446,13 +1404,13 @@ void Paragraph::resolve(
 		.blockIndexLimit = blockIndexLimit,
 		.baseRtl = baseRtl,
 	};
-	if (const auto kept = KeptFor(key)) {
-		state().point(kept);
+	if (auto kept = KeptFor(key)) {
+		state().itemized = std::move(kept);
 		return;
 	}
 
 	// Built here and handed to the ring below, which lends it back.
-	auto itemized = std::make_unique<Itemized>(Itemized{
+	auto itemized = std::make_shared<Itemized>(Itemized{
 		.text = Text(QStringView(t->_text).mid(position, length)),
 		.position = position,
 		.ratio = ratio,
@@ -1460,7 +1418,7 @@ void Paragraph::resolve(
 	});
 	const auto raw = itemized.get();
 	const auto keep = [&] {
-		state().point(Keep(key, std::move(itemized)));
+		state().itemized = Keep(key, std::move(itemized));
 	};
 	if (!length) {
 		keep();
@@ -1703,11 +1661,11 @@ struct LineShaper::Backend {
 	[[nodiscard]] const CharAttribute *attributesAt(int index) const;
 
 	const not_null<const String*> t;
-	// What the itemizer worked out for the paragraph this line is in, lent
-	// by whoever keeps it - and borrowed here on its own, because a line is
-	// laid out from it directly and must not depend on the paragraph holding
-	// on to it meanwhile. And where a line before this one put an ellipsis.
-	Itemized &paragraph;
+	// What the itemizer worked out for the paragraph this line is in, shared
+	// with whoever keeps it - and owned here as well, because a line is laid
+	// out from it directly and must not depend on the paragraph holding on to
+	// it meanwhile. And where a line before this one put an ellipsis.
+	const std::shared_ptr<Itemized> paragraph;
 	int elideAt = -1;
 
 	// The line's own text, which the paragraph does not hold when an ellipsis
@@ -1738,13 +1696,11 @@ LineShaper::Backend::Backend(
 	int blockIndexHint,
 	int blockIndexLimit)
 : t(t)
-, paragraph(*paragraph.state().itemized)
+, paragraph(paragraph.state().itemized)
 , elideAt(paragraph.state().elideAt)
 , text(text)
 , offset(offset) {
-	++this->paragraph.borrowers;
-
-	const auto &state = this->paragraph;
+	const auto &state = *this->paragraph;
 	const auto from = offset - state.position;
 	if (from < 0
 		|| from > state.length
@@ -1902,13 +1858,13 @@ LineShaper::Backend::Backend(
 }
 
 const Text &LineShaper::Backend::pieceText(const Piece &piece) const {
-	return piece.own ? *ownText : paragraph.text;
+	return piece.own ? *ownText : paragraph->text;
 }
 
 int LineShaper::Backend::itemPosition(const Piece &piece) const {
 	const auto &from = pieceText(piece);
 	const auto at = from.toUtf16(piece.item->offset);
-	return piece.own ? at : (at + paragraph.position - offset);
+	return piece.own ? at : (at + paragraph->position - offset);
 }
 
 int LineShaper::Backend::itemLength(const Piece &piece) const {
@@ -1929,7 +1885,6 @@ int LineShaper::Backend::blockIndexAt(int position) const {
 }
 
 LineShaper::Backend::~Backend() {
-	--paragraph.borrowers;
 	for (const auto &piece : items) {
 		pango_item_free(piece.item);
 	}
@@ -2061,7 +2016,7 @@ void LineShaper::shapeRange(
 		auto ink = PangoRectangle();
 		auto logical = PangoRectangle();
 		pango_glyph_string_extents(glyphs, item->analysis.font, &ink, &logical);
-		const auto ratio = backend.paragraph.ratio;
+		const auto ratio = backend.paragraph->ratio;
 		drawn.width = FromPango(logical.width, ratio);
 		drawn.ascent = FromPango(-logical.y, ratio).toInt();
 		drawn.descent = FromPango(logical.height + logical.y, ratio).toInt();
@@ -2254,7 +2209,7 @@ Fixed ShapedItem::width(int fromOffset, int tillOffset) const {
 	// In a right-to-left item the later character sits to the left.
 	return FromPango(
 		_rtl ? (from - till) : (till - from),
-		backend.paragraph.ratio);
+		backend.paragraph->ratio);
 }
 
 int ShapedItem::clusterEnd(int offset, int tillOffset) const {
@@ -2374,7 +2329,7 @@ Fixed ShapedItem::rightBearingBefore(int offset) const {
 	// for it.
 	const auto bearing = logical.width - (ink.x + ink.width);
 	return (bearing < 0)
-		? FromPango(bearing, backend.paragraph.ratio)
+		? FromPango(bearing, backend.paragraph->ratio)
 		: Fixed();
 }
 
@@ -2432,7 +2387,7 @@ void ShapedItem::draw(
 	// of flattening it into an image of its own. So when the destination can
 	// be drawn into directly, it is; the copy below is for when it can not,
 	// and there the antialiasing has to be plain grey.
-	const auto ratio = backend.paragraph.ratio;
+	const auto ratio = backend.paragraph->ratio;
 
 	// WHY: the lines go where the glyphs go - onto the baseline on whole pixels
 	// and through the same turn - so cairo fills them right after the glyphs, as

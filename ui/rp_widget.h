@@ -399,6 +399,9 @@ struct AccessibilityState {
 	bool readOnly : 1 = false;
 	bool selectable : 1 = false;
 	bool selected : 1 = false;
+	bool collapsed : 1 = false;
+	bool expandable : 1 = false;
+	bool expanded : 1 = false;
 
 	void writeTo(QAccessible::State &state);
 };
@@ -506,6 +509,7 @@ public:
 	[[nodiscard]] virtual QAccessible::Role accessibilityChildSubItemRole() const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemName(int row, int column) const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemDescription(int row, int column) const;
+	[[nodiscard]] virtual QString accessibilityChildSubItemIdentifier(int row, int column) const;
 	[[nodiscard]] virtual QString accessibilityChildSubItemValue(int row, int column) const;
 
 	// Announces a child as the one holding accessible focus. Meant for a

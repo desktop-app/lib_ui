@@ -80,6 +80,7 @@ public:
 	}
 
 	void setChildShownAction(ItemBase *item);
+	void setInputSource(TriggeredSource source);
 	void setShowSource(TriggeredSource source);
 	void setForceWidth(int forceWidth);
 
@@ -113,13 +114,19 @@ public:
 	void setMouseReleaseDelegate(Fn<void(QPoint globalPosition)> delegate) {
 		_mouseReleaseDelegate = std::move(delegate);
 	}
-	void handleMouseRelease(QPoint globalPosition);
+	// Returns whether the release should click the original pressed row.
+	bool handleMouseRelease(
+		QPoint globalPosition,
+		ItemBase *pressedItem = nullptr,
+		Qt::MouseButton button = Qt::LeftButton);
 
 	void handlePressedOutside(QPoint globalPosition);
 
 	void setSelected(int selected, bool isMouseSelection);
 
 	[[nodiscard]] bool hasMouseMoved(const QPoint &globalPosition) const;
+	[[nodiscard]] bool acceptMouseHover(QPoint globalPosition);
+	bool takeMouseControl();
 	void mouseMoved();
 
 	[[nodiscard]] rpl::producer<> resizesFromInner() const;
@@ -133,6 +140,12 @@ protected:
 	void mouseReleaseEvent(QMouseEvent *e) override;
 
 private:
+	enum class MouseState : uchar {
+		Opening,
+		KeyboardSelection,
+		Active,
+	};
+
 	void updateSelected(QPoint globalPosition);
 	void init();
 
@@ -171,6 +184,7 @@ private:
 	int _visibleBottom = 0;
 	bool _lastSelectedByMouse = false;
 	bool _pressedOutside = false;
+	MouseState _mouseState = MouseState::Opening;
 
 	int _motions = 0;
 	QPoint _mousePopupPosition;

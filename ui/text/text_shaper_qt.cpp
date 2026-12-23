@@ -260,19 +260,15 @@ void ShapedItem::draw(
 		// none.
 		return;
 	}
-	auto &e = *entry.engine;
-	if (e.fnt != font) {
-		e.fnt = font;
-		e.resetFontEngineCache();
-	}
+	const auto &e = *entry.engine;
 	auto item = QTextItemInt();
 	item.glyphs = entry.glyphs.mid(glyphsStart, glyphsEnd - glyphsStart);
-	item.f = &e.fnt;
+	item.f = &font;
 	item.chars = e.layoutData->string.unicode()
 		+ entry.si->position
 		+ fromOffset;
 	item.num_chars = tillOffset - fromOffset;
-	item.fontEngine = e.fontEngine(*entry.si);
+	item.fontEngine = _shaper->backend().fontEngines[_index].data();
 	item.logClusters = entry.logClusters + fromOffset;
 	item.width = QFixed::fromFixed(width(fromOffset, tillOffset).raw());
 	item.justified = false;
@@ -340,6 +336,13 @@ void Paragraph::clear() {
 
 bool Paragraph::ready() const {
 	return !state().analysis.isEmpty();
+}
+
+std::shared_ptr<void> Paragraph::shared() const {
+	return nullptr;
+}
+
+void Paragraph::adopt(std::shared_ptr<void> shared) {
 }
 
 void Paragraph::resolve(
