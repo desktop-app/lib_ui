@@ -402,7 +402,11 @@ struct Metrics {
 	font.setPixelSize(size);
 
 	const auto adjust = (overriden || system);
-	const auto metrics = ComputeMetrics(font, adjust);
+	auto metrics = ComputeMetrics(font, adjust);
+	if (native) {
+		const auto descent = std::ceil(metrics.height - metrics.ascent);
+		metrics.height = std::ceil(metrics.ascent + descent); // as AppKit does
+	}
 
 	if (monospace || !(flags & FontFlag::SubOrSuper)) {
 		font.setPixelSize(metrics.pixelSize);
