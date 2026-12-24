@@ -1490,7 +1490,8 @@ QMargins String::quotePadding(QuoteDetails *quote) const {
 	const auto &st = quoteStyle(quote);
 	const auto skip = st.verticalSkip;
 	const auto top = st.header;
-	return st.padding + QMargins(0, top + skip, 0, skip);
+	const auto bottom = skip - st.bottomSkipMinus;
+	return st.padding + QMargins(0, top + skip, 0, bottom);
 }
 
 int String::quoteMinWidth(QuoteDetails *quote) const {
@@ -1510,7 +1511,7 @@ int String::quoteMinWidth(QuoteDetails *quote) const {
 		: 0;
 	const auto corner = std::max({ header, radius, outline, iconsize });
 	const auto top = qpadding.left()
-		+ (qheader.isEmpty()
+		+ ((qheader.isEmpty() || qst.headerElided)
 			? 0
 			: (_st->font->monospace()->width(qheader)
 				+ _st->pre.headerPosition.x()))

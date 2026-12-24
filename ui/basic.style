@@ -23,7 +23,9 @@ TextPalette {
 QuoteStyle {
 	padding: margins;
 	verticalSkip: pixels;
+	bottomSkipMinus: pixels;
 	header: pixels;
+	headerElided: bool;
 	headerPosition: point;
 	icon: icon;
 	iconPosition: point;
