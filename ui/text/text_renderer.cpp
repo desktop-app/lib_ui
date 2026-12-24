@@ -270,6 +270,20 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	_quoteBlockquoteCache = context.blockquote;
 	_elisionMiddle = context.elisionMiddle && (context.elisionLines == 1);
 	_linePostprocess = context.linePostprocess;
+	if (_pass == Pass::Whole
+		&& !_selection.empty()
+		&& _t->lineHeight() < _t->_st->font->height
+		&& !_elisionMiddle
+		&& (!_linePostprocess || !_linePostprocess->method)) {
+		// Letters stick out of such lines, onto the ground of the next one.
+		auto grounds = Renderer(*_t);
+		grounds._pass = Pass::Grounds;
+		grounds.draw(p, context);
+		_pass = Pass::Letters;
+	}
+	if (_pass == Pass::Grounds) {
+		_highlight = nullptr;
+	}
 	if (context.layoutCache
 		&& (!_linePostprocess || !_linePostprocess->method)) {
 		const auto identity = LayoutCache::Identity{
@@ -484,7 +498,7 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 			: _quote->blockquote
 			? _quoteBlockquoteCache
 			: nullptr;
-		if (cache) {
+		if (cache && _pass != Pass::Letters) {
 			auto &valid = _quote->pre
 				? _quotePreValid
 				: _quoteBlockquoteValid;
@@ -507,7 +521,7 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 			_quoteExpandLinkLookup = false;
 			_quoteExpandLink = _quote->toggle;
 		}
-		if (isTop && st.header > 0) {
+		if (isTop && st.header > 0 && _pass != Pass::Letters) {
 			if (_p) {
 				const auto font = _t->_st->font->monospace();
 				const auto topleft = rect.topLeft();
@@ -1090,7 +1104,9 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 			int top,
 			int height,
 			const QBrush &brush) {
-		if (range.empty() || brush.style() == Qt::NoBrush) {
+		if (range.empty()
+			|| brush.style() == Qt::NoBrush
+			|| _pass == Pass::Letters) {
 			return;
 		}
 		const auto left = range.from.toInt();
@@ -1287,6 +1303,10 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 					} else {
 						fillSelectRange(fillSelect);
 					}
+				}
+				if (_pass == Pass::Grounds) {
+					x += item.width;
+					continue;
 				}
 				if (_highlight) {
 					pushHighlightRange(findSelectObjectRange(
@@ -1580,6 +1600,10 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 				fillSelectTillLineEnd(x + itemWidth);
 			}
 
+			if (_pass == Pass::Grounds) {
+				x += itemWidth;
+				continue;
+			}
 			if (_highlight) {
 				pushHighlightRange(findSelectTextRange(
 					item,
@@ -2038,7 +2062,7 @@ void Renderer::fillSelectRange(FixedRange range) {
 }
 
 void Renderer::fillSelectRange(FixedRange range, int top, int height) {
-	if (range.empty()) {
+	if (range.empty() || _pass == Pass::Letters) {
 		return;
 	}
 

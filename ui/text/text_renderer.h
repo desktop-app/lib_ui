@@ -54,6 +54,11 @@ private:
 
 	struct BidiControl;
 	struct HighlightBatch;
+	enum class Pass : uchar {
+		Whole,
+		Grounds,
+		Letters,
+	};
 
 	void enumerate();
 	void enumerateBatch(
@@ -183,6 +188,7 @@ private:
 	int _yFrom = 0;
 	int _yTo = 0;
 	TextSelection _selection = { 0, 0 };
+	Pass _pass = Pass::Whole;
 	ProgressPens _progress;
 	bool _fullWidthSelection = true;
 	HighlightInfoRequest *_highlight = nullptr;
