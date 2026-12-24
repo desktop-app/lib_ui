@@ -18,6 +18,7 @@
 #include <QtCore/QDir>
 #include <QtGui/QFontInfo>
 #include <QtGui/QFontDatabase>
+#include <QtGui/QRawFont>
 
 #if __has_include(<glib.h>)
 #include <glib.h>
@@ -220,6 +221,23 @@ bool LoadCustomFont(const QString &filePath) {
 		: (flags & (FontFlag::Medium | FontFlag::Monospace))
 		? QFont::Medium
 		: QFont::Normal;
+}
+
+// Qt adds the tracking of a font to advances of macOS which already have it.
+void RemoveSecondTracking(QFont &font) {
+#ifdef Q_OS_MACOS
+	const auto letter = u"n"_q;
+	const auto raw = QRawFont::fromFont(font);
+	const auto advances = raw.advancesForGlyphIndexes(
+		raw.glyphIndexesForString(letter));
+	if (advances.size() == 1) {
+		const auto shaped = QFontMetricsF(font).horizontalAdvance(letter);
+		const auto extra = shaped - advances.front().x();
+		if (extra != 0.) {
+			font.setLetterSpacing(QFont::AbsoluteSpacing, -extra);
+		}
+	}
+#endif // Q_OS_MACOS
 }
 
 [[nodiscard]] bool FontSmoothingDisabled() {
@@ -441,6 +459,9 @@ struct Metrics {
 		font.setItalic(flags & FontFlag::Italic);
 		font.setUnderline(flags & FontFlag::Underline);
 		font.setStrikeOut(flags & FontFlag::StrikeOut);
+	}
+	if (native) {
+		RemoveSecondTracking(font);
 	}
 
 	const auto index = (family == Custom) ? 0 : RegisterFontFamily(family);
