@@ -289,6 +289,7 @@ struct PaintContext {
 
 	HighlightInfoRequest *highlight = nullptr;
 
+	int linesRoom = 0; // Letters reach so far above and below their line.
 	int elisionHeight = 0;
 	int elisionLines = 0;
 	int elisionRemoveFromEnd = 0;

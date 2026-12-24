@@ -270,6 +270,7 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 	_quoteBlockquoteCache = context.blockquote;
 	_elisionMiddle = context.elisionMiddle && (context.elisionLines == 1);
 	_linePostprocess = context.linePostprocess;
+	_linesRoom = context.linesRoom;
 	if (_pass == Pass::Whole
 		&& !_selection.empty()
 		&& _t->lineHeight() < _t->_st->font->height
@@ -905,6 +906,8 @@ bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
 		top = std::min(top, letters);
 		bottom = std::max(bottom, letters + _fontHeight);
 	}
+	top -= _linesRoom;
+	bottom += _linesRoom;
 	if (_yTo >= 0 && top >= _yTo) {
 		return false;
 	}

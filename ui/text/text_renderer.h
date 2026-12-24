@@ -245,6 +245,7 @@ private:
 	int _lineHeight = 0;
 	Fixed _lineAscent = 0;
 	int _fontHeight = 0;
+	int _linesRoom = 0;
 	bool _breakEverywhere = false;
 	bool _elidedLine = false;
 
