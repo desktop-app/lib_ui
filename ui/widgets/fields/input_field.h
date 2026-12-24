@@ -414,8 +414,8 @@ public:
 
 	struct DocumentChangeInfo {
 		int position = 0;
-		int added = 0;
 		int removed = 0;
+		int added = 0;
 	};
 	auto documentContentsChanges() {
 		return _documentContentsChanges.events();
