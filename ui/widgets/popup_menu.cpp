@@ -1287,6 +1287,12 @@ bool PopupMenu::prepareGeometryFor(
 			_additionalMenuPadding.left() - shadowExtend().left(),
 			0),
 		_padding.top() - _topShift);
+	const auto submenuShift = !_parent
+		? QPoint()
+		: style::RightToLeft()
+		? QPoint(-_frame.submenuShift.x(), _frame.submenuShift.y())
+		: _frame.submenuShift;
+	w += submenuShift;
 	auto r = screen ? screen->availableGeometry() : QRect();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0) && defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	using namespace QNativeInterface::Private;
@@ -1327,7 +1333,7 @@ bool PopupMenu::prepareGeometryFor(
 		const auto badLeft = !r.isNull() && w.x() - width() < r.x() - _margins.left();
 		if (forceRight || (badLeft && !forceLeft)) {
 			if (_parent && (r.isNull() || w.x() + parentWidth - _margins.left() - _margins.right() + width() - _margins.right() <= r.x() + r.width())) {
-				w.setX(w.x() + parentWidth - _margins.left() - _margins.right());
+				w.setX(w.x() + parentWidth - _margins.left() - _margins.right() - 2 * submenuShift.x());
 			} else {
 				w.setX(r.x() - _margins.left());
 			}
@@ -1338,7 +1344,7 @@ bool PopupMenu::prepareGeometryFor(
 		const auto badLeft = !r.isNull() && w.x() + width() - _margins.right() > r.x() + r.width();
 		if (forceRight || (badLeft && !forceLeft)) {
 			if (_parent && (r.isNull() || w.x() - parentWidth + _margins.left() + _margins.right() - width() + _margins.right() >= r.x() - _margins.left())) {
-				w.setX(w.x() + _margins.left() + _margins.right() - parentWidth - width() + _margins.left() + _margins.right());
+				w.setX(w.x() + _margins.left() + _margins.right() - parentWidth - width() + _margins.left() + _margins.right() - 2 * submenuShift.x());
 			} else {
 				w.setX(p.x() - width() + std::max(
 					_additionalMenuPadding.right() - shadowExtend().right(),

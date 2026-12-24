@@ -31,6 +31,10 @@ struct RowSizes {
 struct FrameSizes {
 	style::margins padding;
 	int radius = 0;
+
+	// From the place beside the menu, where the first row of a submenu is
+	// level with the row that opens it. Mirrored on the other side.
+	QPoint submenuShift;
 };
 
 struct CallbackData {
