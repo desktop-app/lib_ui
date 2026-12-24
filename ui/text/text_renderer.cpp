@@ -483,13 +483,14 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 		}
 		const auto &st = _t->quoteStyle(_quote);
 		const auto skip = st.verticalSkip;
+		const auto bottomSkip = skip - st.bottomSkipMinus;
 		const auto isTop = (_y != _quoteLineTop);
 		const auto isBottom = (paddingBottom != 0);
 		const auto left = _startLeft + _quoteShift;
 		const auto start = _quoteTop + skip;
 		const auto top = _quoteLineTop + (isTop ? skip : 0);
 		const auto fill = _y + _lineHeight + paddingBottom - top
-			- (isBottom ? skip : 0);
+			- (isBottom ? bottomSkip : 0);
 		const auto rect = QRect(left, top, _startLineWidth, fill);
 
 		const auto cache = (!_p || !_quote)
@@ -516,7 +517,10 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 		}
 		if (cutoff && _quoteExpandLinkLookup
 			&& _lookupY >= start
-			&& _lookupY < _quoteLineTop + _lineHeight + paddingBottom - skip
+			&& _lookupY < (_quoteLineTop
+				+ _lineHeight
+				+ paddingBottom
+				- bottomSkip)
 			&& _lookupX >= left
 			&& _lookupX < left + _startLineWidth) {
 			_quoteExpandLinkLookup = false;
