@@ -98,6 +98,11 @@ public:
 	void setFinalImage(QImage &&finalImage, QRect inner, int cornerRadius);
 	void setSkipShadow(bool skipShadow);
 
+	// The background is not a part of the final image, someone else shows
+	// it and fades it in: the frames are painted at full opacity, without
+	// a shadow, and the fade thins them out.
+	void setSeeThrough(bool seeThrough);
+
 	void start();
 	[[nodiscard]] PaintState computeState(float64 dt, float64 opacity) const;
 	PaintState paintFrame(
@@ -133,6 +138,7 @@ private:
 
 	int _cornerRadius = 0;
 	bool _skipShadow = false;
+	bool _seeThrough = false;
 	int _startWidth = -1;
 	int _startHeight = -1;
 	int _startAlpha = 0;

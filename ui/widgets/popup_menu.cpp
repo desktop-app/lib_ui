@@ -12,6 +12,7 @@
 #include "ui/image/image_prepare.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/widgets/shadow.h"
+#include "ui/widgets/popup_backdrop.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/wrap/padding_wrap.h"
 #include "ui/delayed_activation.h"
@@ -180,6 +181,20 @@ void PopupMenu::init() {
 
 	hide();
 
+	style::PaletteChanged(
+	) | rpl::filter([=] {
+		return _backdrop && !isHidden();
+	}) | rpl::on_next([=] {
+		const auto kind = _backdrop->kind();
+		refreshBackdrop();
+		if (!_backdrop || _backdrop->kind() != kind) {
+			hideMenu(true);
+		} else {
+			updateBackdrop(_inner, 1.);
+			update();
+		}
+	}, lifetime());
+
 	setAttribute(Qt::WA_NoSystemBackground, true);
 
 	_useTransparency = Platform::TranslucentWindowsSupported();
@@ -276,6 +291,69 @@ void PopupMenu::checkSubmenuShow() {
 	}
 }
 
+bool PopupMenu::seeThrough() const {
+	return _backdrop && (_backdrop->kind() != PopupBackdropKind::Painted);
+}
+
+QMargins PopupMenu::shadowExtend() const {
+	const auto window = _backdrop
+		&& (_backdrop->kind() == PopupBackdropKind::Window);
+	return window ? QMargins() : _boxShadow.extend();
+}
+
+void PopupMenu::refreshBackdrop() {
+	// One backdrop at a time changes the native window.
+	_backdrop = nullptr;
+	if (_useTransparency) {
+		_backdrop = Integration::Instance().createPopupBackdrop(this);
+	}
+	if (seeThrough() && !_additionalMenuPadding.isNull()) {
+		// Something else is shown there, with a shadow of its own.
+		_backdrop = nullptr;
+	}
+	_menu->setSeeThrough(_backdrop != nullptr);
+	if (_stashedContent) {
+		_stashedContent->menu->setSeeThrough(_backdrop != nullptr);
+	}
+}
+
+void PopupMenu::updateBackdrop(const PanelAnimation::PaintState &state) {
+	using Origin = PanelAnimation::Origin;
+	const auto left = (_origin == Origin::TopLeft)
+		|| (_origin == Origin::BottomLeft);
+	const auto top = (_origin == Origin::TopLeft)
+		|| (_origin == Origin::TopRight);
+	const auto shown = QRect(
+		left ? _inner.x() : (_inner.x() + _inner.width() - state.width),
+		top ? _inner.y() : (_inner.y() + _inner.height() - state.height),
+		state.width,
+		state.height);
+	updateBackdrop(style::rtlrect(shown, width()), state.opacity);
+}
+
+void PopupMenu::updateBackdrop(const QRect &shown, float64 opacity) {
+	if (_backdrop) {
+		_backdrop->update({
+			.shown = shown,
+			.radius = _frame.radius,
+			.opacity = opacity,
+		});
+	}
+}
+
+auto PopupMenu::prepareShowState(
+		const PanelAnimation::PaintState &state) const
+-> ShowState {
+	return {
+		.opacity = seeThrough() ? 1. : state.opacity,
+		.widthProgress = state.widthProgress,
+		.heightProgress = state.heightProgress,
+		.appearingWidth = state.width,
+		.appearingHeight = state.height,
+		.appearing = true,
+	};
+}
+
 void PopupMenu::validateCompositingSupport() {
 	const auto line = st::lineWidth;
 	const auto &additional = _additionalMenuPadding;
@@ -287,7 +365,7 @@ void PopupMenu::validateCompositingSupport() {
 			std::max(line, additional.bottom()));
 		_margins = QMargins();
 	} else {
-		const auto ext = _boxShadow.extend();
+		const auto ext = shadowExtend();
 		_padding = QMargins(
 			std::max(ext.left(), additional.left()),
 			std::max(ext.top(), additional.top()),
@@ -324,7 +402,7 @@ void PopupMenu::updateRoundingOverlay() {
 		auto hq = PainterHighQualityEnabler(p);
 		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
 		_roundRect.paint(p, _inner, RectPart::AllCorners);
-		if (!_grabbingForPanelAnimation) {
+		if (!_grabbingForPanelAnimation && !seeThrough()) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 			_boxShadow.paint(p, _inner, _frame.radius);
 		}
@@ -354,6 +432,9 @@ void PopupMenu::handleMenuResize() {
 		resize(newSize);
 	}
 	_inner = rect().marginsRemoved(_padding);
+	if (!isHidden() && !_a_show.animating() && !_a_opacity.animating()) {
+		updateBackdrop(_inner, 1.);
+	}
 }
 
 not_null<Menu::ItemBase*> PopupMenu::addAction(
@@ -435,14 +516,8 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 		const auto state = (opacity > 0.)
 			? _showAnimation->paintFrame(p, 0, 0, width(), progress, opacity)
 			: PanelAnimation::PaintState();
-		_showStateChanges.fire({
-			.opacity = state.opacity,
-			.widthProgress = state.widthProgress,
-			.heightProgress = state.heightProgress,
-			.appearingWidth = state.width,
-			.appearingHeight = state.height,
-			.appearing = true,
-		});
+		updateBackdrop(state);
+		_showStateChanges.fire(prepareShowState(state));
 	} else if (_a_opacity.animating()) {
 		if (_showAnimation) {
 			_showAnimation.reset();
@@ -450,11 +525,14 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 				.toggling = true,
 			});
 		}
-		p.setOpacity(_a_opacity.value(0.));
+		const auto opacity = _a_opacity.value(0.);
+		updateBackdrop(_inner, opacity);
+		p.setOpacity(seeThrough() ? 1. : opacity);
 		p.drawPixmap(0, 0, _cache);
 	} else if (_hiding || isHidden()) {
 		hideFinished();
 	} else if (_showAnimation) {
+		updateBackdrop(_inner, 1.);
 		_showAnimation->paintFrame(p, 0, 0, width(), 1., 1.);
 		_showAnimation.reset();
 		_showStateChanges.fire({});
@@ -474,12 +552,23 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
 			}
 		});
 	} else {
+		updateBackdrop(_inner, 1.);
 		paintBg(p);
 	}
 }
 
+void PopupMenu::paintGround(QPainter &p) {
+	if (!_backdrop) {
+		p.fillRect(_inner, _st.menu.itemBg);
+	} else if (!seeThrough()) {
+		_backdrop->paint(p, { .shown = _inner, .radius = _frame.radius });
+	}
+}
+
 void PopupMenu::paintBg(QPainter &p) {
-	if (!_useTransparency) {
+	if (_backdrop) {
+		paintGround(p);
+	} else if (!_useTransparency) {
 		p.fillRect(0, 0, width() - _padding.right(), _padding.top(), _st.shadowFallback);
 		p.fillRect(width() - _padding.right(), 0, _padding.right(), height() - _padding.bottom(), _st.shadowFallback);
 		p.fillRect(_padding.left(), height() - _padding.bottom(), width() - _padding.left(), _padding.bottom(), _st.shadowFallback);
@@ -643,7 +732,7 @@ void PopupMenu::popupSubmenu(
 	}
 	if (submenu) {
 		const auto padding = _useTransparency
-			? _boxShadow.extend()
+			? shadowExtend()
 			: QMargins(st::lineWidth, 0, st::lineWidth, 0);
 		QPoint p(_inner.x() + (style::RightToLeft() ? padding.right() : (_inner.width() - padding.left())), _inner.y() + actionTop);
 		_activeSubmenu = submenu;
@@ -969,6 +1058,7 @@ void PopupMenu::prepareShowAnimation() {
 
 	const auto pixelRatio = style::DevicePixelRatio();
 	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
+	_showAnimation->setSeeThrough(seeThrough());
 	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _frame.radius);
 	if (_useTransparency) {
 		_showAnimation->setCornerMasks(Images::CornersMask(_frame.radius));
@@ -997,14 +1087,8 @@ void PopupMenu::fireCurrentShowState() {
 	const auto state = _showAnimation->computeState(
 		_a_show.value(1.),
 		_a_opacity.value(1.));
-	_showStateChanges.fire({
-		.opacity = state.opacity,
-		.widthProgress = state.widthProgress,
-		.heightProgress = state.heightProgress,
-		.appearingWidth = state.width,
-		.appearingHeight = state.height,
-		.appearing = true,
-	});
+	updateBackdrop(state);
+	_showStateChanges.fire(prepareShowState(state));
 }
 
 void PopupMenu::opacityAnimationCallback() {
@@ -1039,7 +1123,7 @@ QImage PopupMenu::grabForPanelAnimation() {
 	{
 		QPainter p(&result);
 		_grabbingForPanelAnimation = true;
-		p.fillRect(_inner, _st.menu.itemBg);
+		paintGround(p);
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {
 				// Submenus are windows of their own, they are not a part
@@ -1177,6 +1261,7 @@ bool PopupMenu::prepareGeometryFor(
 		windowHandle()->setScreen(screen);
 #endif // Qt < 6.0.0
 	}
+	refreshBackdrop();
 	validateCompositingSupport();
 
 	using Origin = PanelAnimation::Origin;
@@ -1199,9 +1284,15 @@ bool PopupMenu::prepareGeometryFor(
 				|| *_forcedOrigin == Origin::BottomRight));
 	auto w = p - QPoint(
 		std::max(
-			_additionalMenuPadding.left() - _boxShadow.extend().left(),
+			_additionalMenuPadding.left() - shadowExtend().left(),
 			0),
 		_padding.top() - _topShift);
+	const auto submenuShift = !_parent
+		? QPoint()
+		: style::RightToLeft()
+		? QPoint(-_frame.submenuShift.x(), _frame.submenuShift.y())
+		: _frame.submenuShift;
+	w += submenuShift;
 	auto r = screen ? screen->availableGeometry() : QRect();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0) && defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	using namespace QNativeInterface::Private;
@@ -1242,7 +1333,7 @@ bool PopupMenu::prepareGeometryFor(
 		const auto badLeft = !r.isNull() && w.x() - width() < r.x() - _margins.left();
 		if (forceRight || (badLeft && !forceLeft)) {
 			if (_parent && (r.isNull() || w.x() + parentWidth - _margins.left() - _margins.right() + width() - _margins.right() <= r.x() + r.width())) {
-				w.setX(w.x() + parentWidth - _margins.left() - _margins.right());
+				w.setX(w.x() + parentWidth - _margins.left() - _margins.right() - 2 * submenuShift.x());
 			} else {
 				w.setX(r.x() - _margins.left());
 			}
@@ -1253,10 +1344,10 @@ bool PopupMenu::prepareGeometryFor(
 		const auto badLeft = !r.isNull() && w.x() + width() - _margins.right() > r.x() + r.width();
 		if (forceRight || (badLeft && !forceLeft)) {
 			if (_parent && (r.isNull() || w.x() - parentWidth + _margins.left() + _margins.right() - width() + _margins.right() >= r.x() - _margins.left())) {
-				w.setX(w.x() + _margins.left() + _margins.right() - parentWidth - width() + _margins.left() + _margins.right());
+				w.setX(w.x() + _margins.left() + _margins.right() - parentWidth - width() + _margins.left() + _margins.right() - 2 * submenuShift.x());
 			} else {
 				w.setX(p.x() - width() + std::max(
-					_additionalMenuPadding.right() - _boxShadow.extend().right(),
+					_additionalMenuPadding.right() - shadowExtend().right(),
 					0));
 			}
 			origin = PanelAnimation::Origin::TopRight;
@@ -1345,8 +1436,12 @@ void PopupMenu::setupMenuWidget() {
 	const auto paddingWrap = static_cast<PaddingWrap<Menu::Menu>*>(
 		_menu->parentWidget());
 
+	_menu->setSeeThrough(_backdrop != nullptr);
+
 	paddingWrap->paintRequest(
-	) | rpl::on_next([=](QRect clip) {
+	) | rpl::filter([=] {
+		return !_backdrop;
+	}) | rpl::on_next([=](QRect clip) {
 		const auto top = clip.intersected(
 			QRect(0, 0, paddingWrap->width(), _frame.padding.top()));
 		const auto bottom = clip.intersected(QRect(
@@ -1558,7 +1653,9 @@ void PopupMenu::swapStashed(SwitchDirection direction) {
 			return;
 		}
 		auto p = QPainter(raw->overlay.data());
-		p.fillRect(raw->overlay->rect(), _st.menu.itemBg);
+		if (!_backdrop) {
+			p.fillRect(raw->overlay->rect(), _st.menu.itemBg);
+		}
 
 		const auto progress = raw->animation.value(1.);
 		const auto dir = (raw->direction == SwitchDirection::LeftToRight)
@@ -1609,6 +1706,7 @@ void PopupMenu::startSwitchAnimation(
 			_padding.top(),
 			scrollWidth,
 			h);
+		updateBackdrop(_inner, 1.);
 		update();
 
 		if (!raw->animation.animating()) {

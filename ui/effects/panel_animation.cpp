@@ -214,7 +214,7 @@ void PanelAnimation::setFinalImage(
 	setWidthDuration();
 	setHeightDuration();
 	setAlphaDuration();
-	if (!_skipShadow) {
+	if (!_skipShadow && !_seeThrough) {
 		setShadow(_st.shadow, _cornerRadius);
 	}
 
@@ -284,6 +284,12 @@ void PanelAnimation::createFadeMask() {
 void PanelAnimation::setSkipShadow(bool skipShadow) {
 	Assert(!started());
 	_skipShadow = skipShadow;
+}
+
+void PanelAnimation::setSeeThrough(bool seeThrough) {
+	Assert(!started());
+	Assert(_finalImage.isNull());
+	_seeThrough = seeThrough;
 }
 
 void PanelAnimation::setWidthDuration() {
@@ -365,7 +371,7 @@ auto PanelAnimation::paintFrame(
 	const auto pixelRatio = style::DevicePixelRatio();
 
 	const auto state = computeState(dt, opacity);
-	opacity = state.opacity;
+	opacity = _seeThrough ? 1. : state.opacity;
 	_frameAlpha = anim::interpolate(1, 256, opacity);
 	const auto frameWidth = state.width * pixelRatio;
 	const auto frameHeight = state.height * pixelRatio;
@@ -395,10 +401,16 @@ auto PanelAnimation::paintFrame(
 	{
 		QPainter p(&_frame);
 		p.setOpacity(opacity);
+		if (_seeThrough) {
+			p.setCompositionMode(QPainter::CompositionMode_Source);
+		}
 		auto painterFrameLeft = frameLeft / pixelRatio;
 		auto painterFrameTop = frameTop / pixelRatio;
 		auto painterFadeBottom = fadeBottom / pixelRatio;
 		p.drawPixmap(painterFrameLeft, painterFrameTop, _finalImage, frameLeft, frameTop, frameWidth, frameHeight);
+		if (_seeThrough) {
+			p.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+		}
 		if (_fadeHeight) {
 			if (frameTop != fadeTop) {
 				p.fillRect(painterFrameLeft, painterFrameTop, frameWidth, fadeTop - frameTop, _fadeFirst);

@@ -40,6 +40,7 @@ class LayerWidget;
 
 class RpWidget;
 class BubbleSurface;
+class PopupBackdrop;
 enum class BubbleKind;
 struct BubbleSizes;
 
@@ -119,6 +120,11 @@ public:
 	[[nodiscard]] virtual BubbleSizes bubbleSizes(
 		BubbleKind kind,
 		const BubbleSizes &native);
+
+	// What is seen behind a popup, asked for each time it is shown, when its
+	// native window exists. It paints its background itself without one.
+	[[nodiscard]] virtual auto createPopupBackdrop(not_null<RpWidget*> popup)
+		-> std::unique_ptr<PopupBackdrop>;
 
 	[[nodiscard]] virtual QString phraseContextCopyText();
 	[[nodiscard]] virtual QString phraseContextCopyEmail();
