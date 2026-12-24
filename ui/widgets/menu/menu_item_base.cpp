@@ -62,6 +62,19 @@ void ItemBase::setSelected(
 	}
 }
 
+void ItemBase::paintRowBackground(
+		QPainter &p,
+		const style::Menu &st,
+		bool selected) const {
+	const auto covered = selected && (st.itemBgOver->c.alpha() == 255);
+	if (!covered && !_menu->seeThrough()) {
+		p.fillRect(rect(), st.itemBg);
+	}
+	if (selected) {
+		p.fillRect(rect(), st.itemBgOver);
+	}
+}
+
 bool ItemBase::isSelected() const {
 	return _selected.current();
 }

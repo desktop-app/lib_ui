@@ -26,6 +26,7 @@ struct MenuSeparator;
 
 namespace Ui {
 
+class PopupBackdrop;
 class ScrollArea;
 
 class PopupMenu : public RpWidget {
@@ -166,6 +167,7 @@ private:
 	struct SubmenuAim;
 
 	void paintBg(QPainter &p);
+	void paintGround(QPainter &p);
 	void hideFast();
 	void setOrigin(PanelAnimation::Origin origin);
 	void showAnimated(PanelAnimation::Origin origin);
@@ -231,11 +233,20 @@ private:
 	void showPrepared(TriggeredSource source);
 	void updateRoundingOverlay();
 
+	void refreshBackdrop();
+	void updateBackdrop(const PanelAnimation::PaintState &state);
+	void updateBackdrop(const QRect &shown, float64 opacity);
+	[[nodiscard]] bool seeThrough() const;
+	[[nodiscard]] QMargins shadowExtend() const;
+	[[nodiscard]] ShowState prepareShowState(
+		const PanelAnimation::PaintState &state) const;
+
 	const style::PopupMenu &_st;
 	const Menu::FrameSizes _frame;
 
 	RoundRect _roundRect;
 	BoxShadow _boxShadow;
+	std::unique_ptr<PopupBackdrop> _backdrop;
 	object_ptr<ScrollArea> _scroll;
 	not_null<Menu::Menu*> _menu;
 	object_ptr<RpWidget> _roundingOverlay = { nullptr };

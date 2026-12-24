@@ -51,7 +51,9 @@ void Menu::init() {
 				return;
 			}
 		}
-		QPainter(this).fillRect(clip, _st.itemBg);
+		if (!_seeThrough) {
+			QPainter(this).fillRect(clip, _st.itemBg);
+		}
 	}, lifetime());
 
 	positionValue(
@@ -74,6 +76,19 @@ void Menu::prepareToShow() {
 		}
 		update();
 	}
+}
+
+void Menu::setSeeThrough(bool seeThrough) {
+	if (_seeThrough == seeThrough) {
+		return;
+	}
+	_seeThrough = seeThrough;
+	const auto surface = _surface && _surface->paintsBackground();
+	setAttribute(
+		Qt::WA_OpaquePaintEvent,
+		!seeThrough && !surface && (_st.itemBg->c.alpha() == 255));
+	rowsChanged();
+	update();
 }
 
 bool Menu::hasSurface() const {

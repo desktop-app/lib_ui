@@ -58,6 +58,13 @@ public:
 	// Before the first show, a grab for the show animation included.
 	void prepareToShow();
 	[[nodiscard]] bool hasSurface() const;
+
+	// Something else is seen behind the rows, nothing fills it then.
+	void setSeeThrough(bool seeThrough);
+	[[nodiscard]] bool seeThrough() const {
+		return _seeThrough;
+	}
+
 	void rowsChanged();
 
 	bool empty() const;
@@ -167,6 +174,7 @@ private:
 	std::optional<QPoint> _lastMouseGlobal;
 	Fn<void(QPoint globalPosition)> _mouseMovedCallback;
 	bool _mouseSelectionFrozen = false;
+	bool _seeThrough = false;
 
 	Fn<void(const CallbackData &data)> _activatedCallback;
 	Fn<void(const CallbackData &data)> _triggeredCallback;

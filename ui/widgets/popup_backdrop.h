@@ -26,6 +26,9 @@ public:
 	struct State {
 		QRect shown; // In the window. It grows while the popup opens.
 		int radius = 0;
+
+		// Of the whole window, if the backdrop is not Painted. The popup
+		// paints its content at full opacity then.
 		float64 opacity = 1.;
 	};
 

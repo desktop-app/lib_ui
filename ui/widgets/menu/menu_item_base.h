@@ -90,6 +90,10 @@ protected:
 	}
 
 	void fitToMenuWidth();
+	void paintRowBackground(
+		QPainter &p,
+		const style::Menu &st,
+		bool selected) const;
 
 	[[nodiscard]] bool drawnBelow() const;
 	void contentChanged();
