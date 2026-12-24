@@ -24,10 +24,10 @@ style::font WithFlags(
 		return font->monospace();
 	}
 	auto result = font;
-	if ((flags & TextBlockFlag::Bold)
-		|| (flags & TextBlockFlag::Semibold)
-		|| (fontFlags & Flag::Bold)) {
+	if ((flags & TextBlockFlag::Bold) || (fontFlags & Flag::Bold)) {
 		result = result->bold();
+	} else if (flags & TextBlockFlag::Semibold) {
+		result = result->medium();
 	}
 	if ((flags & TextBlockFlag::Italic) || (fontFlags & Flag::Italic)) {
 		result = result->italic();

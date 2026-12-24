@@ -98,8 +98,8 @@ base::flat_map<uint32, std::unique_ptr<ResolvedFont>> FontsByKey;
 base::flat_map<uint64, uint32> QtFontsKeys;
 
 [[nodiscard]] uint32 FontKey(int size, FontFlags flags, int family) {
-	return (uint32(family) << 18)
-		| (uint32(size) << 6)
+	return (uint32(family) << 19)
+		| (uint32(size) << 7)
 		| uint32(flags.value());
 }
 
@@ -212,6 +212,14 @@ bool LoadCustomFont(const QString &filePath) {
 	return (type == NativeFont::Monospace)
 		? MonospaceFont()
 		: QFont().family();
+}
+
+[[nodiscard]] QFont::Weight NativeWeight(NativeFont type, FontFlags flags) {
+	return (flags & FontFlag::Bold)
+		? (type == NativeFont::Rounded ? QFont::Bold : QFont::DemiBold)
+		: (flags & (FontFlag::Medium | FontFlag::Monospace))
+		? QFont::Medium
+		: QFont::Normal;
 }
 
 [[nodiscard]] bool FontSmoothingDisabled() {
@@ -414,8 +422,10 @@ struct Metrics {
 		font.setPixelSize(
 			int(base::SafeRound(metrics.pixelSize * kSubSuperMultiplier)));
 	}
-	if (!monospace) {
-		font.setWeight((flags & FontFlag::Bold)
+	if (native) {
+		font.setWeight(NativeWeight(*native, flags));
+	} else if (!monospace) {
+		font.setWeight((flags & (FontFlag::Bold | FontFlag::Medium))
 			? QFont::DemiBold
 			: QFont::Normal);
 		if (font.bold()) {
@@ -426,7 +436,8 @@ struct Metrics {
 				font.setBold(true);
 			}
 		}
-
+	}
+	if (!monospace) {
 		font.setItalic(flags & FontFlag::Italic);
 		font.setUnderline(flags & FontFlag::Underline);
 		font.setStrikeOut(flags & FontFlag::StrikeOut);
@@ -442,6 +453,7 @@ struct Metrics {
 		.requestedFamily = index,
 		.requestedSize = size,
 		.requestedFlags = flags,
+		.native = native.has_value(),
 	};
 }
 
@@ -511,7 +523,8 @@ FontData::FontData(const FontResolveResult &result, FontVariants *modified)
 , _m(f)
 , _size(result.requestedSize)
 , _family(result.requestedFamily)
-, _flags(result.requestedFlags) {
+, _flags(result.requestedFlags)
+, _native(result.native) {
 	if (modified) {
 		memcpy(&_modified, modified, sizeof(_modified));
 	}
@@ -529,6 +542,10 @@ FontData::FontData(const FontResolveResult &result, FontVariants *modified)
 
 Font FontData::bold(bool set) const {
 	return otherFlagsFont(FontFlag::Bold, set);
+}
+
+Font FontData::medium() const {
+	return _native ? otherFlagsFont(FontFlag::Medium, true) : bold();
 }
 
 Font FontData::italic(bool set) const {

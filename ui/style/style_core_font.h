@@ -36,8 +36,9 @@ enum class FontFlag : uchar {
 	Underline  = 0x04,
 	StrikeOut  = 0x08,
 	SubOrSuper = 0x10, // Subscript or superscript.
+	Medium     = 0x20,
 
-	Monospace  = 0x20,
+	Monospace  = 0x40,
 };
 inline constexpr bool is_flag_type(FontFlag) { return true; }
 using FontFlags = base::flags<FontFlag>;
@@ -51,6 +52,7 @@ struct FontResolveResult {
 	int requestedFamily = 0;
 	int requestedSize = 0;
 	FontFlags requestedFlags;
+	bool native = false;
 };
 [[nodiscard]] const FontResolveResult *FindAdjustResult(const QFont &font);
 
@@ -71,7 +73,7 @@ void StartFonts();
 void DestroyFonts();
 int RegisterFontFamily(const QString &family);
 
-inline constexpr auto kFontVariants = 0x21;
+inline constexpr auto kFontVariants = 0x41;
 
 class Font;
 using FontVariants = std::array<Font, kFontVariants>;
@@ -132,6 +134,7 @@ public:
 	}
 
 	[[nodiscard]] Font bold(bool set = true) const;
+	[[nodiscard]] Font medium() const;
 	[[nodiscard]] Font italic(bool set = true) const;
 	[[nodiscard]] Font underline(bool set = true) const;
 	[[nodiscard]] Font strikeout(bool set = true) const;
@@ -165,6 +168,7 @@ private:
 	int _size = 0;
 	int _family = 0;
 	FontFlags _flags = 0;
+	bool _native = false;
 
 };
 
