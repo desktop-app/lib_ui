@@ -57,6 +57,12 @@ public:
 	// Called before the menu is painted, also when it is grabbed.
 	virtual void flush() = 0;
 
+	// The menu doesn't fill its background then: what the surface leaves
+	// out, as round corners, shows what is under the menu.
+	[[nodiscard]] virtual bool paintsBackground() const {
+		return false;
+	}
+
 };
 
 } // namespace Ui::Menu

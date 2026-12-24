@@ -47,6 +47,9 @@ void Menu::init() {
 	) | rpl::on_next([=](const QRect &clip) {
 		if (_surface) {
 			_surface->flush();
+			if (_surface->paintsBackground()) {
+				return;
+			}
 		}
 		QPainter(this).fillRect(clip, _st.itemBg);
 	}, lifetime());
@@ -66,6 +69,9 @@ void Menu::prepareToShow() {
 	_surfaceAsked = true;
 	_surface = Integration::Instance().createMenuSurface(this);
 	if (_surface) {
+		if (_surface->paintsBackground()) {
+			setAttribute(Qt::WA_OpaquePaintEvent, false);
+		}
 		update();
 	}
 }
