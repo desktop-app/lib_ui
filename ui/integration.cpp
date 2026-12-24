@@ -14,6 +14,7 @@
 #include "ui/widgets/menu/menu_common.h"
 #include "ui/widgets/menu/menu_surface.h"
 #include "ui/widgets/bubble_surface.h"
+#include "ui/widgets/popup_backdrop.h"
 #include "styles/style_layers.h"
 #include "styles/style_widgets.h"
 #include "ui/basic_click_handlers.h"
@@ -145,6 +146,11 @@ BubbleSizes Integration::bubbleSizes(
 		BubbleKind kind,
 		const BubbleSizes &native) {
 	return native;
+}
+
+std::unique_ptr<PopupBackdrop> Integration::createPopupBackdrop(
+		not_null<RpWidget*> popup) {
+	return nullptr;
 }
 
 QString Integration::phraseContextCopyText() {

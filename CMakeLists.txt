@@ -277,6 +277,7 @@ PRIVATE
     ui/widgets/kinetic_scroller.h
     ui/widgets/pill_tabs.cpp
     ui/widgets/pill_tabs.h
+    ui/widgets/popup_backdrop.h
     ui/widgets/popup_menu.cpp
     ui/widgets/popup_menu.h
     ui/widgets/rp_window.cpp
