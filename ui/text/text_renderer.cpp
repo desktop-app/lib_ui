@@ -768,10 +768,17 @@ bool Renderer::drawLinePostprocessed(
 }
 
 bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
-	if (_yTo >= 0 && _y >= _yTo) {
+	auto top = _y;
+	auto bottom = _y + _lineHeight;
+	if (_p && _lineHeight < _fontHeight) {
+		const auto letters = (_y + _yDelta).toInt();
+		top = std::min(top, letters);
+		bottom = std::max(bottom, letters + _fontHeight);
+	}
+	if (_yTo >= 0 && top >= _yTo) {
 		return false;
 	}
-	if (_y + _lineHeight <= _yFrom) {
+	if (bottom <= _yFrom) {
 		if (_lookupSymbol) {
 			_lookupResult.symbol = (lineEnd > _lineStart) ? (lineEnd - 1) : _lineStart;
 			_lookupResult.afterSymbol = (lineEnd > _lineStart) ? true : false;
