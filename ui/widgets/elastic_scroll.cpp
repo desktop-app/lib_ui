@@ -680,24 +680,32 @@ void ElasticScroll::innerResized() {
 	_innerResizes.fire({});
 }
 
+int ElasticScroll::visibleSize() const {
+	return (_vertical ? height() : width()) - _contentTopInset;
+}
+
 int ElasticScroll::scrollWidth() const {
-	return (_vertical || !_widget)
+	return _vertical
 		? width()
-		: std::max(_widget->width(), width());
+		: _widget
+		? std::max(_widget->width(), visibleSize())
+		: visibleSize();
 }
 
 int ElasticScroll::scrollHeight() const {
-	return (!_vertical || !_widget)
+	return !_vertical
 		? height()
-		: std::max(_widget->height(), height());
+		: _widget
+		? std::max(_widget->height(), visibleSize())
+		: visibleSize();
 }
 
 int ElasticScroll::scrollLeftMax() const {
-	return scrollWidth() - width();
+	return _vertical ? 0 : (scrollWidth() - visibleSize());
 }
 
 int ElasticScroll::scrollTopMax() const {
-	return scrollHeight() - height();
+	return _vertical ? (scrollHeight() - visibleSize()) : 0;
 }
 
 int ElasticScroll::scrollLeft() const {
@@ -816,7 +824,9 @@ void ElasticScroll::paintEvent(QPaintEvent *e) {
 	if (!_overscrollBg) {
 		return;
 	}
-	const auto fillFrom = std::max(-_state.visibleFrom, 0);
+	const auto fillFrom = std::max(
+		_contentTopInset - _state.visibleFrom,
+		0);
 	const auto content = _widget
 		? (_vertical ? _widget->height() : _widget->width())
 		: 0;
@@ -903,10 +913,11 @@ bool ElasticScroll::handleWheelEvent(
 	}
 	const auto multiply = e->modifiers()
 		& (Qt::ControlModifier | Qt::ShiftModifier);
+	const auto page = _vertical ? visibleSize() : height();
 	const auto pixels = multiply
 		? QPoint(
 			(unmultiplied.x() * std::max(width(), 120) / 120.),
-			(unmultiplied.y() * std::max(height(), 120) / 120.))
+			(unmultiplied.y() * std::max(page, 120) / 120.))
 		: unmultiplied;
 	auto ignore = false;
 	auto delta = _vertical ? -pixels.y() : -pixels.x();
@@ -1359,8 +1370,9 @@ void ElasticScroll::updateState() {
 		return;
 	}
 	auto from = (_vertical ? -_widget->y() : -_widget->x())
-		- _contentBottomInset;
-	auto till = from + (_vertical ? height() : width());
+		- _contentBottomInset
+		+ _contentTopInset;
+	auto till = from + visibleSize();
 	const auto wasFullSize = _state.fullSize;
 	const auto nowFullSize = _vertical ? scrollHeight() : scrollWidth();
 	if (wasFullSize > nowFullSize) {
@@ -1418,6 +1430,13 @@ void ElasticScroll::setState(ScrollState state) {
 	}
 }
 
+void ElasticScroll::moveWidgetTo(int position) {
+	const auto shifted = _contentTopInset - _contentBottomInset - position;
+	_widget->move(
+		_vertical ? _widget->x() : shifted,
+		_vertical ? shifted : _widget->y());
+}
+
 void ElasticScroll::applyScrollTo(int position, bool synthMouseMove) {
 	if (_disabled || !_widget) {
 		return;
@@ -1425,9 +1444,7 @@ void ElasticScroll::applyScrollTo(int position, bool synthMouseMove) {
 	const auto weak = base::make_weak(this);
 	_dirtyState = true;
 	const auto was = _widget->geometry();
-	_widget->move(
-		_vertical ? _widget->x() : (-position - _contentBottomInset),
-		_vertical ? (-position - _contentBottomInset) : _widget->y());
+	moveWidgetTo(position);
 	if (weak) {
 		const auto now = _widget->geometry();
 		const auto wasFrom = _vertical ? was.y() : was.x();
@@ -1479,7 +1496,7 @@ std::optional<int> ElasticScroll::lookupOverscrollPinnedEdge() const {
 	if (_overscroll < 0 && _overscrollTypeFrom == OverscrollType::Real) {
 		return 0;
 	} else if (_overscroll > 0 && _overscrollTypeTill == OverscrollType::Real) {
-		return (_vertical ? scrollHeight() : scrollWidth()) - (_vertical ? height() : width());
+		return (_vertical ? scrollHeight() : scrollWidth()) - visibleSize();
 	}
 	return std::nullopt;
 }
@@ -1564,10 +1581,28 @@ void ElasticScroll::setContentBottomInset(int inset) {
 	}
 	_contentBottomInset = inset;
 	if (_widget) {
-		const auto position = _state.visibleFrom;
-		_widget->move(
-			_vertical ? _widget->x() : (-position - _contentBottomInset),
-			_vertical ? (-position - _contentBottomInset) : _widget->y());
+		moveWidgetTo(_state.visibleFrom);
+	}
+	update();
+}
+
+void ElasticScroll::setContentTopInset(int inset) {
+	if (_contentTopInset == inset) {
+		return;
+	}
+	_contentTopInset = inset;
+	if (_widget) {
+		const auto weak = base::make_weak(this);
+		moveWidgetTo(_state.visibleFrom);
+		if (weak) {
+			reanchorOverscroll();
+		}
+		if (weak) {
+			updateState();
+		}
+		if (!weak) {
+			return;
+		}
 	}
 	update();
 }
@@ -1608,7 +1643,7 @@ void ElasticScroll::keyPressEvent(QKeyEvent *e) {
 		const auto up = (key == Qt::Key_Up) || (key == Qt::Key_PageUp);
 		const auto step = (key == Qt::Key_Up || key == Qt::Key_Down)
 			? style::ConvertScale(20)
-			: height();
+			: visibleSize();
 		if (!up) {
 			const auto weak = base::make_weak(this);
 			requestBottomContent(step);
@@ -1673,7 +1708,7 @@ int ElasticScroll::computeScrollToY(int toTop, int toBottom) {
 		0,
 		scrollTopMax(),
 		scrollTop(),
-		height());
+		visibleSize());
 }
 
 void ElasticScroll::scrollTo(int toFrom, int toTill) {
@@ -1734,6 +1769,10 @@ void ElasticScroll::doSetOwnedWidget(object_ptr<QWidget> w) {
 			if (!_widgetAcceptsTouch) {
 				_widget->setAttribute(attribute);
 			}
+		}
+		if (const auto inset = _contentTopInset) {
+			const auto shift = _vertical ? QPoint(0, inset) : QPoint(inset, 0);
+			_widget->move(_widget->pos() + shift);
 		}
 		updateState();
 	}
