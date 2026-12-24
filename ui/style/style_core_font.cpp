@@ -58,6 +58,18 @@ const QString &SystemFontTag() {
 	return result;
 }
 
+const QString &NativeFontTag(NativeFont type) {
+	static const auto text = u"(native)"_q + QChar(0);
+	static const auto rounded = u"(native rounded)"_q + QChar(0);
+	static const auto monospace = u"(native monospace)"_q + QChar(0);
+	switch (type) {
+	case NativeFont::Text: return text;
+	case NativeFont::Rounded: return rounded;
+	case NativeFont::Monospace: return monospace;
+	}
+	Unexpected("Type in style::NativeFontTag.");
+}
+
 void SetCustomFont(const QString &font) {
 	Custom = font;
 }
@@ -162,6 +174,44 @@ bool LoadCustomFont(const QString &filePath) {
 	}();
 
 	return family;
+}
+
+[[nodiscard]] std::optional<NativeFont> ParseNativeFont(
+		const QString &family) {
+	for (const auto type : {
+		NativeFont::Text,
+		NativeFont::Rounded,
+		NativeFont::Monospace,
+	}) {
+		if (family == NativeFontTag(type)) {
+			return type;
+		}
+	}
+	return std::nullopt;
+}
+
+[[nodiscard]] QString NativeFamily(NativeFont type) {
+#ifdef Q_OS_MACOS
+	const auto load = [](const QString &name) {
+		const auto id = QFontDatabase::addApplicationFont(
+			u"/System/Library/Fonts/"_q + name);
+		return QFontDatabase::applicationFontFamilies(id).value(0);
+	};
+	if (type == NativeFont::Rounded) {
+		static const auto family = load(u"SFNSRounded.ttf"_q);
+		if (!family.isEmpty()) {
+			return family;
+		}
+	} else if (type == NativeFont::Monospace) {
+		static const auto family = load(u"SFNSMono.ttf"_q);
+		if (!family.isEmpty()) {
+			return family;
+		}
+	}
+#endif // Q_OS_MACOS
+	return (type == NativeFont::Monospace)
+		? MonospaceFont()
+		: QFont().family();
 }
 
 [[nodiscard]] bool FontSmoothingDisabled() {
@@ -326,13 +376,22 @@ struct Metrics {
 		int size) {
 	auto font = QFont(QFont().family());
 
+	const auto native = ParseNativeFont(family);
 	const auto monospace = (flags & FontFlag::Monospace) != 0;
 	// Open Sans has no horizontal hints for rendering without smoothing
 	const auto system = !monospace
+		&& !native
 		&& ((family == SystemFontTag())
 			|| (family.isEmpty() && FontSmoothingDisabled()));
-	const auto overriden = !monospace && !system && !family.isEmpty();
-	if (monospace) {
+	const auto overriden = !monospace
+		&& !system
+		&& !native
+		&& !family.isEmpty();
+	if (native) {
+		font.setFamily(NativeFamily(monospace
+			? NativeFont::Monospace
+			: *native));
+	} else if (monospace) {
 		font.setFamily(MonospaceFont());
 	} else if (system) {
 	} else if (overriden) {

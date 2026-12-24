@@ -22,6 +22,14 @@ namespace style {
 [[nodiscard]] const QString &SystemFontTag();
 void SetCustomFont(const QString &font);
 
+// As the system has them, SystemFontTag() is made as large as "Open Sans".
+enum class NativeFont : uchar {
+	Text,
+	Rounded,
+	Monospace,
+};
+[[nodiscard]] const QString &NativeFontTag(NativeFont type);
+
 enum class FontFlag : uchar {
 	Bold       = 0x01,
 	Italic     = 0x02,
