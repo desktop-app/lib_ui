@@ -445,7 +445,7 @@ struct Metrics {
 
 	const auto adjust = (overriden || system);
 	auto metrics = ComputeMetrics(font, adjust);
-	if (native) {
+	if (native && family == NativeFontTag(*native)) {
 		const auto descent = std::ceil(metrics.height - metrics.ascent);
 		metrics.height = std::ceil(metrics.ascent + descent); // as AppKit does
 	}
