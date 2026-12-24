@@ -533,7 +533,8 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 				_p->setPen((cache && cache->headerFg.isValid())
 					? QPen(cache->headerFg)
 					: _palette->monoFg->p);
-				if (headerText.size() > kQuoteHeaderTextLarge) {
+				if (st.headerElided
+					|| headerText.size() > kQuoteHeaderTextLarge) {
 					const auto availableWidth = _startLineWidth
 						- st.headerPosition.x()
 						- st.iconPosition.x()

@@ -24,6 +24,7 @@ QuoteStyle {
 	padding: margins;
 	verticalSkip: pixels;
 	header: pixels;
+	headerElided: bool;
 	headerPosition: point;
 	icon: icon;
 	iconPosition: point;
