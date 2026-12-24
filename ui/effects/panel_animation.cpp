@@ -311,10 +311,10 @@ void PanelAnimation::start() {
 	RoundShadowAnimation::start(_finalWidth, _finalHeight, _finalImage.devicePixelRatio());
 	auto checkCorner = [this](const Corner &corner) {
 		if (!corner.valid()) return;
-		if (_startWidth >= 0) Assert(corner.width <= _startWidth);
-		if (_startHeight >= 0) Assert(corner.height <= _startHeight);
 		Assert(corner.width <= _finalInnerWidth);
 		Assert(corner.height <= _finalInnerHeight);
+		if (_startWidth >= 0) accumulate_max(_startWidth, corner.width);
+		if (_startHeight >= 0) accumulate_max(_startHeight, corner.height);
 	};
 	checkCorner(_topLeft);
 	checkCorner(_topRight);
