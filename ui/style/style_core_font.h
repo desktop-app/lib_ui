@@ -22,14 +22,6 @@ namespace style {
 [[nodiscard]] const QString &SystemFontTag();
 void SetCustomFont(const QString &font);
 
-// As the system has them, SystemFontTag() is made as large as "Open Sans".
-enum class NativeFont : uchar {
-	Text,
-	Rounded,
-	Monospace,
-};
-[[nodiscard]] const QString &NativeFontTag(NativeFont type);
-
 enum class FontFlag : uchar {
 	Bold       = 0x01,
 	Italic     = 0x02,
@@ -42,6 +34,20 @@ enum class FontFlag : uchar {
 };
 inline constexpr bool is_flag_type(FontFlag) { return true; }
 using FontFlags = base::flags<FontFlag>;
+
+// As the system has them, SystemFontTag() is made as large as "Open Sans".
+enum class NativeFont : uchar {
+	Text,
+	Rounded,
+	Monospace,
+};
+[[nodiscard]] const QString &NativeFontTag(NativeFont type);
+
+// The same for any family that is installed or loaded. The spacing, in pixels
+// between letters, is asked for once for each font. The first one stays.
+[[nodiscard]] QString NativeFontTag(
+	const QString &family,
+	Fn<float64(int size, FontFlags flags)> spacing = nullptr);
 
 struct FontResolveResult {
 	QFont font;

@@ -51,6 +51,7 @@ namespace {
 constexpr auto kSubSuperMultiplier = 0.75;
 
 QString Custom;
+base::flat_map<QString, Fn<float64(int size, FontFlags flags)>> Spacings;
 
 } // namespace
 
@@ -69,6 +70,16 @@ const QString &NativeFontTag(NativeFont type) {
 	case NativeFont::Monospace: return monospace;
 	}
 	Unexpected("Type in style::NativeFontTag.");
+}
+
+QString NativeFontTag(
+		const QString &family,
+		Fn<float64(int size, FontFlags flags)> spacing) {
+	const auto result = NativeFontTag(NativeFont::Text) + family;
+	if (spacing) {
+		Spacings.emplace(result, std::move(spacing));
+	}
+	return result;
 }
 
 void SetCustomFont(const QString &font) {
@@ -188,10 +199,13 @@ bool LoadCustomFont(const QString &filePath) {
 			return type;
 		}
 	}
+	if (family.startsWith(NativeFontTag(NativeFont::Text))) {
+		return NativeFont::Text;
+	}
 	return std::nullopt;
 }
 
-[[nodiscard]] QString NativeFamily(NativeFont type) {
+[[nodiscard]] QString NativeFamily(NativeFont type, const QString &tag) {
 #ifdef Q_OS_MACOS
 	const auto load = [](const QString &name) {
 		const auto id = QFontDatabase::addApplicationFont(
@@ -210,8 +224,11 @@ bool LoadCustomFont(const QString &filePath) {
 		}
 	}
 #endif // Q_OS_MACOS
+	const auto prefix = NativeFontTag(NativeFont::Text).size();
 	return (type == NativeFont::Monospace)
 		? MonospaceFont()
+		: (type == NativeFont::Text && tag.size() > prefix)
+		? tag.mid(prefix)
 		: QFont().family();
 }
 
@@ -414,9 +431,8 @@ struct Metrics {
 		&& !native
 		&& !family.isEmpty();
 	if (native) {
-		font.setFamily(NativeFamily(monospace
-			? NativeFont::Monospace
-			: *native));
+		const auto type = monospace ? NativeFont::Monospace : *native;
+		font.setFamily(NativeFamily(type, family));
 	} else if (monospace) {
 		font.setFamily(MonospaceFont());
 	} else if (system) {
@@ -462,6 +478,12 @@ struct Metrics {
 	}
 	if (native) {
 		RemoveSecondTracking(font);
+		const auto i = monospace ? end(Spacings) : Spacings.find(family);
+		if (i != end(Spacings)) {
+			font.setLetterSpacing(
+				QFont::AbsoluteSpacing,
+				font.letterSpacing() + i->second(size, flags));
+		}
 	}
 
 	const auto index = (family == Custom) ? 0 : RegisterFontFamily(family);
