@@ -180,8 +180,11 @@ void LayerStackWidget::BackgroundWidget::skipAnimation(
 		Action action,
 		crl::time duration) {
 	_repaintIssued = false;
+	const auto weak = base::make_weak(this);
 	startAnimation(action, duration);
-	finishAnimating();
+	if (weak) {
+		finishAnimating();
+	}
 }
 
 void LayerStackWidget::BackgroundWidget::checkIfDone() {
