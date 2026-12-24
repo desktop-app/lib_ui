@@ -515,7 +515,9 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 				const auto lbaseline = position + QPoint(0, font->ascent);
 				const auto headerText = _t->quoteHeaderText(_quote);
 				_p->setFont(font);
-				_p->setPen(_palette->monoFg->p);
+				_p->setPen((cache && cache->headerFg.isValid())
+					? QPen(cache->headerFg)
+					: _palette->monoFg->p);
 				if (headerText.size() > kQuoteHeaderTextLarge) {
 					const auto availableWidth = _startLineWidth
 						- st.headerPosition.x()
@@ -882,10 +884,17 @@ bool Renderer::drawLinePostprocessed(
 }
 
 bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
-	if (_yTo >= 0 && _y >= _yTo) {
+	auto top = _y;
+	auto bottom = _y + _lineHeight;
+	if (_p && _lineHeight < _fontHeight) {
+		const auto letters = (_y + _yDelta).toInt();
+		top = std::min(top, letters);
+		bottom = std::max(bottom, letters + _fontHeight);
+	}
+	if (_yTo >= 0 && top >= _yTo) {
 		return false;
 	}
-	if (_y + _lineHeight <= _yFrom) {
+	if (bottom <= _yFrom) {
 		if (_lookupSymbol) {
 			_lookupResult.symbol = (lineEnd > _lineStart) ? (lineEnd - 1) : _lineStart;
 			_lookupResult.afterSymbol = (lineEnd > _lineStart) ? true : false;
@@ -2039,6 +2048,10 @@ void Renderer::fillSelectRange(FixedRange range, int top, int height) {
 
 	top = std::min(top, defaultLineTop.toInt());
 	height = bottom - top;
+	if (_lineHeight < _t->_st->font->height) {
+		top = _y;
+		height = _lineHeight;
+	}
 
 	const auto left = range.from.toInt();
 	const auto width = range.till.toInt() - left;

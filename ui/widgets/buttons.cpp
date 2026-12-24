@@ -682,11 +682,17 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 	_iconOverride = iconOverride;
 	_iconOverrideOver = iconOverOverride;
 	update();
+	_drawnChanges.fire({});
 }
 
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
+	_drawnChanges.fire({});
+}
+
+rpl::producer<> IconButton::drawnChanges() const {
+	return _drawnChanges.events();
 }
 
 void IconButton::setRippleColorOverride(const style::color *colorOverride) {

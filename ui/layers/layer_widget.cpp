@@ -41,6 +41,7 @@ public:
 	void removeBodyCache();
 	[[nodiscard]] bool hasBodyCache() const;
 	void refreshBodyCache(QPixmap &&bodyCache);
+	[[nodiscard]] QPixmap grabLayer(not_null<LayerWidget*> layer);
 	void startAnimation(Action action, crl::time duration = 0);
 	void skipAnimation(Action action, crl::time duration = 0);
 	void finishAnimating();
@@ -62,7 +63,10 @@ private:
 	void setLayerShown(bool shown);
 	void checkWasShown(bool wasShown);
 	void animationCallback();
+	[[nodiscard]] const BoxShadow *layerShadow();
 
+	BoxSurround _surround;
+	std::unique_ptr<BoxShadow> _layerShadow;
 	QPixmap _bodyCache;
 	QPixmap _mainMenuCache;
 	int _mainMenuCacheWidth = 0;
@@ -120,6 +124,29 @@ void LayerStackWidget::BackgroundWidget::refreshBodyCache(
 		QPixmap &&bodyCache) {
 	_bodyCache = std::move(bodyCache);
 	setAttribute(Qt::WA_OpaquePaintEvent, !_bodyCache.isNull());
+}
+
+const BoxShadow *LayerStackWidget::BackgroundWidget::layerShadow() {
+	const auto surround = Integration::Instance().boxSurround();
+	if (_surround != surround) {
+		_surround = surround;
+		_layerShadow = surround.shadowBlur
+			? std::make_unique<BoxShadow>(style::BoxShadow{
+				.blurRadius = surround.shadowBlur,
+				.offset = QPoint(0, surround.shadowTop),
+				.opacity = surround.shadowPercent / 100.,
+			})
+			: nullptr;
+	}
+	return _layerShadow.get();
+}
+
+QPixmap LayerStackWidget::BackgroundWidget::grabLayer(
+		not_null<LayerWidget*> layer) {
+	const auto shadow = layerShadow();
+	return shadow
+		? shadow->grab(layer, _surround.radius)
+		: Ui::Shadow::grab(layer, st::boxRoundShadow);
 }
 
 void LayerStackWidget::BackgroundWidget::startAnimation(
@@ -330,12 +357,19 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		}
 		if (_layerCache.isNull()) {
 			p.setOpacity(layerOpacity);
-			Ui::Shadow::paint(p, layerBox, width(), st::boxRoundShadow);
+			if (const auto shadow = layerShadow()) {
+				shadow->paint(p, layerBox, _surround.radius);
+			} else {
+				Ui::Shadow::paint(p, layerBox, width(), st::boxRoundShadow);
+			}
 		}
 	}
 	if (!_layerCache.isNull() && layerOpacity > 0) {
 		p.setOpacity(layerOpacity);
-		const auto &extend = st::boxRoundShadow.extend;
+		const auto shadow = layerShadow();
+		const auto extend = shadow
+			? shadow->extend()
+			: st::boxRoundShadow.extend;
 		Ui::DrawPixmapLeft(
 			p,
 			layerBox.topLeft() - QPoint(extend.left(), extend.top()),
@@ -578,7 +612,7 @@ void LayerStackWidget::setCacheImages() {
 	}
 	auto layerCache = QPixmap();
 	if (auto layer = currentLayer()) {
-		layerCache = Ui::Shadow::grab(layer, st::boxRoundShadow);
+		layerCache = _background->grabLayer(layer);
 	}
 	if (isAncestorOf(window()->focusWidget())) {
 		setFocus();

@@ -253,6 +253,12 @@ public:
 
 	[[nodiscard]] const style::IconButton &st() const;
 
+	// It looks as its style says.
+	[[nodiscard]] bool plain() const {
+		return !_iconOverride && !_iconOverrideOver && !_iconColorOverride;
+	}
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
+
 	// Pass nullptr to restore the default icon.
 	void setIconOverride(const style::icon *iconOverride, const style::icon *iconOverOverride = nullptr);
 	void setIconColorOverride(std::optional<QColor> colorOverride);
@@ -274,6 +280,7 @@ private:
 	const style::icon *_iconOverrideOver = nullptr;
 	const style::color *_rippleColorOverride = nullptr;
 	std::optional<QColor> _iconColorOverride;
+	rpl::event_stream<> _drawnChanges;
 
 	Ui::Animations::Simple _a_over;
 

@@ -124,6 +124,26 @@ void ShadowPaint(QPainter &p, const QRect &box, int outerWidth, const Shadow &st
 	}
 }
 
+template <typename Paint>
+[[nodiscard]] QPixmap GrabWithShadow(
+		not_null<RpWidget*> target,
+		const QMargins &extend,
+		Paint &&paint) {
+	SendPendingMoveResizeEvents(target);
+	const auto full = QRect(
+		QPoint(),
+		target->rect().marginsAdded(extend).size());
+	auto result = QPixmap(full.size() * style::DevicePixelRatio());
+	result.setDevicePixelRatio(style::DevicePixelRatio());
+	result.fill(Qt::transparent);
+	{
+		QPainter p(&result);
+		paint(p, full.marginsRemoved(extend), full.width());
+		RenderWidget(p, target, QPoint(extend.left(), extend.top()));
+	}
+	return result;
+}
+
 } // namespace
 
 PlainShadow::PlainShadow(QWidget *parent)
@@ -194,24 +214,18 @@ QPixmap Shadow::grab(
 		not_null<RpWidget*> target,
 		const style::Shadow &shadow,
 		RectParts sides) {
-	SendPendingMoveResizeEvents(target);
-	auto rect = target->rect();
-	auto extend = QMargins(
+	const auto extend = QMargins(
 		(sides & RectPart::Left) ? shadow.extend.left() : 0,
 		(sides & RectPart::Top) ? shadow.extend.top() : 0,
 		(sides & RectPart::Right) ? shadow.extend.right() : 0,
 		(sides & RectPart::Bottom) ? shadow.extend.bottom() : 0
 	);
-	auto full = QRect(0, 0, extend.left() + rect.width() + extend.right(), extend.top() + rect.height() + extend.bottom());
-	auto result = QPixmap(full.size() * style::DevicePixelRatio());
-	result.setDevicePixelRatio(style::DevicePixelRatio());
-	result.fill(Qt::transparent);
-	{
-		QPainter p(&result);
-		Shadow::paint(p, full.marginsRemoved(extend), full.width(), shadow);
-		RenderWidget(p, target, QPoint(extend.left(), extend.top()));
-	}
-	return result;
+	return GrabWithShadow(target, extend, [&](
+			QPainter &p,
+			const QRect &box,
+			int outerWidth) {
+		Shadow::paint(p, box, outerWidth, shadow);
+	});
 }
 
 void Shadow::paintEvent(QPaintEvent *e) {
@@ -416,6 +430,17 @@ void BoxShadow::paint(
 	if (opacity < 1.) {
 		p.setOpacity(wasOpacity);
 	}
+}
+
+QPixmap BoxShadow::grab(
+		not_null<RpWidget*> target,
+		int cornerRadius) const {
+	return GrabWithShadow(target, extend(), [&](
+			QPainter &p,
+			const QRect &box,
+			int outerWidth) {
+		paint(p, box, cornerRadius);
+	});
 }
 
 } // namespace Ui
