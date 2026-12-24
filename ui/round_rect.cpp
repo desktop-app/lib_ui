@@ -8,6 +8,7 @@
 
 #include "ui/style/style_core.h"
 #include "ui/image/image_prepare.h"
+#include "ui/painter.h"
 #include "ui/ui_utility.h"
 
 #include <QPainterPath>
@@ -81,10 +82,16 @@ void DrawRoundedRect(
 	const auto hasRight = (parts & RectPart::Right) != 0;
 	const auto hasTop = (parts & RectPart::Top) != 0;
 	const auto hasBottom = (parts & RectPart::Bottom) != 0;
-	if (w < ((hasLeft ? cornerWidth : 0) + (hasRight ? cornerWidth : 0))) {
-		return;
-	}
-	if (h < ((hasTop ? cornerHeight : 0) + (hasBottom ? cornerHeight : 0))) {
+	if (w < ((hasLeft ? cornerWidth : 0) + (hasRight ? cornerWidth : 0))
+		|| h < ((hasTop ? cornerHeight : 0) + (hasBottom ? cornerHeight : 0))) {
+		// The scale may round half of a size up, so two halves don't fit.
+		if ((parts & RectPart::Full) == RectPart::Full && !rect.isEmpty()) {
+			const auto radius = std::min(w, h) / 2.;
+			auto path = QPainterPath();
+			path.addRoundedRect(rect, radius, radius);
+			auto hq = PainterHighQualityEnabler(p);
+			p.fillPath(path, brush);
+		}
 		return;
 	}
 	if (w > 2 * cornerWidth) {
