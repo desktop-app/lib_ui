@@ -26,6 +26,7 @@ QuoteStyle {
 	bottomSkipMinus: pixels;
 	header: pixels;
 	headerElided: bool;
+	headerPlain: bool; // in the font of the text, not in a monospace one
 	headerPosition: point;
 	icon: icon;
 	iconPosition: point;

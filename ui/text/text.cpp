@@ -1510,10 +1510,13 @@ int String::quoteMinWidth(QuoteDetails *quote) const {
 			qst.icon.height() + qst.iconPosition.y())
 		: 0;
 	const auto corner = std::max({ header, radius, outline, iconsize });
+	const auto headerFont = qst.headerPlain
+		? _st->font
+		: _st->font->monospace();
 	const auto top = qpadding.left()
 		+ ((qheader.isEmpty() || qst.headerElided)
 			? 0
-			: (_st->font->monospace()->width(qheader)
+			: (headerFont->width(qheader)
 				+ _st->pre.headerPosition.x()))
 		+ std::max(
 			qpadding.right(),

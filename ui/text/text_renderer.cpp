@@ -528,7 +528,9 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 		}
 		if (isTop && st.header > 0 && _pass != Pass::Letters) {
 			if (_p) {
-				const auto font = _t->_st->font->monospace();
+				const auto font = st.headerPlain
+					? _t->_st->font
+					: _t->_st->font->monospace();
 				const auto topleft = rect.topLeft();
 				const auto position = topleft + st.headerPosition;
 				const auto lbaseline = position + QPoint(0, font->ascent);
