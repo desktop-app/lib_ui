@@ -887,8 +887,9 @@ void CrossButton::setLoadingAnimation(bool enabled) {
 		}
 	} else if (_loadingAnimation.animating()) {
 		_loadingStopMs = crl::now();
-		if (!((_loadingStopMs - _loadingAnimation.started())
-			% _st.loadingPeriod)) {
+		if (anim::Disabled()
+			|| !((_loadingStopMs - _loadingAnimation.started())
+				% _st.loadingPeriod)) {
 			_loadingAnimation.stop();
 		}
 	}
