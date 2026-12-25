@@ -192,7 +192,10 @@ void ForceFullRepaintSync(not_null<QWidget*> widget) {
 	if (!wv) widget->setAttribute(Qt::WA_WState_Visible, true);
 	ForceFullRepaint(widget);
 	QEvent e(QEvent::UpdateRequest);
-	QGuiApplication::sendEvent(widget, &e);
+
+	// sendEvent() would run the main queue, it may delete the widget.
+	static_cast<QObject*>(widget.get())->event(&e);
+
 	if (!wm) widget->setAttribute(Qt::WA_Mapped, false);
 	if (!wv) widget->setAttribute(Qt::WA_WState_Visible, false);
 }
