@@ -461,7 +461,8 @@ void Widget::Shade::paintEvent(QPaintEvent *e) {
 		p.scale(_scale, _scale);
 		p.translate(-center);
 	}
-	_shadow.paint(p, box, _radius, _shadow.opacity() * _level);
+	const auto radius = std::min(_radius, box.height() / 2);
+	_shadow.paint(p, box, radius, _shadow.opacity() * _level);
 }
 
 Widget::Widget(QWidget *parent, Config &&config)

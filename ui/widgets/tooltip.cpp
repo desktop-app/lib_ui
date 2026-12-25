@@ -241,7 +241,9 @@ void Tooltip::paintEvent(QPaintEvent *e) {
 	if (_surface && _useTransparency) {
 		if (_shadow) {
 			auto p = QPainter(this);
-			_shadow->paint(p, bubbleRect(), _radius);
+			const auto bubble = bubbleRect();
+			const auto radius = std::min(_radius, bubble.height() / 2);
+			_shadow->paint(p, bubble, radius);
 		}
 		return;
 	}
