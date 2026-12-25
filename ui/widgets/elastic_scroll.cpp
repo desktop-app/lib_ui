@@ -83,7 +83,7 @@ ElasticScrollBar::ElasticScrollBar(
 	Qt::Orientation orientation)
 : RpWidget(parent)
 , _st(st)
-, _hideTimer([=] { toggle(false); })
+, _hideTimer([=] { hideTimer(); })
 , _shown(!_st.hiding)
 , _vertical(orientation == Qt::Vertical) {
 	setAttribute(Qt::WA_NoMousePropagation);
@@ -151,7 +151,7 @@ void ElasticScrollBar::toggle(bool shown, anim::type animated) {
 		_shownAnimation.stop();
 	}
 	if (_shown && _st.hiding) {
-		_hideTimer.callOnce(_st.hiding);
+		hideLater();
 	}
 	if (changed && !instant) {
 		_shownAnimation.start(
@@ -161,6 +161,21 @@ void ElasticScrollBar::toggle(bool shown, anim::type animated) {
 			_st.duration);
 	}
 	update();
+}
+
+void ElasticScrollBar::hideLater() {
+	_hideAt = crl::now() + _st.hiding;
+	if (!_hideTimer.isActive()) {
+		_hideTimer.callOnce(_st.hiding);
+	}
+}
+
+void ElasticScrollBar::hideTimer() {
+	if (const auto left = _hideAt - crl::now(); left > 0) {
+		_hideTimer.callOnce(left);
+	} else {
+		toggle(false);
+	}
 }
 
 void ElasticScrollBar::toggleOver(bool over, anim::type animated) {
@@ -278,7 +293,7 @@ void ElasticScrollBar::leaveEventHook(QEvent *e) {
 	toggleOver(false);
 	toggleOverBar(false);
 	if (_st.hiding && _shown) {
-		_hideTimer.callOnce(_st.hiding);
+		hideLater();
 	}
 }
 

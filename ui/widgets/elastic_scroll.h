@@ -65,6 +65,8 @@ private:
 		bool dragging,
 		anim::type animated = anim::type::normal);
 	void startBarHighlightAnimation(bool wasHighlighted);
+	void hideLater();
+	void hideTimer();
 	void refreshGeometry();
 
 	const style::ScrollArea &_st;
@@ -72,6 +74,7 @@ private:
 	Ui::Animations::Simple _overAnimation;
 	Ui::Animations::Simple _barHighlightAnimation;
 	base::Timer _hideTimer;
+	crl::time _hideAt = 0;
 	rpl::event_stream<int> _visibleFromDragged;
 	int _dragOverscrollAccumulated = 0;
 	QRect _area;
