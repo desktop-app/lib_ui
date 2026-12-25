@@ -281,10 +281,10 @@ void PanelAnimation::createFadeMask() {
 	_fadeHeight = _fadeMask.height();
 }
 
-void PanelAnimation::setPlainFade(anim::transition curve) {
+void PanelAnimation::setCurveWithoutSweep(anim::transition curve) {
 	Assert(!started());
 	_curve = std::move(curve);
-	_plainFade = true;
+	_withoutSweep = true;
 }
 
 void PanelAnimation::setSkipShadow(bool skipShadow) {
@@ -379,7 +379,7 @@ auto PanelAnimation::paintFrame(
 	const auto pixelRatio = style::DevicePixelRatio();
 
 	const auto state = computeState(dt, opacity);
-	opacity = (_seeThrough && !_plainFade) ? 1. : state.opacity;
+	opacity = _seeThrough ? 1. : state.opacity;
 	_frameAlpha = anim::interpolate(1, 256, opacity);
 	const auto frameWidth = state.width * pixelRatio;
 	const auto frameHeight = state.height * pixelRatio;
@@ -419,7 +419,7 @@ auto PanelAnimation::paintFrame(
 		if (_seeThrough) {
 			p.setCompositionMode(QPainter::CompositionMode_DestinationOut);
 		}
-		if (_fadeHeight && !_plainFade) {
+		if (_fadeHeight && !_withoutSweep) {
 			if (frameTop != fadeTop) {
 				p.fillRect(painterFrameLeft, painterFrameTop, frameWidth, fadeTop - frameTop, _fadeFirst);
 			}

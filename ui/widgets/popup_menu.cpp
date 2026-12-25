@@ -1070,7 +1070,7 @@ void PopupMenu::prepareShowAnimation() {
 		_showAnimationStyle,
 		_origin);
 	if (!_appear.empty()) {
-		_showAnimation->setPlainFade(_appear.curve);
+		_showAnimation->setCurveWithoutSweep(_appear.curve);
 	}
 	_showAnimation->setSeeThrough(seeThrough());
 	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _frame.radius);
