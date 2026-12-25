@@ -9,6 +9,7 @@
 #include "base/object_ptr.h"
 #include "base/unique_qptr.h"
 #include "ui/effects/animations.h"
+#include "ui/effects/appear_motion.h"
 #include "ui/effects/panel_animation.h"
 #include "ui/widgets/menu/menu_action.h"
 #include "ui/widgets/shadow.h"
@@ -272,6 +273,8 @@ private:
 	std::optional<VerticalOrigin> _forcedVerticalOrigin;
 	PanelAnimation::Origin _origin = PanelAnimation::Origin::TopLeft;
 	std::optional<PanelAnimation::Origin> _forcedOrigin;
+	AppearMotion _appear;
+	style::PanelAnimation _showAnimationStyle;
 	std::unique_ptr<PanelAnimation> _showAnimation;
 	Animations::Simple _a_show;
 	rpl::event_stream<ShowState> _showStateChanges;

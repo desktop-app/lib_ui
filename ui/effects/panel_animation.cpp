@@ -281,6 +281,10 @@ void PanelAnimation::createFadeMask() {
 	_fadeHeight = _fadeMask.height();
 }
 
+void PanelAnimation::setCurve(anim::transition curve) {
+	_curve = std::move(curve);
+}
+
 void PanelAnimation::setSkipShadow(bool skipShadow) {
 	Assert(!started());
 	_skipShadow = skipShadow;
@@ -330,7 +334,9 @@ void PanelAnimation::start() {
 
 auto PanelAnimation::computeState(float64 dt, float64 opacity) const
 -> PaintState {
-	auto &transition = anim::easeOutCirc;
+	const auto transition = [&](float64 delta, float64 dt) {
+		return std::min(_curve(delta, dt), delta);
+	};
 	if (dt < _alphaDuration) {
 		opacity *= transition(1., dt / _alphaDuration);
 	}

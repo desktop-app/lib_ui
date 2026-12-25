@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "ui/effects/animation_value.h"
 #include "styles/style_widgets.h"
 
 namespace Ui {
@@ -97,6 +98,7 @@ public:
 
 	void setFinalImage(QImage &&finalImage, QRect inner, int cornerRadius);
 	void setSkipShadow(bool skipShadow);
+	void setCurve(anim::transition curve);
 
 	// The background is not a part of the final image, someone else shows
 	// it and fades it in: the frames are painted at full opacity, without
@@ -138,6 +140,7 @@ private:
 
 	int _cornerRadius = 0;
 	bool _skipShadow = false;
+	anim::transition _curve = anim::easeOutCirc;
 	bool _seeThrough = false;
 	int _startWidth = -1;
 	int _startHeight = -1;

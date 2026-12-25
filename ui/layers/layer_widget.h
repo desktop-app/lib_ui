@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "ui/effects/appear_motion.h"
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
 #include "base/object_ptr.h"
@@ -107,6 +108,9 @@ public:
 	using RpWidget::RpWidget;
 
 	virtual void parentResized() = 0;
+	[[nodiscard]] virtual AppearMotion appearMotion() const {
+		return {};
+	}
 	virtual void showFinished() {
 	}
 	void setInnerFocus();

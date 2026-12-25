@@ -24,6 +24,7 @@ public:
 
 	// shownLevel=1 completely visible, shownLevel=0 completely invisible
 	void setShownLevel(float64 shownLevel);
+	void setShownScale(float64 shownScale); // never above 1
 
 	void parentResized();
 
@@ -44,6 +45,7 @@ private:
 	rpl::variable<int> _addToAttach;
 
 	float64 _shownLevel = 0;
+	float64 _shownScale = 1.;
 	QImage _shownProxy;
 
 	object_ptr<RpWidget> _content;

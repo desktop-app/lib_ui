@@ -428,7 +428,8 @@ Widget::Widget(QWidget *parent, Config &&config)
 
 	crl::on_main_update_requests(
 	) | rpl::on_next([=]() {
-		if (_attach == RectPart::None && _shownLevel < 1.) {
+		if (_attach == RectPart::None
+			&& (_shownLevel < 1. || _shownScale < 1.)) {
 			scheduleChildrenPaintRestore();
 		}
 	}, lifetime());
@@ -523,6 +524,11 @@ void Widget::setShownLevel(float64 shownLevel) {
 	}
 }
 
+void Widget::setShownScale(float64 shownScale) {
+	_shownScale = std::min(shownScale, 1.); // the widget would cut the rest
+	update();
+}
+
 void Widget::paintBackground(QPainter &p) {
 	if (_surface) {
 		return;
@@ -592,9 +598,16 @@ void Widget::paintEvent(QPaintEvent *e) {
 	const auto opacity = (_attach == RectPart::None)
 		? _shownLevel
 		: 1.;
-	if (opacity < 1.) {
+	if (opacity < 1. || _shownScale < 1.) {
 		paintToProxy();
 		p.setOpacity(opacity);
+		if (_shownScale < 1.) {
+			const auto center = QRectF(rect()).center();
+			p.setRenderHint(QPainter::SmoothPixmapTransform);
+			p.translate(center);
+			p.scale(_shownScale, _shownScale);
+			p.translate(-center);
+		}
 		p.drawImage(0, 0, _shownProxy);
 		disableChildrenPaintOnce();
 		return;

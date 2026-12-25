@@ -7,6 +7,7 @@
 #include "ui/integration.h"
 
 #include "ui/gl/gl_detection.h"
+#include "ui/effects/appear_motion.h"
 #include "ui/layers/box_layer_widget.h"
 #include "ui/text/text_custom_emoji.h"
 #include "ui/text/text_entity.h"
@@ -112,6 +113,14 @@ std::unique_ptr<LayerWidget> Integration::createBoxLayer(
 
 BoxSurround Integration::boxSurround() {
 	return { .radius = st::boxRadius };
+}
+
+AppearMotion Integration::toastAppearMotion() {
+	return {};
+}
+
+AppearMotion Integration::menuAppearMotion() {
+	return {};
 }
 
 std::unique_ptr<Menu::Surface> Integration::createMenuSurface(

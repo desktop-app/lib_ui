@@ -42,12 +42,15 @@ public:
 	[[nodiscard]] bool hasBodyCache() const;
 	void refreshBodyCache(QPixmap &&bodyCache);
 	[[nodiscard]] QPixmap grabLayer(not_null<LayerWidget*> layer);
-	void startAnimation(Action action, crl::time duration = 0);
+	void startAnimation(
+		Action action,
+		crl::time duration = 0,
+		AppearMotion appear = {});
 	void skipAnimation(Action action, crl::time duration = 0);
 	void finishAnimating();
 
 	bool animating() const {
-		return _a_mainMenuShown.animating() || _a_specialLayerShown.animating() || _a_layerShown.animating();
+		return _a_mainMenuShown.animating() || _a_specialLayerShown.animating() || _a_layerShown.animating() || _a_layerPlaced.animating();
 	}
 
 protected:
@@ -82,6 +85,7 @@ private:
 	Ui::Animations::Simple _a_mainMenuShown;
 	Ui::Animations::Simple _a_specialLayerShown;
 	Ui::Animations::Simple _a_layerShown;
+	Ui::Animations::Simple _a_layerPlaced;
 
 	QRect _specialLayerBox, _specialLayerCacheBox;
 	QRect _layerBox, _layerCacheBox;
@@ -91,6 +95,7 @@ private:
 	bool _specialLayerShown = false;
 	bool _layerShown = false;
 	crl::time _duration = st::boxDuration;
+	AppearMotion _appear;
 
 };
 
@@ -151,8 +156,10 @@ QPixmap LayerStackWidget::BackgroundWidget::grabLayer(
 
 void LayerStackWidget::BackgroundWidget::startAnimation(
 		Action action,
-		crl::time duration) {
+		crl::time duration,
+		AppearMotion appear) {
 	_duration = (duration > 0) ? duration : st::boxDuration;
+	_appear = std::move(appear);
 	if (action == Action::ShowMainMenu) {
 		setMainMenuShown(true);
 	} else if (action != Action::HideLayer
@@ -237,7 +244,18 @@ void LayerStackWidget::BackgroundWidget::setLayerShown(bool shown) {
 			[this] { animationCallback(); },
 			_layerShown ? 0. : 1.,
 			_layerShown ? 1. : 0.,
-			_duration);
+			((_layerShown && _appear.fadeDuration)
+				? _appear.fadeDuration
+				: _duration));
+		_a_layerPlaced.stop();
+		if (_layerShown && !_appear.empty()) {
+			_a_layerPlaced.start(
+				[this] { animationCallback(); },
+				0.,
+				1.,
+				_appear.duration,
+				_appear.curve);
+		}
 	}
 	checkWasShown(wasShown);
 }
@@ -373,11 +391,22 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		const auto extend = shadow
 			? shadow->extend()
 			: st::boxRoundShadow.extend;
+		p.save();
+		if (_a_layerPlaced.animating()) {
+			const auto left = 1. - _a_layerPlaced.value(1.);
+			const auto scale = 1. - (1. - _appear.startScale) * left;
+			const auto center = QRectF(layerBox).center();
+			p.setRenderHint(QPainter::SmoothPixmapTransform);
+			p.translate(center + QPointF(0., _appear.startLower * left));
+			p.scale(scale, scale);
+			p.translate(-center);
+		}
 		Ui::DrawPixmapLeft(
 			p,
 			layerBox.topLeft() - QPoint(extend.left(), extend.top()),
 			width(),
 			_layerCache);
+		p.restore();
 	}
 	if (!_mainMenuCache.isNull() && mainMenuRight > 0) {
 		p.setOpacity(1.);
@@ -402,6 +431,7 @@ void LayerStackWidget::BackgroundWidget::finishAnimating() {
 	_a_mainMenuShown.stop();
 	_a_specialLayerShown.stop();
 	_a_layerShown.stop();
+	_a_layerPlaced.stop();
 	checkIfDone();
 }
 
@@ -758,7 +788,13 @@ void LayerStackWidget::startAnimation(
 		animated,
 		duration);
 	if (alive) {
-		_background->startAnimation(action, duration);
+		const auto layer = (action == Action::ShowLayer)
+			? currentLayer()
+			: nullptr;
+		_background->startAnimation(
+			action,
+			duration,
+			layer ? layer->appearMotion() : AppearMotion());
 	}
 }
 

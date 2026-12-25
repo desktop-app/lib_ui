@@ -34,6 +34,7 @@ struct PopupMenu;
 namespace Ui {
 
 class BoxContent;
+struct AppearMotion;
 struct BoxSurround;
 class LayerStackDelegate;
 class LayerWidget;
@@ -104,6 +105,8 @@ public:
 		not_null<LayerStackDelegate*> delegate,
 		object_ptr<BoxContent> box);
 	[[nodiscard]] virtual BoxSurround boxSurround();
+	[[nodiscard]] virtual AppearMotion toastAppearMotion();
+	[[nodiscard]] virtual AppearMotion menuAppearMotion();
 
 	// Draws a menu under its rows. The rows paint themselves without one.
 	[[nodiscard]] virtual std::unique_ptr<Menu::Surface> createMenuSurface(

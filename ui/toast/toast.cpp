@@ -7,6 +7,8 @@
 #include "ui/toast/toast.h"
 
 #include "ui/toast/toast_manager.h"
+#include "ui/effects/appear_motion.h"
+#include "ui/integration.h"
 #include "ui/toast/toast_widget.h"
 #include "styles/style_widgets.h"
 
@@ -37,11 +39,25 @@ Instance::Instance(
 	std::make_unique<internal::Widget>(
 		widgetParent,
 		std::move(config))) {
+	const auto appear = _sliding
+		? AppearMotion()
+		: Integration::Instance().toastAppearMotion();
 	_shownAnimation.start(
 		[=] { shownAnimationCallback(); },
 		0.,
 		1.,
-		_sliding ? _st->durationSlide : _st->durationFadeIn);
+		(_sliding
+			? _st->durationSlide
+			: appear.fadeDuration
+			? int(appear.fadeDuration)
+			: _st->durationFadeIn));
+	if (!appear.empty() && !anim::Disabled()) {
+		_widget->setShownScale(appear.startScale);
+		_sizeAnimation.start([=, scale = appear.startScale] {
+			const auto part = _sizeAnimation.value(1.);
+			_widget->setShownScale(1. - (1. - scale) * (1. - part));
+		}, 0., 1., appear.duration, appear.curve);
+	}
 }
 
 void SetDefaultParent(not_null<QWidget*> parent) {

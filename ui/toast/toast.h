@@ -113,6 +113,7 @@ private:
 	const crl::time _hideAt = 0;
 
 	Ui::Animations::Simple _shownAnimation;
+	Ui::Animations::Simple _sizeAnimation;
 	bool _hiding = false;
 	bool _sliding = false;
 

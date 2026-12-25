@@ -1057,7 +1057,21 @@ void PopupMenu::prepareShowAnimation() {
 	_a_opacity = base::take(opacityAnimation);
 
 	const auto pixelRatio = style::DevicePixelRatio();
-	_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
+	_showAnimationStyle = _st.animation;
+	if (!_appear.empty()) {
+		auto &st = _showAnimationStyle;
+		st.startWidth = st.startHeight = _appear.startScale;
+		st.widthDuration = st.heightDuration = 1.;
+		st.opacityDuration = std::min(
+			_appear.fadeDuration / float64(_appear.duration),
+			1.);
+	}
+	_showAnimation = std::make_unique<PanelAnimation>(
+		_showAnimationStyle,
+		_origin);
+	if (!_appear.empty()) {
+		_showAnimation->setCurve(_appear.curve);
+	}
 	_showAnimation->setSeeThrough(seeThrough());
 	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _frame.radius);
 	if (_useTransparency) {
@@ -1075,11 +1089,16 @@ void PopupMenu::startShowAnimation() {
 		return;
 	}
 	if (!_a_show.animating()) {
+		_appear = Integration::Instance().menuAppearMotion();
 		prepareShowAnimation();
 	}
 	_animatePhase = AnimatePhase::StartShow;
 	hideChildren();
-	_a_show.start([this] { showAnimationCallback(); }, 0., 1., _st.showDuration);
+	_a_show.start(
+		[this] { showAnimationCallback(); },
+		0.,
+		1.,
+		_appear.empty() ? _st.showDuration : int(_appear.duration));
 	fireCurrentShowState();
 }
 
