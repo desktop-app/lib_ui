@@ -525,7 +525,7 @@ void Widget::setShownLevel(float64 shownLevel) {
 }
 
 void Widget::setShownScale(float64 shownScale) {
-	_shownScale = std::min(shownScale, 1.); // the widget would cut the rest
+	_shownScale = std::clamp(shownScale, 0., 1.); // the rest would be cut
 	update();
 }
 

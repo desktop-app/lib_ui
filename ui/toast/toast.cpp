@@ -48,7 +48,7 @@ Instance::Instance(
 		1.,
 		(_sliding
 			? _st->durationSlide
-			: appear.fadeDuration
+			: (!appear.empty() && appear.fadeDuration)
 			? int(appear.fadeDuration)
 			: _st->durationFadeIn));
 	if (!appear.empty() && !anim::Disabled()) {

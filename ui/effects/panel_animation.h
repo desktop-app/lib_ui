@@ -98,7 +98,7 @@ public:
 
 	void setFinalImage(QImage &&finalImage, QRect inner, int cornerRadius);
 	void setSkipShadow(bool skipShadow);
-	void setCurve(anim::transition curve);
+	void setPlainFade(anim::transition curve); // without the sweep
 
 	// The background is not a part of the final image, someone else shows
 	// it and fades it in: the frames are painted at full opacity, without
@@ -141,6 +141,7 @@ private:
 	int _cornerRadius = 0;
 	bool _skipShadow = false;
 	anim::transition _curve = anim::easeOutCirc;
+	bool _plainFade = false;
 	bool _seeThrough = false;
 	int _startWidth = -1;
 	int _startHeight = -1;

@@ -50,7 +50,7 @@ public:
 	void finishAnimating();
 
 	bool animating() const {
-		return _a_mainMenuShown.animating() || _a_specialLayerShown.animating() || _a_layerShown.animating() || _a_layerPlaced.animating();
+		return _a_mainMenuShown.animating() || _a_specialLayerShown.animating() || _a_layerShown.animating() || (_layerShown && _a_layerPlaced.animating());
 	}
 
 protected:
@@ -159,7 +159,6 @@ void LayerStackWidget::BackgroundWidget::startAnimation(
 		crl::time duration,
 		AppearMotion appear) {
 	_duration = (duration > 0) ? duration : st::boxDuration;
-	_appear = std::move(appear);
 	if (action == Action::ShowMainMenu) {
 		setMainMenuShown(true);
 	} else if (action != Action::HideLayer
@@ -174,6 +173,10 @@ void LayerStackWidget::BackgroundWidget::startAnimation(
 		setSpecialLayerShown(false);
 	}
 	if (action == Action::ShowLayer) {
+		if (!_layerShown) {
+			_a_layerPlaced.stop();
+			_appear = std::move(appear);
+		}
 		setLayerShown(true);
 	} else if (action != Action::ShowSpecialLayer
 		&& action != Action::HideSpecialLayer) {
@@ -244,10 +247,9 @@ void LayerStackWidget::BackgroundWidget::setLayerShown(bool shown) {
 			[this] { animationCallback(); },
 			_layerShown ? 0. : 1.,
 			_layerShown ? 1. : 0.,
-			((_layerShown && _appear.fadeDuration)
+			((_layerShown && !_appear.empty() && _appear.fadeDuration)
 				? _appear.fadeDuration
 				: _duration));
-		_a_layerPlaced.stop();
 		if (_layerShown && !_appear.empty()) {
 			_a_layerPlaced.start(
 				[this] { animationCallback(); },
