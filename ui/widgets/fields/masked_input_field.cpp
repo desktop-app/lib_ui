@@ -64,7 +64,9 @@ MaskedInputField::MaskedInputField(
 : Parent(val, parent)
 , _st(st)
 , _oldtext(val)
-, _placeholderFull(std::move(placeholder)) {
+, _placeholderFull(std::move(placeholder))
+, _styleMargins(st.textMargins)
+, _styleHeight(st.heightMin) {
 	resize(_st.width, _st.heightMin);
 
 	setFont(_st.style.font);
@@ -143,6 +145,16 @@ void MaskedInputField::setTextMargins(const QMargins &mrg) {
 	_textMargins = mrg;
 	setContentsMargins(_textMargins + QMargins(-2, -1, -2, -1));
 	refreshPlaceholder(_placeholderFull.current());
+}
+
+void MaskedInputField::refreshStyle() {
+	const auto margins = std::exchange(_styleMargins, _st.textMargins);
+	const auto styleHeight = std::exchange(_styleHeight, _st.heightMin);
+	setFont(_st.style.font);
+	setTextMargins(_textMargins + _st.textMargins - margins);
+	if (height() == styleHeight) {
+		resize(width(), _st.heightMin);
+	}
 }
 
 void MaskedInputField::paintEvent(QPaintEvent *e) {

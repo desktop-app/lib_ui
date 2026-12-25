@@ -45,6 +45,10 @@ public:
 		return _oldtext;
 	}
 	void setPlaceholder(rpl::producer<QString> placeholder);
+
+	// Reads the font, margins and height of a style that the app changed.
+	void refreshStyle();
+
 	void setPlaceholderHidden(bool forcePlaceholderHidden);
 	void setDisplayFocused(bool focused);
 	void finishAnimating();
@@ -148,6 +152,8 @@ private:
 	bool _error = false;
 
 	style::margins _textMargins;
+	style::margins _styleMargins;
+	int _styleHeight = 0;
 
 	base::unique_qptr<PopupMenu> _contextMenu;
 
