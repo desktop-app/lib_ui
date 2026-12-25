@@ -29,6 +29,7 @@ extern const style::PopupMenu &defaultPopupMenu;
 namespace Ui {
 
 class FlatLabel;
+class BoxShadow;
 class BubbleSurface;
 struct BubbleSizes;
 
@@ -67,6 +68,7 @@ private:
 	~Tooltip();
 
 	void popup(const QPoint &p, const QString &text, const style::Tooltip *st);
+	[[nodiscard]] QRect bubbleRect() const;
 	[[nodiscard]] int shownLines() const;
 
 	friend class AbstractTooltipShower;
@@ -80,6 +82,8 @@ private:
 	std::unique_ptr<BubbleSurface> _surface;
 	style::margins _padding;
 	int _radius = 0;
+	std::unique_ptr<BoxShadow> _shadow;
+	int _room = 0; // around the tooltip, for its shade
 
 	base::Timer _hideByLeaveTimer;
 	bool _isEventFilter = false;

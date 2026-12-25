@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ui/toast/toast.h"
+#include "base/unique_qptr.h"
 #include "ui/text/text.h"
 #include "ui/rp_widget.h"
 #include "ui/round_rect.h"
@@ -29,9 +30,12 @@ public:
 	void parentResized();
 
 private:
+	class Shade;
+
 	void paintEvent(QPaintEvent *e) override;
 
 	void updateGeometry();
+	void updateShade();
 	void paintBackground(QPainter &p);
 	void paintToProxy();
 	void disableChildrenPaintOnce();
@@ -40,6 +44,7 @@ private:
 
 	const not_null<const style::Toast*> _st;
 	const std::unique_ptr<BubbleSurface> _surface;
+	base::unique_qptr<Shade> _shade;
 	RoundRect _roundRect;
 	RectPart _attach = RectPart::None;
 	rpl::variable<int> _addToAttach;

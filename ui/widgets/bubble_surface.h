@@ -13,6 +13,7 @@ namespace style {
 struct Tooltip;
 struct ImportantTooltip;
 struct Toast;
+struct BoxShadow;
 } // namespace style
 
 namespace Ui {
@@ -27,10 +28,17 @@ struct BubbleSizes {
 	style::margins padding;
 	int radius = 0;
 
+	// The shade of a tooltip or a toast that a surface draws, none by default.
+	int shadowBlur = 0;
+	int shadowTop = 0;
+	int shadowPercent = 0;
+
 	friend inline bool operator==(
 		const BubbleSizes &,
 		const BubbleSizes &) = default;
 };
+
+[[nodiscard]] style::BoxShadow BubbleShadow(const BubbleSizes &sizes);
 
 // One of the styles is set, it says what kind of a bubble that is.
 struct BubbleContent {

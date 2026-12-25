@@ -11,6 +11,7 @@
 #include "ui/painter.h"
 #include "ui/platform/ui_platform_utility.h"
 #include "ui/widgets/bubble_surface.h"
+#include "ui/widgets/shadow.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/buttons.h"
 #include "ui/wrap/padding_wrap.h"
@@ -36,6 +37,14 @@ namespace {
 }
 
 } // namespace
+
+style::BoxShadow BubbleShadow(const BubbleSizes &sizes) {
+	return {
+		.blurRadius = sizes.shadowBlur,
+		.offset = QPoint(0, sizes.shadowTop),
+		.opacity = sizes.shadowPercent / 100.,
+	};
+}
 
 Tooltip *TooltipInstance = nullptr;
 
@@ -117,6 +126,12 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 	_radius = sizes.radius;
 
 	_useTransparency = Platform::TranslucentWindowsSupported();
+	const auto shaded = _surface && _useTransparency && sizes.shadowPercent;
+	_shadow = shaded
+		? std::make_unique<BoxShadow>(BubbleShadow(sizes))
+		: nullptr;
+	// Above the pointer only so much is free between it and the tooltip.
+	_room = shaded ? std::min(sizes.shadowBlur, int(_st->skip)) : 0;
 	setAttribute(Qt::WA_OpaquePaintEvent, !_useTransparency);
 
 	int32 addw = 2 * st::lineWidth + _padding.left() + _padding.right();
@@ -190,8 +205,8 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 		}
 	}
 
-	move(p);
-	setFixedSize(s);
+	move(p - QPoint(_room, _room));
+	setFixedSize(s + 2 * QSize(_room, _room));
 	if (_surface) {
 		const auto border = style::margins(
 			st::lineWidth,
@@ -201,7 +216,7 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 		_surface->show({
 			.tooltip = _st,
 			.sizes = { .padding = _padding + border, .radius = _radius },
-			.inner = rect(),
+			.inner = bubbleRect(),
 			.text = text,
 			.lines = shownLines(),
 		});
@@ -211,8 +226,12 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 	show();
 }
 
+QRect Tooltip::bubbleRect() const {
+	return rect().marginsRemoved({ _room, _room, _room, _room });
+}
+
 int Tooltip::shownLines() const {
-	return (height()
+	return (bubbleRect().height()
 		- 2 * st::lineWidth
 		- _padding.top()
 		- _padding.bottom()) / _st->textStyle.font->height;
@@ -220,6 +239,10 @@ int Tooltip::shownLines() const {
 
 void Tooltip::paintEvent(QPaintEvent *e) {
 	if (_surface && _useTransparency) {
+		if (_shadow) {
+			auto p = QPainter(this);
+			_shadow->paint(p, bubbleRect(), _radius);
+		}
 		return;
 	}
 	auto p = QPainter(this);

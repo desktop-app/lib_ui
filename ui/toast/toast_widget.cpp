@@ -12,6 +12,7 @@
 #include "ui/text/text_utilities.h"
 #include "ui/ui_utility.h"
 #include "ui/widgets/bubble_surface.h"
+#include "ui/widgets/shadow.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/tooltip.h"
 #include "styles/palette.h"
@@ -405,6 +406,64 @@ ContentLayoutMetrics Content::layoutMetrics() const {
 
 } // namespace
 
+// Right below the toast and larger than it, so the toast stays as large as
+// its bubble and the mouse passes the shade.
+class Widget::Shade final : public RpWidget {
+public:
+	Shade(not_null<Widget*> toast, const BubbleSizes &sizes);
+
+	void setShown(float64 level, float64 scale);
+
+private:
+	void paintEvent(QPaintEvent *e) override;
+
+	const BoxShadow _shadow;
+	const int _radius = 0;
+	float64 _level = 0.;
+	float64 _scale = 1.;
+
+};
+
+Widget::Shade::Shade(not_null<Widget*> toast, const BubbleSizes &sizes)
+: RpWidget(toast->parentWidget())
+, _shadow(BubbleShadow(sizes))
+, _radius(sizes.radius) {
+	setAttribute(Qt::WA_TransparentForMouseEvents);
+	toast->geometryValue() | rpl::on_next([=](QRect geometry) {
+		setGeometry(geometry.marginsAdded(_shadow.extend()));
+	}, lifetime());
+	toast->shownValue() | rpl::on_next([=](bool shown) {
+		setVisible(shown);
+		stackUnder(toast);
+	}, lifetime());
+	toast->events() | rpl::filter([](not_null<QEvent*> e) {
+		return (e->type() == QEvent::ZOrderChange);
+	}) | rpl::on_next([=] {
+		stackUnder(toast);
+	}, lifetime());
+}
+
+void Widget::Shade::setShown(float64 level, float64 scale) {
+	if (_level != level || _scale != scale) {
+		_level = level;
+		_scale = scale;
+		update();
+	}
+}
+
+void Widget::Shade::paintEvent(QPaintEvent *e) {
+	auto p = QPainter(this);
+	const auto box = rect().marginsRemoved(_shadow.extend());
+	if (_scale < 1.) {
+		const auto center = QRectF(box).center();
+		p.setRenderHint(QPainter::SmoothPixmapTransform);
+		p.translate(center);
+		p.scale(_scale, _scale);
+		p.translate(-center);
+	}
+	_shadow.paint(p, box, _radius, _shadow.opacity() * _level);
+}
+
 Widget::Widget(QWidget *parent, Config &&config)
 : RpWidget(parent)
 , _st(config.st)
@@ -435,6 +494,10 @@ Widget::Widget(QWidget *parent, Config &&config)
 	}, lifetime());
 
 	show();
+
+	if (const auto sizes = Sizes(*_st); _surface && sizes.shadowPercent) {
+		_shade = base::make_unique_q<Shade>(this, sizes);
+	}
 }
 
 Widget::~Widget() = default;
@@ -517,6 +580,7 @@ void Widget::setShownLevel(float64 shownLevel) {
 		return;
 	}
 	_shownLevel = shownLevel;
+	updateShade();
 	if (_attach != RectPart::None) {
 		_updateShownGeometry(_shownLevel);
 	} else {
@@ -526,7 +590,15 @@ void Widget::setShownLevel(float64 shownLevel) {
 
 void Widget::setShownScale(float64 shownScale) {
 	_shownScale = std::clamp(shownScale, 0., 1.); // the rest would be cut
+	updateShade();
 	update();
+}
+
+void Widget::updateShade() {
+	if (_shade) {
+		const auto faded = (_attach == RectPart::None);
+		_shade->setShown(faded ? _shownLevel : 1., _shownScale);
+	}
 }
 
 void Widget::paintBackground(QPainter &p) {
