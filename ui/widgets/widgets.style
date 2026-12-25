@@ -829,6 +829,14 @@ defaultScrollArea: ScrollArea {
 }
 scrollBarMin: 40px;
 
+// The bar at the edge without a groove, wider while the pointer is over its
+// strip. As the styles say while they are zero.
+scrollBarThin: 0px;
+scrollBarWide: 0px;
+scrollBarEdge: 0px;
+scrollBarStrip: 0px;
+scrollBarLeast: 0px;
+
 defaultSolidScroll: ScrollArea(defaultScrollArea) {
 	deltax: 5px;
 	width: 14px;

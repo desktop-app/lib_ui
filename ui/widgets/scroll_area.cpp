@@ -77,6 +77,50 @@ void ScrollShadow::changeVisibility(bool shown) {
 	setVisible(shown);
 }
 
+int ScrollBarStrip(const style::ScrollArea &st) {
+	return st.width ? std::max(st.width, st::scrollBarStrip) : 0;
+}
+
+int ScrollBarLeast(const style::ScrollArea &st) {
+	return st::scrollBarLeast ? st::scrollBarLeast : st.minHeight;
+}
+
+QRect ScrollBarRect(QRect bar, QSize strip, bool vertical) {
+	return !st::scrollBarThin
+		? bar
+		: vertical
+		? QRect(0, bar.y(), strip.width(), bar.height())
+		: QRect(bar.x(), 0, bar.width(), strip.height());
+}
+
+void PaintThinScrollBar(
+		QPainter &p,
+		QRect rect,
+		bool vertical,
+		float64 over,
+		const QColor &color) {
+	const auto size = st::scrollBarThin
+		+ (st::scrollBarWide - st::scrollBarThin) * over;
+	const auto edge = st::scrollBarEdge;
+	const auto bar = !vertical
+		? QRectF(
+			rect.x(),
+			rect.y() + rect.height() - edge - size,
+			rect.width(),
+			size)
+		: style::RightToLeft()
+		? QRectF(rect.x() + edge, rect.y(), size, rect.height())
+		: QRectF(
+			rect.x() + rect.width() - edge - size,
+			rect.y(),
+			size,
+			rect.height());
+	auto hq = PainterHighQualityEnabler(p);
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+	p.drawRoundedRect(bar, size / 2., size / 2.);
+}
+
 ScrollBar::ScrollBar(
 	ScrollArea *parent,
 	bool vert,
@@ -103,19 +147,20 @@ ScrollBar::ScrollBar(
 }
 
 void ScrollBar::recountSize() {
+	const auto strip = ScrollBarStrip(*_st);
 	setGeometry(_vertical
 		? QRect(
-			style::RightToLeft() ? 0 : (area()->width() - _st->width),
+			style::RightToLeft() ? 0 : (area()->width() - strip),
 			_st->deltat + _topSkip,
-			_st->width,
+			strip,
 			std::max(
 				area()->height() - _st->deltat - _st->deltab - _topSkip - _bottomSkip,
 				0))
 		: QRect(
 			_st->deltat,
-			area()->height() - _st->width,
+			area()->height() - strip,
 			area()->width() - _st->deltat - _st->deltab,
-			_st->width));
+			strip));
 }
 
 void ScrollBar::setTopSkip(int skip) {
@@ -135,6 +180,7 @@ void ScrollBar::setBottomSkip(int skip) {
 }
 
 void ScrollBar::updateBar(bool force) {
+	const auto least = ScrollBarLeast(*_st);
 	QRect newBar;
 	if (_connected->maximum() != _scrollMax) {
 		const auto oldMax = _scrollMax;
@@ -149,7 +195,7 @@ void ScrollBar::updateBar(bool force) {
 		if (_st->barHidden
 			|| h >= rh
 			|| !area()->scrollTopMax()
-			|| rh < _st->minHeight) {
+			|| rh < least) {
 			if (!isHidden()) {
 				hide();
 			}
@@ -170,8 +216,8 @@ void ScrollBar::updateBar(bool force) {
 			return;
 		}
 
-		if (h <= _st->minHeight) {
-			h = _st->minHeight;
+		if (h <= least) {
+			h = least;
 		}
 		const auto stm = area()->scrollTopMax();
 		const auto y = stm
@@ -188,15 +234,15 @@ void ScrollBar::updateBar(bool force) {
 		if (_st->barHidden
 			|| w >= rw
 			|| !area()->scrollLeftMax()
-			|| rw < _st->minHeight) {
+			|| rw < least) {
 			if (!isHidden()) {
 				hide();
 			}
 			return;
 		}
 
-		if (w <= _st->minHeight) {
-			w = _st->minHeight;
+		if (w <= least) {
+			w = least;
 		}
 		const auto slm = area()->scrollLeftMax();
 		const auto x = slm
@@ -305,6 +351,15 @@ void ScrollBar::paintEvent(QPaintEvent *e) {
 	bg.setAlpha(anim::interpolate(0, bg.alpha(), opacity));
 	auto bar = anim::color(_st->barBg, _st->barBgOver, _a_barOver.value((_overbar || _moving) ? 1. : 0.));
 	bar.setAlpha(anim::interpolate(0, bar.alpha(), opacity));
+	if (st::scrollBarThin) {
+		PaintThinScrollBar(
+			p,
+			ScrollBarRect(_bar, size(), _vertical),
+			_vertical,
+			_a_over.value((_over || _moving) ? 1. : 0.),
+			bar);
+		return;
+	}
 	const auto outer = QRect(deltal, deltat, width() - deltal - deltar, height() - deltat - deltab);
 	const auto radius = (_st->round < 0)
 		? (std::min(outer.width(), outer.height()) / 2.)
@@ -350,7 +405,8 @@ void ScrollBar::leaveEventHook(QEvent *e) {
 }
 
 void ScrollBar::mouseMoveEvent(QMouseEvent *e) {
-	setOverBar(_bar.contains(e->pos()));
+	const auto bar = ScrollBarRect(_bar, size(), _vertical);
+	setOverBar(bar.contains(e->pos()));
 	if (_moving) {
 		int delta = 0, barDelta = _vertical ? (area()->height() - _bar.height()) : (area()->width() - _bar.width());
 		if (barDelta > 0) {

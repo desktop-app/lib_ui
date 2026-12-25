@@ -62,6 +62,18 @@ private:
 
 };
 
+[[nodiscard]] int ScrollBarStrip(const style::ScrollArea &st);
+[[nodiscard]] int ScrollBarLeast(const style::ScrollArea &st);
+
+// Where |bar| of a strip takes the mouse, with scrollBarThin all across it.
+[[nodiscard]] QRect ScrollBarRect(QRect bar, QSize strip, bool vertical);
+void PaintThinScrollBar(
+	QPainter &p,
+	QRect rect,
+	bool vertical,
+	float64 over,
+	const QColor &color);
+
 class ScrollBar : public RpWidget {
 public:
 	struct ShadowVisibility {

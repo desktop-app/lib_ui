@@ -6,6 +6,7 @@
 //
 #include "ui/widgets/elastic_scroll.h"
 
+#include "ui/widgets/scroll_area.h"
 #include "ui/widgets/scroll_math.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
@@ -111,7 +112,10 @@ void ElasticScrollBar::refreshGeometry() {
 	_area = _vertical
 		? QRect(skip, _st.deltat, thickness, available)
 		: QRect(_st.deltat, skip, available, thickness);
-	const auto barMin = std::min(st::scrollBarMin, available / 2);
+	const auto least = st::scrollBarLeast
+		? st::scrollBarLeast
+		: st::scrollBarMin;
+	const auto barMin = std::min(least, available / 2);
 	const auto visibleHeight = _state.visibleTill - _state.visibleFrom;
 	const auto scrollableHeight = _state.fullSize - visibleHeight;
 	const auto barWanted = (available * visibleHeight) / _state.fullSize;
@@ -265,6 +269,15 @@ void ElasticScrollBar::paintEvent(QPaintEvent *e) {
 	bg.setAlpha(anim::interpolate(0, bg.alpha(), shown));
 	auto bar = anim::color(_st.barBg, _st.barBgOver, barHighlight);
 	bar.setAlpha(anim::interpolate(0, bar.alpha(), shown));
+	if (st::scrollBarThin) {
+		PaintThinScrollBar(
+			p,
+			ScrollBarRect(_bar, size(), _vertical),
+			_vertical,
+			over,
+			bar);
+		return;
+	}
 	const auto radius = (_st.round < 0)
 		? (std::min(_area.width(), _area.height()) / 2.)
 		: _st.round;
@@ -308,7 +321,8 @@ int ElasticScrollBar::scaleToBar(int change) const {
 }
 
 void ElasticScrollBar::mouseMoveEvent(QMouseEvent *e) {
-	toggleOverBar(_bar.contains(e->pos()));
+	const auto bar = ScrollBarRect(_bar, size(), _vertical);
+	toggleOverBar(bar.contains(e->pos()));
 	if (_dragging && !_bar.isEmpty()) {
 		const auto position = e->globalPos();
 		const auto delta = position - _dragPosition;
@@ -1626,13 +1640,14 @@ void ElasticScroll::setContentTopInset(int inset) {
 
 void ElasticScroll::resizeEvent(QResizeEvent *e) {
 	const auto rtl = (layoutDirection() == Qt::RightToLeft);
+	const auto strip = ScrollBarStrip(_st);
 	_bar->setGeometry(_vertical
 		? QRect(
-			(rtl ? 0 : (width() - _st.width)),
+			(rtl ? 0 : (width() - strip)),
 			_barTopInset,
-			_st.width,
+			strip,
 			std::max(0, height() - _barTopInset - _barBottomInset))
-		: QRect(0, height() - _st.width, width(), _st.width));
+		: QRect(0, height() - strip, width(), strip));
 	_geometryChanged.fire({});
 	reanchorOverscroll();
 	updateState();
