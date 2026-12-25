@@ -292,7 +292,13 @@ void Widget::doAction(const QString &actionName) {
 	}
 	QAccessibleWidget::doAction(actionName);
 	base::Integration::Instance().enterFromEventLoop([&] {
-		rp()->accessibilityDoAction(actionName);
+		const auto widget = rp();
+		const auto toggle = QAccessibleActionInterface::toggleAction();
+		const auto press = (actionName == toggle)
+			&& widget->accessibilityState().checkable;
+		widget->accessibilityDoAction(press
+			? QAccessibleActionInterface::pressAction()
+			: actionName);
 	});
 }
 
