@@ -7,6 +7,7 @@
 #include "ui/ui_utility.h"
 
 #include "base/platform/base_platform_info.h"
+#include "base/weak_qptr.h"
 #include "ui/integration.h"
 #include "ui/style/style_core.h"
 
@@ -191,8 +192,12 @@ void ForceFullRepaintSync(not_null<QWidget*> widget) {
 	if (!wm) widget->setAttribute(Qt::WA_Mapped, true);
 	if (!wv) widget->setAttribute(Qt::WA_WState_Visible, true);
 	ForceFullRepaint(widget);
+	const auto weak = base::make_weak(widget.get());
 	QEvent e(QEvent::UpdateRequest);
 	QGuiApplication::sendEvent(widget, &e);
+	if (!weak) {
+		return;
+	}
 	if (!wm) widget->setAttribute(Qt::WA_Mapped, false);
 	if (!wv) widget->setAttribute(Qt::WA_WState_Visible, false);
 }
