@@ -253,7 +253,12 @@ void CheckView::paint(QPainter &p, int left, int top, int outerWidth) {
 
 	{
 		PainterHighQualityEnabler hq(p);
-		p.drawRoundedRect(style::rtlrect(QRectF(left, top, _st->diameter, _st->diameter).marginsRemoved(QMarginsF(_st->thickness / 2., _st->thickness / 2., _st->thickness / 2., _st->thickness / 2.)), outerWidth), st::roundRadiusSmall - (_st->thickness / 2.), st::roundRadiusSmall - (_st->thickness / 2.));
+		const auto remove = _st->thickness / 2.;
+		const auto radius = _st->radius - remove;
+		p.drawRoundedRect(style::rtlrect(
+			QRectF(left, top, _st->diameter, _st->diameter).marginsRemoved(
+				QMarginsF(remove, remove, remove, remove)),
+			outerWidth), radius, radius);
 	}
 
 	if (toggled > 0) {

@@ -137,6 +137,7 @@ Check {
 	untoggledFg: color;
 	toggledFg: color;
 	diameter: pixels;
+	radius: pixels;
 	thickness: pixels;
 	icon: icon;
 	duration: int;
@@ -844,6 +845,7 @@ defaultCheck: Check {
 	untoggledFg: checkboxFg;
 	toggledFg: windowBgActive;
 	diameter: 22px;
+	radius: roundRadiusSmall;
 	thickness: 2px;
 	icon: defaultCheckboxIcon;
 	duration: universalDuration;
