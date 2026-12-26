@@ -35,6 +35,7 @@ public:
 	void initInWindow(not_null<RpWindow*> window);
 	void setText(const QString &text);
 	void setStyle(const style::WindowTitle &st);
+	void setPaintedOutside(std::unique_ptr<AbstractTitleButtons> buttons);
 	[[nodiscard]] not_null<const style::WindowTitle*> st() const;
 	void setResizeEnabled(bool enabled);
 
@@ -64,6 +65,7 @@ private:
 	std::unique_ptr<PaddingHelper> _paddingHelper;
 	TitleControls _controls;
 	object_ptr<Ui::PlainShadow> _shadow;
+	bool _paintedOutside = false;
 
 };
 

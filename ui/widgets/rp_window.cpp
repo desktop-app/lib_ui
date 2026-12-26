@@ -8,6 +8,7 @@
 
 #include "ui/gl/gl_surface.h"
 #include "ui/platform/ui_platform_window.h"
+#include "ui/platform/ui_platform_window_title.h"
 
 namespace Ui {
 
@@ -108,6 +109,11 @@ void RpWindow::setTitle(const QString &title) {
 
 void RpWindow::setTitleStyle(const style::WindowTitle &st) {
 	_helper->setTitleStyle(st);
+}
+
+void RpWindow::setTitlePaintedOutside(
+		std::unique_ptr<Platform::AbstractTitleButtons> buttons) {
+	_helper->setTitlePaintedOutside(std::move(buttons));
 }
 
 void RpWindow::setNativeFrame(bool enabled) {

@@ -347,6 +347,11 @@ void WindowHelper::setTitleStyle(const style::WindowTitle &st) {
 	updateWindowFrameColors();
 }
 
+void WindowHelper::setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+	_title->setPaintedOutside(std::move(buttons));
+}
+
 void WindowHelper::setNativeFrame(bool enabled) {
 	_title->setVisible(!enabled);
 	if (_handle) {

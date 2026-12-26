@@ -29,6 +29,7 @@ namespace Platform {
 struct HitTestRequest;
 struct SystemCommandRequest;
 enum class HitTestResult;
+class AbstractTitleButtons;
 class DefaultTitleWidget;
 
 class BasicWindowHelper {
@@ -63,6 +64,8 @@ public:
 	virtual void overrideSystemButtonDown(HitTestResult button);
 	virtual void setTitle(const QString &title);
 	virtual void setTitleStyle(const style::WindowTitle &st);
+	virtual void setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons);
 	virtual void setNativeFrame(bool enabled);
 	virtual void setMinimumSize(QSize size);
 	virtual void setFixedSize(QSize size);
@@ -108,6 +111,8 @@ public:
 	QMargins frameMargins() override;
 	void setTitle(const QString &title) override;
 	void setTitleStyle(const style::WindowTitle &st) override;
+	void setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) override;
 	void setNativeFrame(bool enabled) override;
 	void setMinimumSize(QSize size) override;
 	void setFixedSize(QSize size) override;

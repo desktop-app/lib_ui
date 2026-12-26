@@ -18,6 +18,7 @@ struct TextStyle;
 
 namespace Ui {
 namespace Platform {
+class AbstractTitleButtons;
 class BasicWindowHelper;
 struct HitTestRequest;
 struct SystemCommandRequest;
@@ -73,6 +74,12 @@ public:
 
 	void setTitle(const QString &title);
 	void setTitleStyle(const style::WindowTitle &st);
+
+	// A custom title paints neither its ground nor its line after that,
+	// and has these buttons. It keeps its place and all of its behavior.
+	void setTitlePaintedOutside(
+		std::unique_ptr<Platform::AbstractTitleButtons> buttons);
+
 	void setNativeFrame(bool enabled);
 	void setMinimumSize(QSize size);
 	void setFixedSize(QSize size);

@@ -140,6 +140,7 @@ public:
 		Fn<void(bool maximized)> maximize = nullptr);
 
 	void setStyle(const style::WindowTitle &st);
+	void setButtons(std::unique_ptr<AbstractTitleButtons> buttons);
 	[[nodiscard]] not_null<const style::WindowTitle*> st() const;
 	[[nodiscard]] TitleControlsLayout &layout() const;
 	[[nodiscard]] QRect geometry() const;
@@ -159,14 +160,16 @@ private:
 	[[nodiscard]] not_null<QWidget*> window() const;
 	[[nodiscard]] AbstractButton *controlWidget(Control control) const;
 
-	void init(Fn<void(bool maximized)> maximize);
+	void init();
+	void setupButtons();
 	void updateButtonsState();
 	void updateControlsPosition();
 	void handleWindowStateChanged(Qt::WindowStates state = Qt::WindowNoState);
 
 	not_null<const style::WindowTitle*> _st;
 	const std::shared_ptr<TitleControlsLayout> _layout;
-	const std::unique_ptr<AbstractTitleButtons> _buttons;
+	const Fn<void(bool maximized)> _maximize;
+	std::unique_ptr<AbstractTitleButtons> _buttons;
 
 	object_ptr<AbstractButton> _minimize;
 	object_ptr<AbstractButton> _maximizeRestore;
@@ -215,6 +218,7 @@ public:
 	[[nodiscard]] QRect controlsGeometry() const;
 	void setText(const QString &text);
 	void setStyle(const style::WindowTitle &st);
+	void setPaintedOutside(std::unique_ptr<AbstractTitleButtons> buttons);
 	void setResizeEnabled(bool enabled);
 
 protected:
@@ -228,6 +232,7 @@ protected:
 private:
 	TitleControls _controls;
 	object_ptr<Ui::PlainShadow> _shadow;
+	bool _paintedOutside = false;
 	bool _mousePressed = false;
 
 };

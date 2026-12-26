@@ -100,13 +100,22 @@ void TitleWidget::setText(const QString &text) {
 
 void TitleWidget::setStyle(const style::WindowTitle &st) {
 	_controls.setStyle(st);
-	if (!st.shadow) {
+	if (!st.shadow || _paintedOutside) {
 		_shadow.destroy();
 	} else if (!_shadow) {
 		_shadow.create(this, st::titleShadow);
 		updateShadowGeometry();
 	}
 	refreshGeometryWithWidth(window()->width());
+}
+
+void TitleWidget::setPaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+	_paintedOutside = true;
+	setAttribute(Qt::WA_OpaquePaintEvent, false);
+	_shadow.destroy();
+	_controls.setButtons(std::move(buttons));
+	update();
 }
 
 void TitleWidget::updateShadowGeometry() {
@@ -136,6 +145,9 @@ void TitleWidget::setResizeEnabled(bool enabled) {
 }
 
 void TitleWidget::paintEvent(QPaintEvent *e) {
+	if (_paintedOutside) {
+		return;
+	}
 	const auto active = window()->isActiveWindow();
 	QPainter(this).fillRect(
 		e->rect(),

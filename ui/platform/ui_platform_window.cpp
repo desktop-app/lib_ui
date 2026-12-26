@@ -183,6 +183,10 @@ void BasicWindowHelper::setTitle(const QString &title) {
 void BasicWindowHelper::setTitleStyle(const style::WindowTitle &st) {
 }
 
+void BasicWindowHelper::setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+}
+
 void BasicWindowHelper::setNativeFrame(bool enabled) {
 }
 
@@ -611,6 +615,11 @@ void DefaultWindowHelper::setTitleStyle(const style::WindowTitle &st) {
 		area.top(),
 		window()->width() - area.left() - area.right(),
 		_title->st()->height);
+}
+
+void DefaultWindowHelper::setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+	_title->setPaintedOutside(std::move(buttons));
 }
 
 void DefaultWindowHelper::setNativeFrame(bool enabled) {

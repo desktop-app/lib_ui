@@ -34,6 +34,8 @@ public:
 	rpl::producer<int> additionalContentPaddingValue() const override;
 	void setTitle(const QString &title) override;
 	void setTitleStyle(const style::WindowTitle &st) override;
+	void setTitlePaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) override;
 	void setNativeFrame(bool enabled) override;
 	void setMinimumSize(QSize size) override;
 	void setFixedSize(QSize size) override;

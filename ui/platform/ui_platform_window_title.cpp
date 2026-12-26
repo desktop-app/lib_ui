@@ -142,6 +142,7 @@ TitleControls::TitleControls(
 	Fn<void(bool maximized)> maximize)
 : _st(&st)
 , _layout(TitleControlsLayout::Instance())
+, _maximize(std::move(maximize))
 , _buttons(std::move(buttons))
 , _minimize(_buttons->create(parent, Control::Minimize, st))
 , _maximizeRestore(_buttons->create(parent, Control::Maximize, st))
@@ -149,20 +150,25 @@ TitleControls::TitleControls(
 , _maximizedState(parent->windowState()
 	& (Qt::WindowMaximized | Qt::WindowFullScreen))
 , _activeState(parent->isActiveWindow()) {
-	init(std::move(maximize));
-
-	_close->paintRequest(
-	) | rpl::on_next([=] {
-		const auto active = window()->isActiveWindow();
-		if (_activeState != active) {
-			_activeState = active;
-			updateButtonsState();
-		}
-	}, _close->lifetime());
+	init();
 }
 
 void TitleControls::setStyle(const style::WindowTitle &st) {
 	_st = &st;
+	updateButtonsState();
+}
+
+void TitleControls::setButtons(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+	const auto parent = this->parent();
+	auto minimize = buttons->create(parent, Control::Minimize, *_st);
+	auto maximizeRestore = buttons->create(parent, Control::Maximize, *_st);
+	auto close = buttons->create(parent, Control::Close, *_st);
+	_minimize = std::move(minimize);
+	_maximizeRestore = std::move(maximizeRestore);
+	_close = std::move(close);
+	_buttons = std::move(buttons);
+	setupButtons();
 	updateButtonsState();
 }
 
@@ -195,7 +201,21 @@ not_null<QWidget*> TitleControls::window() const {
 	return _close->window();
 }
 
-void TitleControls::init(Fn<void(bool maximized)> maximize) {
+void TitleControls::init() {
+	setupButtons();
+
+	base::install_event_filter(window(), [=](not_null<QEvent*> e) {
+		if (e->type() == QEvent::WindowStateChange) {
+			handleWindowStateChanged(window()->windowState());
+		}
+		return base::EventFilterResult::Continue;
+	});
+
+	_activeState = parent()->isActiveWindow();
+	updateButtonsState();
+}
+
+void TitleControls::setupButtons() {
 	_minimize->setClickedCallback([=] {
 		const auto weak = base::make_weak(_minimize.data());
 		window()->setWindowState(
@@ -207,8 +227,8 @@ void TitleControls::init(Fn<void(bool maximized)> maximize) {
 	_minimize->setPointerCursor(false);
 	_maximizeRestore->setClickedCallback([=] {
 		const auto weak = base::make_weak(_maximizeRestore.data());
-		if (maximize) {
-			maximize(!_maximizedState);
+		if (_maximize) {
+			_maximize(!_maximizedState);
 		} else {
 			window()->setWindowState(_maximizedState
 				? Qt::WindowNoState
@@ -235,15 +255,14 @@ void TitleControls::init(Fn<void(bool maximized)> maximize) {
 		updateControlsPosition();
 	}, _close->lifetime());
 
-	base::install_event_filter(window(), [=](not_null<QEvent*> e) {
-		if (e->type() == QEvent::WindowStateChange) {
-			handleWindowStateChanged(window()->windowState());
+	_close->paintRequest(
+	) | rpl::on_next([=] {
+		const auto active = window()->isActiveWindow();
+		if (_activeState != active) {
+			_activeState = active;
+			updateButtonsState();
 		}
-		return base::EventFilterResult::Continue;
-	});
-
-	_activeState = parent()->isActiveWindow();
-	updateButtonsState();
+	}, _close->lifetime());
 }
 
 void TitleControls::setResizeEnabled(bool enabled) {
@@ -455,11 +474,23 @@ void DefaultTitleWidget::setStyle(const style::WindowTitle &st) {
 	update();
 }
 
+void DefaultTitleWidget::setPaintedOutside(
+		std::unique_ptr<AbstractTitleButtons> buttons) {
+	_paintedOutside = true;
+	setAttribute(Qt::WA_OpaquePaintEvent, false);
+	_shadow.destroy();
+	_controls.setButtons(std::move(buttons));
+	update();
+}
+
 void DefaultTitleWidget::setResizeEnabled(bool enabled) {
 	_controls.setResizeEnabled(enabled);
 }
 
 void DefaultTitleWidget::paintEvent(QPaintEvent *e) {
+	if (_paintedOutside) {
+		return;
+	}
 	const auto active = window()->isActiveWindow();
 	QPainter(this).fillRect(
 		e->rect(),
@@ -467,7 +498,10 @@ void DefaultTitleWidget::paintEvent(QPaintEvent *e) {
 }
 
 void DefaultTitleWidget::resizeEvent(QResizeEvent *e) {
-	_shadow->setGeometry(0, height() - st::lineWidth, width(), st::lineWidth);
+	if (_shadow) {
+		const auto line = st::lineWidth;
+		_shadow->setGeometry(0, height() - line, width(), line);
+	}
 }
 
 void DefaultTitleWidget::mousePressEvent(QMouseEvent *e) {
