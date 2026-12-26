@@ -801,6 +801,14 @@ private:
 
 void PrepareFormattingOptimization(not_null<QTextDocument*> document);
 
+// One period of the mark under a misspelled word, drawn the way Chrome draws
+// it: a wave on Windows and on Linux, a dot on macOS. For any thread.
+[[nodiscard]] QImage MisspelledMark(
+	const QColor &color,
+	qreal factor,
+	qreal descent,
+	qreal ratio);
+
 [[nodiscard]] bool IsBlockTag(QStringView tag);
 [[nodiscard]] bool HasBlockTag(const QTextBlock &block);
 

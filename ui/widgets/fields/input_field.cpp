@@ -1806,28 +1806,11 @@ private:
 
 };
 
-#ifndef QT_SPELLCHECK_UNDERLINE_FROM_CHROME
-// The mark under a misspelled word, drawn the way Chrome draws it - a wave on
-// Windows and on Linux, a row of dots on macOS. Kept in the cache of pixmaps
-// as one period of it, so that a run of any length is a filled rectangle.
-[[nodiscard]] QPixmap MisspelledMarker(
+QImage MisspelledMark(
 		const QColor &color,
 		qreal factor,
 		qreal descent,
 		qreal ratio) {
-	const auto key = u"ui_misspelled_%1_%2_%3_%4"_q
-		.arg(color.name(QColor::HexArgb))
-		.arg(factor)
-		.arg(descent)
-		.arg(ratio);
-	auto result = QPixmap();
-	if (QPixmapCache::find(key, &result)) {
-		return result;
-	}
-	const auto cache = gsl::finally([&] {
-		QPixmapCache::insert(key, result);
-	});
-
 	if constexpr (::Platform::IsMac()) {
 		constexpr auto kMarkerHeight = 3.;
 
@@ -1836,7 +1819,9 @@ private:
 		const auto size = QSizeF(
 			int(std::ceil(width)),
 			int(std::floor(height)));
-		result = QPixmap((size * ratio).toSize());
+		auto result = QImage(
+			(size * ratio).toSize(),
+			QImage::Format_ARGB32_Premultiplied);
 		result.setDevicePixelRatio(ratio);
 		result.fill(Qt::transparent);
 		{
@@ -1870,8 +1855,9 @@ private:
 	path.cubicTo(c1X2, cY, c1X2, y1, c2X2, y1);
 	path.cubicTo(c1X3, y1, c1X3, cY, c2X3, cY);
 
-	result = QPixmap(
-		(QSizeF(kMarkerWidth * factor, descent) * ratio).toSize());
+	auto result = QImage(
+		(QSizeF(kMarkerWidth * factor, descent) * ratio).toSize(),
+		QImage::Format_ARGB32_Premultiplied);
 	result.setDevicePixelRatio(ratio);
 	result.fill(Qt::transparent);
 	{
@@ -1887,6 +1873,29 @@ private:
 		p.drawPath(path);
 	}
 
+	return result;
+}
+
+#ifndef QT_SPELLCHECK_UNDERLINE_FROM_CHROME
+// Kept in the cache of pixmaps, so that a run of any length is a filled
+// rectangle.
+[[nodiscard]] QPixmap MisspelledMarker(
+		const QColor &color,
+		qreal factor,
+		qreal descent,
+		qreal ratio) {
+	const auto key = u"ui_misspelled_%1_%2_%3_%4"_q
+		.arg(color.name(QColor::HexArgb))
+		.arg(factor)
+		.arg(descent)
+		.arg(ratio);
+	auto result = QPixmap();
+	if (!QPixmapCache::find(key, &result)) {
+		result = QPixmap::fromImage(
+			MisspelledMark(color, factor, descent, ratio),
+			Qt::ColorOnly);
+		QPixmapCache::insert(key, result);
+	}
 	return result;
 }
 #endif // !QT_SPELLCHECK_UNDERLINE_FROM_CHROME
