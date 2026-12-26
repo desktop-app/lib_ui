@@ -1168,6 +1168,11 @@ std::vector<LetterRect> String::countLetterRects(
 	return Renderer(*this).letterRects(range, request);
 }
 
+std::vector<QuotePlate> String::countQuotePlates(
+		const HighlightRectsRequest &request) const {
+	return Renderer(*this).quotePlates(request);
+}
+
 void String::draw(
 		QPainter &p,
 		int32 left,

@@ -259,6 +259,18 @@ struct LetterRect {
 	QRect rect;
 };
 
+// The ground of a quote or of a block of code, as draw() paints it.
+struct QuotePlate {
+	QRect rect;
+	bool pre = false;
+	bool expand = false;
+	bool collapse = false;
+
+	friend inline bool operator==(
+		const QuotePlate&,
+		const QuotePlate&) = default;
+};
+
 struct ProgressPens {
 	TextSelection range;
 	const QPen *current = nullptr;
@@ -276,6 +288,7 @@ struct PaintContext {
 	const style::TextPalette *palette = nullptr;
 	QuotePaintCache *pre = nullptr;
 	QuotePaintCache *blockquote = nullptr;
+	bool skipQuotePlates = false; // They are painted by the caller.
 	std::span<SpecialColor> colors;
 	SpoilerMessCache *spoiler = nullptr;
 	crl::time now = 0;
@@ -414,6 +427,8 @@ public:
 		const HighlightRectsRequest &request) const;
 	[[nodiscard]] std::vector<LetterRect> countLetterRects(
 		TextSelection range,
+		const HighlightRectsRequest &request) const;
+	[[nodiscard]] std::vector<QuotePlate> countQuotePlates(
 		const HighlightRectsRequest &request) const;
 
 	void draw(

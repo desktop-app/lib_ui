@@ -48,6 +48,8 @@ public:
 	[[nodiscard]] std::vector<LetterRect> letterRects(
 		TextSelection range,
 		const HighlightRectsRequest &request);
+	[[nodiscard]] std::vector<QuotePlate> quotePlates(
+		const HighlightRectsRequest &request);
 
 private:
 	static constexpr int kSpoilersRectsSize = 512;
@@ -227,6 +229,9 @@ private:
 	int _quoteLineTop = 0;
 	QuotePaintCache *_quotePreCache = nullptr;
 	QuotePaintCache *_quoteBlockquoteCache = nullptr;
+	std::vector<QuotePlate> *_quotePlates = nullptr;
+	int _quotePlateIndex = 0;
+	bool _skipQuotePlates = false;
 	bool _quotePreValid = false;
 	bool _quoteBlockquoteValid = false;
 
