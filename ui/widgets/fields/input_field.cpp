@@ -18,6 +18,7 @@
 #include "ui/basic_click_handlers.h"
 #include "ui/text/text_renderer.h" // kQuoteCollapsedLines
 #include "ui/widgets/fields/custom_field_object.h"
+#include "ui/widgets/fields/input_field_tags.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/emoji_config.h"
@@ -46,6 +47,9 @@
 #include <crl/crl_async.h>
 
 namespace Ui {
+
+using namespace FieldTags;
+
 namespace {
 
 constexpr auto kInstantReplaceRandomId = QTextFormat::UserProperty;
@@ -129,6 +133,10 @@ QVariant InputDocument::loadResource(int type, const QUrl &name) {
 	return result;
 }
 
+} // namespace
+
+namespace FieldTags {
+
 [[nodiscard]] bool IsNewline(QChar ch) {
 	return (ch == '\r')
 		|| (ch == '\n')
@@ -141,6 +149,10 @@ QVariant InputDocument::loadResource(int type, const QUrl &name) {
 [[nodiscard]] bool IsTagPre(QStringView tag) {
 	return tag.startsWith(kTagPre);
 }
+
+} // namespace FieldTags
+
+namespace {
 
 [[nodiscard]] bool IsUsernameChar(QChar ch) {
 	const auto code = ch.unicode();
@@ -175,6 +187,10 @@ QVariant InputDocument::loadResource(int type, const QUrl &name) {
 		? trimmed.mid(0, till).toString()
 		: QString();
 }
+
+} // namespace
+
+namespace FieldTags {
 
 [[nodiscard]] bool HtmlTextMatchesPlainTextStart(
 		const QString &htmlText,
@@ -274,6 +290,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	return !FindBlockTag(tag).isEmpty();
 }
 
+} // namespace FieldTags
+
+namespace {
+
 [[nodiscard]] bool HasSpoilerTag(QStringView tag) {
 	return ranges::contains(TextUtilities::SplitTags(tag), kTagSpoiler);
 }
@@ -284,11 +304,19 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	return IsTagPre(FindBlockTag(tag));
 }
 
+} // namespace
+
+namespace FieldTags {
+
 [[nodiscard]] QString WithBlockTagRemoved(QStringView tag) {
 	auto list = TextUtilities::SplitTags(tag);
 	list.erase(ranges::remove_if(list, IsBlockTag), list.end());
 	return list.isEmpty() ? QString() : TextUtilities::JoinTag(list);
 }
+
+} // namespace FieldTags
+
+namespace {
 
 [[nodiscard]] QTextBlock FindBlock(
 		not_null<QTextDocument*> document,
@@ -301,6 +329,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	}
 	return QTextBlock();
 }
+
+} // namespace
+
+namespace FieldTags {
 
 [[nodiscard]] TextWithTags ShiftLeftBlockTag(TextWithTags text) {
 	while (!text.tags.isEmpty() && text.tags.front().length <= 0) {
@@ -363,6 +395,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	return text;
 }
 
+} // namespace FieldTags
+
+namespace {
+
 [[nodiscard]] bool IsValidMarkdownLink(QStringView link) {
 	return (link.indexOf('.') >= 0) || (link.indexOf(':') >= 0);
 }
@@ -374,6 +410,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 [[nodiscard]] bool IsCustomDateLink(QStringView link) {
 	return link.startsWith(InputField::kCustomDateTagStart);
 }
+
+} // namespace
+
+namespace FieldTags {
 
 [[nodiscard]] bool IsEditableLinkTag(
 		QStringView tag,
@@ -420,6 +460,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	return TextUtilities::TagWithAdded(base, added);
 }
 
+} // namespace FieldTags
+
+namespace {
+
 [[nodiscard]] QString MakeUniqueCustomEmojiLink(QStringView link) {
 	if (!IsCustomEmojiLink(link)) {
 		return link.toString();
@@ -441,6 +485,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 [[nodiscard]] uint64 CustomEmojiIdFromLink(QStringView link) {
 	return InputField::CustomEmojiEntityData(link).toULongLong();
 }
+
+} // namespace
+
+namespace FieldTags {
 
 [[nodiscard]] QString CheckFullTextTag(
 		const TextWithTags &textWithTags,
@@ -522,6 +570,10 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	const auto m = expression.match(view);
 	return m.hasMatch() ? m.captured(1).toLower() : QString();
 }
+
+} // namespace FieldTags
+
+namespace {
 
 class RangeAccumulator {
 public:
@@ -1241,6 +1293,10 @@ void RemoveDocumentTags(
 	cursor.mergeCharFormat(format);
 }
 
+} // namespace
+
+namespace FieldTags {
+
 [[nodiscard]] QString TagWithoutCustomEmoji(QStringView tag) {
 	auto tags = TextUtilities::SplitTags(tag);
 	for (auto i = tags.begin(); i != tags.end();) {
@@ -1252,6 +1308,10 @@ void RemoveDocumentTags(
 	}
 	return TextUtilities::JoinTag(tags);
 }
+
+} // namespace FieldTags
+
+namespace {
 
 void RemoveCustomEmojiTag(
 		const style::InputField &st,
@@ -1304,6 +1364,10 @@ void ApplyTagFormat(QTextCharFormat &to, const QTextCharFormat &from) {
 	}
 	return -1;
 }
+
+} // namespace
+
+namespace FieldTags {
 
 [[nodiscard]] TextWithTags PrepareForInsert(TextWithTags data) {
 	auto &text = data.text;
@@ -1388,6 +1452,10 @@ void ApplyTagFormat(QTextCharFormat &to, const QTextCharFormat &from) {
 	}
 	return data;
 }
+
+} // namespace FieldTags
+
+namespace {
 
 [[nodiscard]] QString FullTag(
 		const QTextCharFormat &ch,

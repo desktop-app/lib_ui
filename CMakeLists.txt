@@ -243,6 +243,7 @@ PRIVATE
     ui/widgets/fields/formatting_across_blocks.cpp
     ui/widgets/fields/input_field.cpp
     ui/widgets/fields/input_field.h
+    ui/widgets/fields/input_field_tags.h
     ui/widgets/fields/input_method_commit.cpp
     ui/widgets/fields/masked_input_field.cpp
     ui/widgets/fields/masked_input_field.h
