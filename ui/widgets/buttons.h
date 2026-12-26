@@ -195,7 +195,7 @@ public:
 		TextWithEntities text;
 		bool fullRadius = false;
 	};
-	// None when it looks like more than its style with a text.
+	// None when it has more than its style and a text, maybe with emoji.
 	[[nodiscard]] std::optional<Drawn> drawn() const;
 	[[nodiscard]] rpl::producer<> drawnChanges() const;
 

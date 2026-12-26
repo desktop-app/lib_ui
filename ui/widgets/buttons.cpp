@@ -485,7 +485,6 @@ std::optional<RoundButton::Drawn> RoundButton::drawn() const {
 		&& (_fullWidthOverride >= 0)
 		&& _st.icon.empty()
 		&& _st.padding.isNull()
-		&& !_text.hasCustomEmoji()
 		&& !_text.hasLinks();
 	if (!plain) {
 		return std::nullopt;
