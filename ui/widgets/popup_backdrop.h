@@ -30,6 +30,10 @@ public:
 		// Of the whole window, if the backdrop is not Painted. The popup
 		// paints its content at full opacity then.
 		float64 opacity = 1.;
+
+		// Whether the system adds it. The popup paints its own along the
+		// menu when something with a shadow of its own is shown beside it.
+		bool shadow = true;
 	};
 
 	virtual ~PopupBackdrop() = default;

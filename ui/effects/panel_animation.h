@@ -101,8 +101,8 @@ public:
 	void setCurveWithoutSweep(anim::transition curve);
 
 	// The background is not a part of the final image, someone else shows
-	// it and fades it in: the frames are painted at full opacity, without
-	// a shadow, and the fade thins them out.
+	// it and fades it in: the frames are painted at full opacity, and the
+	// fade thins them out.
 	void setSeeThrough(bool seeThrough);
 
 	void start();

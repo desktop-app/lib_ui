@@ -301,14 +301,20 @@ QMargins PopupMenu::shadowExtend() const {
 	return window ? QMargins() : _boxShadow.extend();
 }
 
+bool PopupMenu::ownShadow() const {
+	return !seeThrough() || !_additionalMenuPadding.isNull();
+}
+
 void PopupMenu::refreshBackdrop() {
 	// One backdrop at a time changes the native window.
 	_backdrop = nullptr;
 	if (_useTransparency) {
 		_backdrop = Integration::Instance().createPopupBackdrop(this);
 	}
-	if (seeThrough() && !_additionalMenuPadding.isNull()) {
-		// Something else is shown there, with a shadow of its own.
+	if (_backdrop
+		&& (_backdrop->kind() == PopupBackdropKind::Window)
+		&& !_additionalMenuPadding.isNull()) {
+		// Something else is shown there, it would be below that as well.
 		_backdrop = nullptr;
 	}
 	_menu->setSeeThrough(_backdrop != nullptr);
@@ -337,6 +343,7 @@ void PopupMenu::updateBackdrop(const QRect &shown, float64 opacity) {
 			.shown = shown,
 			.radius = _frame.radius,
 			.opacity = opacity,
+			.shadow = !ownShadow(),
 		});
 	}
 }
@@ -402,7 +409,7 @@ void PopupMenu::updateRoundingOverlay() {
 		auto hq = PainterHighQualityEnabler(p);
 		p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
 		_roundRect.paint(p, _inner, RectPart::AllCorners);
-		if (!_grabbingForPanelAnimation && !seeThrough()) {
+		if (!_grabbingForPanelAnimation && ownShadow()) {
 			p.setCompositionMode(QPainter::CompositionMode_SourceOver);
 			_boxShadow.paint(p, _inner, _frame.radius);
 		}
@@ -1073,6 +1080,7 @@ void PopupMenu::prepareShowAnimation() {
 		_showAnimation->setCurveWithoutSweep(_appear.curve);
 	}
 	_showAnimation->setSeeThrough(seeThrough());
+	_showAnimation->setSkipShadow(!ownShadow());
 	_showAnimation->setFinalImage(std::move(cache), QRect(_inner.topLeft() * pixelRatio, _inner.size() * pixelRatio), _frame.radius);
 	if (_useTransparency) {
 		_showAnimation->setCornerMasks(Images::CornersMask(_frame.radius));

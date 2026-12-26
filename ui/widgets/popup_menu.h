@@ -239,6 +239,7 @@ private:
 	void updateBackdrop(const QRect &shown, float64 opacity);
 	[[nodiscard]] bool seeThrough() const;
 	[[nodiscard]] QMargins shadowExtend() const;
+	[[nodiscard]] bool ownShadow() const;
 	[[nodiscard]] ShowState prepareShowState(
 		const PanelAnimation::PaintState &state) const;
 

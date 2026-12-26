@@ -214,7 +214,7 @@ void PanelAnimation::setFinalImage(
 	setWidthDuration();
 	setHeightDuration();
 	setAlphaDuration();
-	if (!_skipShadow && !_seeThrough) {
+	if (!_skipShadow) {
 		setShadow(_st.shadow, _cornerRadius);
 	}
 
