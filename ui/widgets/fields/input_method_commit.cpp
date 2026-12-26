@@ -152,4 +152,24 @@ bool InputField::InputMethodCommit::Perform(
 	return true;
 }
 
+bool InputField::InputMethodCommit::Finish(
+		const base::weak_qptr<InputField> &field) {
+	if (!field) {
+		return false;
+	}
+	field->_inInputMethodEvent = false;
+	if (base::take(field->_contentsChangePending)) {
+		const auto edit = field->rawTextEdit();
+		const auto size = edit->size();
+		field->handleContentsChanged();
+		if (field && edit->size() != size) {
+			// Qt has scrolled to the caret and kept its x in the old size.
+			auto cursor = edit->textCursor();
+			cursor.setVerticalMovementX(-1);
+			edit->setTextCursor(cursor);
+		}
+	}
+	return bool(field);
+}
+
 } // namespace Ui

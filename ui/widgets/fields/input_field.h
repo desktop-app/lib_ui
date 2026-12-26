@@ -8,6 +8,7 @@
 
 #include "base/flat_set.h"
 #include "base/timer.h"
+#include "base/weak_qptr.h"
 #include "ui/emoji_config.h"
 #include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
@@ -474,6 +475,7 @@ private:
 			not_null<QTextEdit*> edit,
 			not_null<QInputMethodEvent*> e,
 			Fn<void(not_null<QInputMethodEvent*>)> forward);
+		static bool Finish(const base::weak_qptr<InputField> &field);
 	};
 	struct ContentsChange {
 		[[nodiscard]] static bool Compose(
@@ -722,6 +724,8 @@ private:
 	bool _performingUndoRedo = false;
 	bool _insertedTagsDelayClear = false;
 	bool _inHeightCheck = false;
+	bool _inInputMethodEvent = false;
+	bool _contentsChangePending = false;
 
 	bool _customUpDown = false;
 

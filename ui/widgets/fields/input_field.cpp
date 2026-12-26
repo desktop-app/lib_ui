@@ -4158,6 +4158,10 @@ void InputField::documentContentsChanged(
 			textCursor().setBlockFormat(PrepareBlockFormat(_st));
 		}
 		updateRootFrameFormat();
+		if (chopped > 0 && !insertPosition) {
+			// Qt drops the first block layout for an empty change at start.
+			document->markContentsDirty(0, 1);
+		}
 		_correcting = false;
 		QTextCursor(document).endEditBlock();
 		publish = ContentsChange::Compose(
@@ -4250,6 +4254,10 @@ void InputField::chopByMaxLength(int insertPosition, int insertLength) {
 }
 
 void InputField::handleContentsChanged() {
+	_contentsChangePending = _inInputMethodEvent;
+	if (_contentsChangePending) {
+		return;
+	}
 	setErrorShown(false);
 	if (!_committingMarkdownReplacement) {
 		_reverseMarkdownReplacement = false;
@@ -4277,8 +4285,8 @@ void InputField::handleContentsChanged() {
 		if (!weak) {
 			return;
 		}
-		checkContentHeight();
 	}
+	checkContentHeight();
 	startPlaceholderAnimation();
 	if (_lastTextWithTags.text.isEmpty()) {
 		if (const auto object = _customObject.get()) {
@@ -5084,12 +5092,16 @@ void InputField::inputMethodEventInner(QInputMethodEvent *e) {
 	if (InputMethodCommit::Paste(this, e)) {
 		return;
 	}
+	const auto weak = base::make_weak(this);
 	if (!e->commitString().isEmpty()) {
 		if (Emoji::Find(e->commitString(), nullptr)) {
 			// Finalize the active IME composition in the underlying QTextEdit.
 			// See https://github.com/telegramdesktop/tdesktop/issues/29806
 			auto clear = QInputMethodEvent();
+			_inHeightCheck = true; // It is checked after the insertion.
 			_inner->QTextEdit::inputMethodEvent(&clear);
+			_inHeightCheck = false;
+			_contentsChangePending = true;
 
 			if (!_lastPreEditText.isEmpty()) {
 				_lastPreEditText = QString();
@@ -5099,20 +5111,23 @@ void InputField::inputMethodEventInner(QInputMethodEvent *e) {
 			auto mimeData = QMimeData();
 			mimeData.setText(e->commitString());
 			InputField::insertFromMimeDataInner(&mimeData);
+			InputMethodCommit::Finish(weak);
 			return;
 		}
 	}
 	const auto text = e->commitString();
-	const auto weak = base::make_weak(this);
 	const auto forward = [&](not_null<QInputMethodEvent*> event) {
 		_inputMethodCommit = event->commitString();
 		_inner->QTextEdit::inputMethodEvent(event);
 		return weak && base::take(_inputMethodCommit).has_value();
 	};
 	_inputMethodCommit = std::nullopt;
-	if (InputMethodCommit::Perform(_inner.get(), e, forward)
-		? bool(weak)
-		: forward(e)) {
+
+	// A commit changes the layout in steps, only the last one is handled.
+	_inInputMethodEvent = true;
+	const auto handled = InputMethodCommit::Perform(_inner.get(), e, forward)
+		|| forward(e);
+	if (InputMethodCommit::Finish(weak) && handled) {
 		if (!processMarkdownReplaces(text)) {
 			processInstantReplaces(text);
 		}
