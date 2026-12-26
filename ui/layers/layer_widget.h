@@ -51,6 +51,14 @@ struct BoxSurround {
 		const BoxSurround &) = default;
 };
 
+// A piece of what lies under the layers: a plain st::layerBg in |rect|,
+// or what |paint| does in coordinates of the layer stack.
+struct LayersGroundPart {
+	QRect rect;
+	float64 opacity = 1.;
+	Fn<void(QPainter &p)> paint;
+};
+
 // Delegate the BoxLayerWidget queries for higher-level layer-stack concerns:
 // style overrides, nested box showing, layer hiding, popup outer container.
 // Implemented by LayerStackWidget for embedded usage and by standalone
@@ -225,6 +233,12 @@ public:
 	bool closeCurrentByBackButton();
 	void setHideByBackgroundClick(bool hide);
 	void removeBodyCache();
+
+	// Called while the ground is painted, instead of painting it, with all
+	// parts from the lowest one. Children of the ground come right after.
+	using PaintGround = Fn<void(std::vector<LayersGroundPart> &&parts)>;
+	void setGroundPaintedOutside(PaintGround paint);
+	[[nodiscard]] not_null<RpWidget*> groundWidget();
 
 	// If you need to divide animated hideAll().
 	void hideAllAnimatedPrepare();

@@ -48,6 +48,9 @@ public:
 		AppearMotion appear = {});
 	void skipAnimation(Action action, crl::time duration = 0);
 	void finishAnimating();
+	void setPaintedOutside(PaintGround paint) {
+		_paintOutside = std::move(paint);
+	}
 
 	bool animating() const {
 		return _a_mainMenuShown.animating() || _a_specialLayerShown.animating() || _a_layerShown.animating() || (_layerShown && _a_layerPlaced.animating());
@@ -68,6 +71,12 @@ private:
 	void animationCallback();
 	[[nodiscard]] const BoxShadow *layerShadow();
 
+	[[nodiscard]] std::vector<LayersGroundPart> parts();
+	void paintSpecialLayerShadow(QPainter &p, QRect box);
+	void paintLayerCache(QPainter &p, QRect box, const QPixmap &cache);
+	void paintMainMenuCache(QPainter &p, int right, const QPixmap &cache);
+
+	PaintGround _paintOutside;
 	BoxSurround _surround;
 	std::unique_ptr<BoxShadow> _layerShadow;
 	QPixmap _bodyCache;
@@ -280,17 +289,20 @@ void LayerStackWidget::BackgroundWidget::setLayerBoxes(const QRect &specialLayer
 	update();
 }
 
-void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
-	auto p = QPainter(this);
-
-	_inPaintEvent = true;
-	auto guard = gsl::finally([this] {
-		_inPaintEvent = false;
-		crl::on_main(this, [=] { checkIfDone(); });
-	});
+auto LayerStackWidget::BackgroundWidget::parts()
+-> std::vector<LayersGroundPart> {
+	auto result = std::vector<LayersGroundPart>();
+	const auto add = [&](float64 opacity, Fn<void(QPainter&)> paint) {
+		result.push_back({ .opacity = opacity, .paint = std::move(paint) });
+	};
+	const auto fill = [&](float64 opacity, QRect rect) {
+		result.push_back({ .rect = rect, .opacity = opacity });
+	};
 
 	if (!_bodyCache.isNull()) {
-		p.drawPixmap(0, 0, _bodyCache);
+		add(1., [cache = _bodyCache](QPainter &p) {
+			p.drawPixmap(0, 0, cache);
+		});
 	}
 
 	auto specialLayerBox = _specialLayerCache.isNull() ? _specialLayerBox : _specialLayerCacheBox;
@@ -311,38 +323,32 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 	auto specialLayerOpacity = _a_specialLayerShown.value(_specialLayerShown ? 1. : 0.);
 	auto layerOpacity = _a_layerShown.value(_layerShown ? 1. : 0.);
 	if (bgOpacity == 0.) {
-		return;
+		return result;
 	}
 
-	p.setOpacity(bgOpacity);
 	auto overSpecialOpacity = (layerOpacity * specialLayerOpacity);
 	auto bg = myrtlrect(mainMenuRight, 0, width() - mainMenuRight, height());
 
 	if (_mainMenuCache.isNull() && mainMenuRight > 0) {
 		// All cache images are taken together with their shadows,
 		// so we paint shadow only when there is no cache.
-		Ui::Shadow::paint(p, myrtlrect(0, 0, mainMenuRight, height()), width(), st::boxRoundShadow, RectPart::Right);
+		const auto menu = myrtlrect(0, 0, mainMenuRight, height());
+		add(bgOpacity, [=, this](QPainter &p) {
+			Ui::Shadow::paint(
+				p,
+				menu,
+				width(),
+				st::boxRoundShadow,
+				RectPart::Right);
+		});
 	}
 
 	if (_specialLayerCache.isNull() && !specialLayerBox.isEmpty()) {
 		// All cache images are taken together with their shadows,
 		// so we paint shadow only when there is no cache.
-		auto sides = RectPart::Left | RectPart::Right;
-		auto topCorners = (specialLayerBox.y() > 0);
-		auto bottomCorners = (specialLayerBox.y() + specialLayerBox.height() < height());
-		if (topCorners) {
-			sides |= RectPart::Top;
-		}
-		if (bottomCorners) {
-			sides |= RectPart::Bottom;
-		}
-		if (topCorners || bottomCorners) {
-			p.setClipRegion(QRegion(rect()) - specialLayerBox.marginsRemoved(QMargins(st::boxRadius, 0, st::boxRadius, 0)) - specialLayerBox.marginsRemoved(QMargins(0, st::boxRadius, 0, st::boxRadius)));
-		}
-		Ui::Shadow::paint(p, specialLayerBox, width(), st::boxRoundShadow, Ui::SpecialLayerShadowCorners(), sides);
-		if (topCorners || bottomCorners) {
-			p.setClipping(false);
-		}
+		add(bgOpacity, [=, this](QPainter &p) {
+			paintSpecialLayerShadow(p, specialLayerBox);
+		});
 	}
 
 	if (!layerBox.isEmpty() && !_specialLayerCache.isNull() && overSpecialOpacity < bgOpacity) {
@@ -353,74 +359,153 @@ void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
 		// rect above its cache with alpha_current opacity.
 		const auto region = QRegion(bg) - specialLayerBox;
 		for (const auto &rect : region) {
-			p.fillRect(rect, st::layerBg);
+			fill(bgOpacity, rect);
 		}
-		p.setOpacity((bgOpacity - overSpecialOpacity) / (1. - (overSpecialOpacity * st::layerBg->c.alphaF())));
-		p.fillRect(specialLayerBox, st::layerBg);
-		p.setOpacity(bgOpacity);
+		fill(
+			((bgOpacity - overSpecialOpacity)
+				/ (1. - (overSpecialOpacity * st::layerBg->c.alphaF()))),
+			specialLayerBox);
 	} else {
-		p.fillRect(bg, st::layerBg);
+		fill(bgOpacity, bg);
 	}
 
 	if (!_specialLayerCache.isNull() && specialLayerOpacity > 0) {
-		p.setOpacity(specialLayerOpacity);
-		auto cacheLeft = specialLayerBox.x() - st::boxRoundShadow.extend.left();
-		auto cacheTop = specialLayerBox.y() - (specialLayerBox.y() > 0 ? st::boxRoundShadow.extend.top() : 0);
-		Ui::DrawPixmapLeft(
-			p,
-			cacheLeft,
-			cacheTop,
-			width(),
-			_specialLayerCache);
+		const auto position = QPoint(
+			specialLayerBox.x() - st::boxRoundShadow.extend.left(),
+			(specialLayerBox.y()
+				- (specialLayerBox.y() > 0
+					? st::boxRoundShadow.extend.top()
+					: 0)));
+		const auto cache = _specialLayerCache;
+		add(specialLayerOpacity, [=, this](QPainter &p) {
+			Ui::DrawPixmapLeft(p, position, width(), cache);
+		});
 	}
 	if (!layerBox.isEmpty()) {
 		if (!_specialLayerCache.isNull()) {
-			p.setOpacity(overSpecialOpacity);
-			p.fillRect(specialLayerBox, st::layerBg);
+			fill(overSpecialOpacity, specialLayerBox);
 		}
 		if (_layerCache.isNull()) {
-			p.setOpacity(layerOpacity);
-			if (const auto shadow = layerShadow()) {
-				shadow->paint(p, layerBox, _surround.radius);
-			} else {
-				Ui::Shadow::paint(p, layerBox, width(), st::boxRoundShadow);
-			}
+			add(layerOpacity, [=, this](QPainter &p) {
+				if (const auto shadow = layerShadow()) {
+					shadow->paint(p, layerBox, _surround.radius);
+				} else {
+					Ui::Shadow::paint(
+						p,
+						layerBox,
+						width(),
+						st::boxRoundShadow);
+				}
+			});
 		}
 	}
 	if (!_layerCache.isNull() && layerOpacity > 0) {
-		p.setOpacity(layerOpacity);
-		const auto shadow = layerShadow();
-		const auto extend = shadow
-			? shadow->extend()
-			: st::boxRoundShadow.extend;
-		p.save();
-		if (_a_layerPlaced.animating()) {
-			const auto left = 1. - _a_layerPlaced.value(1.);
-			const auto scale = 1. - (1. - _appear.startScale) * left;
-			const auto center = QRectF(layerBox).center();
-			p.setRenderHint(QPainter::SmoothPixmapTransform);
-			p.translate(center + QPointF(0., _appear.startLower * left));
-			p.scale(scale, scale);
-			p.translate(-center);
-		}
-		Ui::DrawPixmapLeft(
-			p,
-			layerBox.topLeft() - QPoint(extend.left(), extend.top()),
-			width(),
-			_layerCache);
-		p.restore();
+		add(layerOpacity, [=, this, cache = _layerCache](QPainter &p) {
+			paintLayerCache(p, layerBox, cache);
+		});
 	}
 	if (!_mainMenuCache.isNull() && mainMenuRight > 0) {
-		p.setOpacity(1.);
-		auto shownWidth = mainMenuRight + st::boxRoundShadow.extend.right();
-		auto sourceWidth = shownWidth * style::DevicePixelRatio();
-		auto sourceRect = style::rtlrect(_mainMenuCache.width() - sourceWidth, 0, sourceWidth, _mainMenuCache.height(), _mainMenuCache.width());
-		Ui::DrawPixmapLeft(
-			p,
-			QRect(0, 0, shownWidth, height()),
-			width(),
-			_mainMenuCache,
-			sourceRect);
+		add(1., [=, this, cache = _mainMenuCache](QPainter &p) {
+			paintMainMenuCache(p, mainMenuRight, cache);
+		});
+	}
+	return result;
+}
+
+void LayerStackWidget::BackgroundWidget::paintSpecialLayerShadow(
+		QPainter &p,
+		QRect box) {
+	auto sides = RectPart::Left | RectPart::Right;
+	auto topCorners = (box.y() > 0);
+	auto bottomCorners = (box.y() + box.height() < height());
+	if (topCorners) {
+		sides |= RectPart::Top;
+	}
+	if (bottomCorners) {
+		sides |= RectPart::Bottom;
+	}
+	p.save();
+	if (topCorners || bottomCorners) {
+		const auto radius = st::boxRadius;
+		p.setClipRegion(QRegion(rect())
+			- box.marginsRemoved(QMargins(radius, 0, radius, 0))
+			- box.marginsRemoved(QMargins(0, radius, 0, radius)));
+	}
+	Ui::Shadow::paint(
+		p,
+		box,
+		width(),
+		st::boxRoundShadow,
+		Ui::SpecialLayerShadowCorners(),
+		sides);
+	p.restore();
+}
+
+void LayerStackWidget::BackgroundWidget::paintLayerCache(
+		QPainter &p,
+		QRect box,
+		const QPixmap &cache) {
+	const auto shadow = layerShadow();
+	const auto extend = shadow
+		? shadow->extend()
+		: st::boxRoundShadow.extend;
+	p.save();
+	if (_a_layerPlaced.animating()) {
+		const auto left = 1. - _a_layerPlaced.value(1.);
+		const auto scale = 1. - (1. - _appear.startScale) * left;
+		const auto center = QRectF(box).center();
+		p.setRenderHint(QPainter::SmoothPixmapTransform);
+		p.translate(center + QPointF(0., _appear.startLower * left));
+		p.scale(scale, scale);
+		p.translate(-center);
+	}
+	Ui::DrawPixmapLeft(
+		p,
+		box.topLeft() - QPoint(extend.left(), extend.top()),
+		width(),
+		cache);
+	p.restore();
+}
+
+void LayerStackWidget::BackgroundWidget::paintMainMenuCache(
+		QPainter &p,
+		int right,
+		const QPixmap &cache) {
+	auto shownWidth = right + st::boxRoundShadow.extend.right();
+	auto sourceWidth = shownWidth * style::DevicePixelRatio();
+	auto sourceRect = style::rtlrect(cache.width() - sourceWidth, 0, sourceWidth, cache.height(), cache.width());
+	Ui::DrawPixmapLeft(
+		p,
+		QRect(0, 0, shownWidth, height()),
+		width(),
+		cache,
+		sourceRect);
+}
+
+void LayerStackWidget::BackgroundWidget::paintEvent(QPaintEvent *e) {
+	_inPaintEvent = true;
+	auto guard = gsl::finally([this] {
+		_inPaintEvent = false;
+		crl::on_main(this, [=] { checkIfDone(); });
+	});
+
+	auto list = parts();
+	const auto shown = (_a_shown.value(isShown() ? 1. : 0.) > 0.);
+	if (_paintOutside) {
+		_paintOutside(std::move(list));
+	} else {
+		auto p = QPainter(this);
+		for (const auto &part : list) {
+			p.setOpacity(part.opacity);
+			if (part.paint) {
+				part.paint(p);
+			} else {
+				p.fillRect(part.rect, st::layerBg);
+			}
+		}
+	}
+	if (!shown) {
+		return;
 	}
 	if (!_repaintIssued && !_a_shown.animating()) {
 		_repaintIssued = true;
@@ -716,6 +801,14 @@ void LayerStackWidget::updateLayerBoxes() {
 		: QRect();
 	_background->setLayerBoxes(specialLayerBox, layerBox);
 	update();
+}
+
+void LayerStackWidget::setGroundPaintedOutside(PaintGround paint) {
+	_background->setPaintedOutside(std::move(paint));
+}
+
+not_null<RpWidget*> LayerStackWidget::groundWidget() {
+	return _background.data();
 }
 
 void LayerStackWidget::finishAnimating() {
