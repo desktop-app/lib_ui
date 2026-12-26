@@ -194,7 +194,9 @@ void ForceFullRepaintSync(not_null<QWidget*> widget) {
 	ForceFullRepaint(widget);
 	const auto weak = base::make_weak(widget.get());
 	QEvent e(QEvent::UpdateRequest);
-	QGuiApplication::sendEvent(widget, &e);
+
+	// sendEvent() would run the main queue, it may delete the widget.
+	static_cast<QObject*>(widget.get())->event(&e);
 	if (!weak) {
 		return;
 	}
