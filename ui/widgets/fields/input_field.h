@@ -232,7 +232,8 @@ public:
 	[[nodiscard]] TextWithTags getTextWithTagsPart(
 		int start,
 		int end = -1) const;
-	[[nodiscard]] TextWithTags getTextWithAppliedMarkdown() const;
+	[[nodiscard]] TextWithTags getTextWithAppliedMarkdown(
+		QStringView originalText = {}) const;
 	void insertTag(const QString &text, QString tagId = QString());
 	[[nodiscard]] bool empty() const {
 		return _lastTextWithTags.text.isEmpty();
@@ -543,7 +544,8 @@ private:
 		int end,
 		TagList &outTagsList,
 		bool &outTagsChanged,
-		std::vector<MarkdownTag> *outMarkdownTags = nullptr) const;
+		std::vector<MarkdownTag> *outMarkdownTags = nullptr,
+		bool *outQuoteCandidate = nullptr) const;
 
 	// After any characters added we must postprocess them. This includes:
 	// 1. Replacing font family to semibold for ~ characters, if we used Open Sans 13px.
@@ -557,6 +559,7 @@ private:
 	void chopByMaxLength(int insertPosition, int insertLength);
 	void performUndoRedo(bool redo);
 
+	[[nodiscard]] TextWithTags applyMarkdownTags() const;
 	bool processMarkdownReplaces(const QString &appended);
 	//bool processMarkdownReplace(const QString &tag);
 	void addMarkdownActions(not_null<QMenu*> menu, QContextMenuEvent *e);
@@ -675,6 +678,7 @@ private:
 	Fn<void(QString now, Fn<void(QString)> save)> _editLanguageCallback;
 	TextWithTags _lastTextWithTags;
 	std::vector<MarkdownTag> _lastMarkdownTags;
+	bool _hasQuoteCandidate = false;
 	bool _committingMarkdownReplacement = false;
 	QString _lastPreEditText;
 	std::optional<QString> _inputMethodCommit;

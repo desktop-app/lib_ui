@@ -241,6 +241,8 @@ PRIVATE
     ui/widgets/fields/input_field.cpp
     ui/widgets/fields/input_field.h
     ui/widgets/fields/input_method_commit.cpp
+    ui/widgets/fields/markdown_blockquotes.cpp
+    ui/widgets/fields/markdown_blockquotes.h
     ui/widgets/fields/masked_input_field.cpp
     ui/widgets/fields/masked_input_field.h
     ui/widgets/fields/number_input.cpp

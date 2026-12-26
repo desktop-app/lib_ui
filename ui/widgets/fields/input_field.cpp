@@ -7,36 +7,38 @@
 #include "ui/widgets/fields/input_field.h"
 
 #include "base/platform/base_platform_info.h"
-#include "base/qt_signal_producer.h"
 #include "base/qt/qt_common_adapters.h"
 #include "base/invoke_queued.h"
+#include "base/qt_signal_producer.h"
 #include "base/random.h"
-#include "ui/platform/ui_platform_utility.h"
 #include "emoji_suggestions_helper.h"
+#include "styles/palette.h"
+#include "ui/platform/ui_platform_utility.h"
 #include "ui/text/text.h"
 #include "ui/text/text_html_tags.h"
-#include "ui/basic_click_handlers.h"
 #include "ui/text/text_renderer.h" // kQuoteCollapsedLines
 #include "ui/widgets/fields/custom_field_object.h"
+#include "ui/widgets/fields/markdown_blockquotes.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/basic_click_handlers.h"
 #include "ui/emoji_config.h"
-#include "ui/ui_utility.h"
+#include "ui/integration.h"
 #include "ui/painter.h"
 #include "ui/qt_object_factory.h"
-#include "ui/integration.h"
 #include "ui/screen_reader_mode.h"
-#include "styles/style_widgets.h"
-#include "styles/palette.h"
+#include "ui/ui_utility.h"
 
-#include <QtCore/QtMath>
+#include "styles/style_widgets.h"
+
 #include <QtCore/QMimeData>
 #include <QtCore/QRegularExpression>
+#include <QtCore/QtMath>
 #include <QtGui/QClipboard>
-#include <QtGui/QTextBlock>
-#include <QtGui/QTextDocumentFragment>
 #include <QtGui/QPixmapCache>
 #include <QtGui/QRawFont>
+#include <QtGui/QTextBlock>
+#include <QtGui/QTextDocumentFragment>
 #include <QtWidgets/QApplication>
 #include <QtWidgets/QCommonStyle>
 #include <QtWidgets/QMenu>
@@ -136,6 +138,13 @@ QVariant InputDocument::loadResource(int type, const QUrl &name) {
 		|| (ch == QChar(0xfdd1)) // QTextEndOfFrame
 		|| (ch == QChar(QChar::ParagraphSeparator))
 		|| (ch == QChar(QChar::LineSeparator));
+}
+
+[[nodiscard]] bool MayStartBlockquote(QStringView text) {
+	if (text.startsWith(u'\\')) {
+		text = text.mid(1);
+	}
+	return text.startsWith(u'>') && (text.size() == 1 || text[1] == u' ');
 }
 
 [[nodiscard]] bool IsTagPre(QStringView tag) {
@@ -2327,8 +2336,9 @@ void InputField::setInstantReplacesEnabled(
 }
 
 void InputField::setMarkdownReplacesEnabled(bool enabled) {
-	setMarkdownReplacesEnabled(
-		rpl::single(MarkdownEnabledState{ MarkdownEnabled() }));
+	setMarkdownReplacesEnabled(rpl::single(enabled
+		? MarkdownEnabledState{ MarkdownEnabled() }
+		: MarkdownEnabledState{ MarkdownDisabled() }));
 }
 
 void InputField::setMarkdownReplacesEnabled(
@@ -3413,8 +3423,10 @@ QString InputField::getTextPart(
 		int end,
 		TagList &outTagsList,
 		bool &outTagsChanged,
-		std::vector<MarkdownTag> *outMarkdownTags) const {
-	Expects((start == 0 && end < 0) || outMarkdownTags == nullptr);
+		std::vector<MarkdownTag> *outMarkdownTags,
+		bool *outQuoteCandidate) const {
+	Expects((start == 0 && end < 0)
+		|| (!outMarkdownTags && !outQuoteCandidate));
 
 	if (end >= 0 && end <= start) {
 		outTagsChanged = !outTagsList.isEmpty();
@@ -3435,6 +3447,7 @@ QString InputField::getTextPart(
 	}
 
 	auto lastTag = QString();
+	auto quoteCandidate = false;
 	TagAccumulator tagAccumulator(outTagsList);
 	MarkdownTagAccumulator markdownTagAccumulator(outMarkdownTags);
 	const auto newline = outMarkdownTags ? QString(1, '\n') : QString();
@@ -3522,12 +3535,15 @@ QString InputField::getTextPart(
 				}
 			}
 
+			quoteCandidate = quoteCandidate || MayStartBlockquote(text);
 			auto begin = text.data();
 			auto ch = begin;
 			auto adjustedLength = text.size();
 			for (const auto end = begin + text.size(); ch != end; ++ch) {
 				if (IsNewline(*ch) && ch->unicode() != '\r') {
 					*ch = QLatin1Char('\n');
+					quoteCandidate = quoteCandidate
+						|| MayStartBlockquote(QStringView(ch + 1, end));
 				} else switch (ch->unicode()) {
 				case QChar::ObjectReplacementCharacter: {
 					if (ch > begin) {
@@ -3593,6 +3609,9 @@ QString InputField::getTextPart(
 	tagAccumulator.finish();
 	markdownTagAccumulator.finish();
 
+	if (outQuoteCandidate) {
+		*outQuoteCandidate = quoteCandidate;
+	}
 	outTagsChanged = tagAccumulator.changed();
 	return result;
 }
@@ -4245,7 +4264,8 @@ void InputField::handleContentsChanged() {
 		((_markdownEnabledState.typedTagsEnabled()
 			|| _markdownEnabledState.instantTagsEnabled())
 			? &_lastMarkdownTags
-			: nullptr));
+			: nullptr),
+		&_hasQuoteCandidate);
 
 	//highlightMarkdown();
 	refreshSpoilerOverlay();
@@ -4456,11 +4476,23 @@ TextWithTags InputField::getTextWithTagsPart(int start, int end) const {
 	return result;
 }
 
-TextWithTags InputField::getTextWithAppliedMarkdown() const {
-	if (!_markdownEnabledState.typedTagsEnabled()
-		|| _lastMarkdownTags.empty()) {
+TextWithTags InputField::getTextWithAppliedMarkdown(
+		QStringView originalText) const {
+	if (!_markdownEnabledState.typedTagsEnabled()) {
 		return getTextWithTags();
 	}
+	auto result = _lastMarkdownTags.empty()
+		? getTextWithTags()
+		: applyMarkdownTags();
+	if (_hasQuoteCandidate
+		&& _mode == Mode::MultiLine
+		&& _markdownEnabledState.enabledForTag(kTagBlockquote)) {
+		return ApplyMarkdownBlockquotes(std::move(result), originalText);
+	}
+	return result;
+}
+
+TextWithTags InputField::applyMarkdownTags() const {
 	const auto &originalText = _lastTextWithTags.text;
 	const auto &originalTags = _lastTextWithTags.tags;
 
