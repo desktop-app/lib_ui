@@ -53,6 +53,10 @@ void DropdownMenu::init() {
 	hide();
 }
 
+void DropdownMenu::seeThroughChanged(bool seeThrough) {
+	_menu->setSeeThrough(seeThrough);
+}
+
 not_null<Menu::ItemBase*> DropdownMenu::addAction(
 		base::unique_qptr<Menu::ItemBase> widget) {
 	return _menu->addAction(std::move(widget));

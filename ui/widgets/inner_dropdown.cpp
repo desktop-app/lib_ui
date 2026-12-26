@@ -6,10 +6,12 @@
 //
 #include "ui/widgets/inner_dropdown.h"
 
+#include "ui/widgets/popup_backdrop.h"
 #include "ui/widgets/scroll_area.h"
 #include "ui/widgets/shadow.h"
 #include "ui/effects/panel_animation.h"
 #include "ui/image/image_prepare.h"
+#include "ui/integration.h"
 #include "ui/ui_utility.h"
 
 namespace Ui {
@@ -44,6 +46,8 @@ InnerDropdown::InnerDropdown(
 		leaveEvent(nullptr);
 	}, lifetime());
 }
+
+InnerDropdown::~InnerDropdown() = default;
 
 QPointer<RpWidget> InnerDropdown::doSetOwnedWidget(
 		object_ptr<RpWidget> widget) {
@@ -88,6 +92,7 @@ void InnerDropdown::resizeToContent() {
 }
 
 void InnerDropdown::resizeEvent(QResizeEvent *e) {
+	updateBackdrop();
 	_scroll->setGeometry(
 		rect().marginsRemoved(_st.padding).marginsRemoved(_st.scrollMargin));
 	if (auto widget = static_cast<RpWidget*>(_scroll->widget())) {
@@ -127,6 +132,38 @@ void InnerDropdown::paintEvent(QPaintEvent *e) {
 		if (!_cache.isNull()) _cache = QPixmap();
 		const auto inner = rect().marginsRemoved(_st.padding);
 		_boxShadow.paint(p, inner, st::innerDropdownRadius);
+		paintGround(p);
+	}
+}
+
+void InnerDropdown::refreshBackdrop() {
+	// It has no window of its own, so nothing of the system is below it.
+	_backdrop = nullptr;
+	_backdrop = Integration::Instance().createPopupBackdrop(this);
+	if (_backdrop && _backdrop->kind() != PopupBackdropKind::Painted) {
+		_backdrop = nullptr;
+	}
+	seeThroughChanged(_backdrop != nullptr);
+	updateBackdrop();
+}
+
+void InnerDropdown::updateBackdrop() {
+	if (_backdrop) {
+		_backdrop->update({
+			.shown = rect().marginsRemoved(_st.padding),
+			.radius = st::innerDropdownRadius,
+		});
+	}
+}
+
+void InnerDropdown::paintGround(QPainter &p) {
+	const auto inner = rect().marginsRemoved(_st.padding);
+	if (_backdrop) {
+		_backdrop->paint(p, {
+			.shown = inner,
+			.radius = st::innerDropdownRadius,
+		});
+	} else {
 		_roundRect.paint(p, inner);
 	}
 }
@@ -239,6 +276,7 @@ void InnerDropdown::hideFast() {
 }
 
 void InnerDropdown::saveFocusWidgetAndShow() {
+	refreshBackdrop();
 	_savedFocusWidget = window()->focusWidget();
 	show();
 }
@@ -333,6 +371,10 @@ void InnerDropdown::startShowAnimation() {
 
 		const auto pixelRatio = style::DevicePixelRatio();
 		_showAnimation = std::make_unique<PanelAnimation>(_st.animation, _origin);
+		if (_backdrop) {
+			// The sweep has the color of a menu that isn't seen through.
+			_showAnimation->setCurveWithoutSweep(anim::easeOutCirc);
+		}
 		auto inner = rect().marginsRemoved(_st.padding);
 		_showAnimation->setFinalImage(std::move(cache), QRect(inner.topLeft() * pixelRatio, inner.size() * pixelRatio), st::innerDropdownRadius);
 		_showAnimation->setCornerMasks(
@@ -351,7 +393,7 @@ QImage InnerDropdown::grabForPanelAnimation() {
 	result.fill(Qt::transparent);
 	{
 		QPainter p(&result);
-		_roundRect.paint(p, rect().marginsRemoved(_st.padding));
+		paintGround(p);
 		for (const auto child : children()) {
 			if (const auto widget = qobject_cast<QWidget*>(child)) {
 				RenderWidget(p, widget, widget->pos());

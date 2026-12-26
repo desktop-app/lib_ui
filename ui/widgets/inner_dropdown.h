@@ -17,6 +17,7 @@
 
 namespace Ui {
 
+class PopupBackdrop;
 class ScrollArea;
 
 class InnerDropdown : public RpWidget {
@@ -24,6 +25,7 @@ public:
 	InnerDropdown(
 		QWidget *parent,
 		const style::InnerDropdown &st = st::defaultInnerDropdown);
+	~InnerDropdown();
 
 	[[nodiscard]] const style::InnerDropdown &st() const {
 		return _st;
@@ -83,6 +85,9 @@ public:
 protected:
 	void resizeEvent(QResizeEvent *e) override;
 	void paintEvent(QPaintEvent *e) override;
+
+	virtual void seeThroughChanged(bool seeThrough) {
+	}
 	void enterEventHook(QEnterEvent *e) override;
 	void leaveEventHook(QEvent *e) override;
 	bool eventFilter(QObject *obj, QEvent *e) override;
@@ -92,6 +97,9 @@ protected:
 private:
 	QPointer<RpWidget> doSetOwnedWidget(object_ptr<RpWidget> widget);
 	QImage grabForPanelAnimation();
+	void refreshBackdrop();
+	void updateBackdrop();
+	void paintGround(QPainter &p);
 	void startShowAnimation();
 	void startOpacityAnimation(bool hiding);
 	void prepareCache();
@@ -111,6 +119,7 @@ private:
 
 	RoundRect _roundRect;
 	BoxShadow _boxShadow;
+	std::unique_ptr<PopupBackdrop> _backdrop;
 	PanelAnimation::Origin _origin = PanelAnimation::Origin::TopLeft;
 	std::unique_ptr<PanelAnimation> _showAnimation;
 	Animations::Simple _a_show;
