@@ -268,6 +268,7 @@ void Renderer::draw(QPainter &p, const PaintContext &context) {
 		: 0.;
 	_quotePreCache = context.pre;
 	_quoteBlockquoteCache = context.blockquote;
+	_skipQuotePlates = context.skipQuotePlates;
 	_elisionMiddle = context.elisionMiddle && (context.elisionLines == 1);
 	_linePostprocess = context.linePostprocess;
 	_linesRoom = context.linesRoom;
@@ -500,7 +501,16 @@ void Renderer::fillParagraphBg(int paddingBottom) {
 			: _quote->blockquote
 			? _quoteBlockquoteCache
 			: nullptr;
-		if (cache && _pass != Pass::Letters) {
+		if (_quotePlates) {
+			if (std::exchange(_quotePlateIndex, _quoteIndex) != _quoteIndex) {
+				_quotePlates->push_back({ .rect = rect, .pre = _quote->pre });
+			}
+			auto &plate = _quotePlates->back();
+			plate.rect.setHeight(rect.y() + rect.height() - plate.rect.y());
+			plate.expand = cutoff && !_quote->expanded;
+			plate.collapse = cutoff && _quote->expanded;
+		}
+		if (cache && _pass != Pass::Letters && !_skipQuotePlates) {
 			auto &valid = _quote->pre
 				? _quotePreValid
 				: _quoteBlockquoteValid;
@@ -653,6 +663,24 @@ std::vector<LetterRect> Renderer::letterRects(
 	}
 	auto batch = HighlightBatch{ .ratio = request.ratio, .letters = &result };
 	batch.ranges.push_back(range);
+	enumerateBatch(batch, request);
+	return result;
+}
+
+std::vector<QuotePlate> Renderer::quotePlates(
+		const HighlightRectsRequest &request) {
+	Expects(request.geometry.layout != nullptr);
+	Expects(!request.geometry.outElided);
+
+	auto result = std::vector<QuotePlate>();
+	if (!_t->_extended || !_t->_extended->quotes) {
+		return result;
+	}
+	auto batch = HighlightBatch{ .ratio = request.ratio };
+	_quotePlates = &result;
+	const auto guard = gsl::finally([&] {
+		_quotePlates = nullptr;
+	});
 	enumerateBatch(batch, request);
 	return result;
 }
@@ -906,6 +934,9 @@ bool Renderer::drawLinePostprocessed(
 }
 
 bool Renderer::drawLine(uint16 lineEnd, Blocks::const_iterator blocksEnd) {
+	if (_quotePlates) {
+		return !_elidedLine;
+	}
 	auto top = _y;
 	auto bottom = _y + _lineHeight;
 	if (_p && _lineHeight < _fontHeight) {
