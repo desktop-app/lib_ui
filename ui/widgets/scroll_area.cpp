@@ -93,32 +93,56 @@ QRect ScrollBarRect(QRect bar, QSize strip, bool vertical) {
 		: QRect(bar.x(), 0, bar.width(), strip.height());
 }
 
-void PaintThinScrollBar(
+std::vector<ScrollBarShape> ScrollBarShapes(
+		const style::ScrollArea &st,
+		const ScrollBarState &state) {
+	auto fg = anim::color(st.barBg, st.barBgOver, state.barOver);
+	fg.setAlpha(anim::interpolate(0, fg.alpha(), state.shown));
+	if (st::scrollBarThin) {
+		const auto rect = ScrollBarRect(
+			state.bar,
+			state.strip,
+			state.vertical);
+		const auto size = st::scrollBarThin
+			+ (st::scrollBarWide - st::scrollBarThin) * state.over;
+		const auto edge = st::scrollBarEdge;
+		const auto bar = !state.vertical
+			? QRectF(
+				rect.x(),
+				rect.y() + rect.height() - edge - size,
+				rect.width(),
+				size)
+			: style::RightToLeft()
+			? QRectF(rect.x() + edge, rect.y(), size, rect.height())
+			: QRectF(
+				rect.x() + rect.width() - edge - size,
+				rect.y(),
+				size,
+				rect.height());
+		return { { bar, size / 2., fg } };
+	}
+	auto bg = anim::color(st.bg, st.bgOver, state.over);
+	bg.setAlpha(anim::interpolate(0, bg.alpha(), state.shown));
+	const auto &groove = state.groove;
+	const auto radius = (st.round < 0)
+		? (std::min(groove.width(), groove.height()) / 2.)
+		: float64(st.round);
+	return { { groove, radius, bg }, { state.bar, radius, fg } };
+}
+
+void PaintScrollBar(
 		QPainter &p,
-		QRect rect,
-		bool vertical,
-		float64 over,
-		const QColor &color) {
-	const auto size = st::scrollBarThin
-		+ (st::scrollBarWide - st::scrollBarThin) * over;
-	const auto edge = st::scrollBarEdge;
-	const auto bar = !vertical
-		? QRectF(
-			rect.x(),
-			rect.y() + rect.height() - edge - size,
-			rect.width(),
-			size)
-		: style::RightToLeft()
-		? QRectF(rect.x() + edge, rect.y(), size, rect.height())
-		: QRectF(
-			rect.x() + rect.width() - edge - size,
-			rect.y(),
-			size,
-			rect.height());
-	auto hq = PainterHighQualityEnabler(p);
-	p.setPen(Qt::NoPen);
-	p.setBrush(color);
-	p.drawRoundedRect(bar, size / 2., size / 2.);
+		const std::vector<ScrollBarShape> &shapes) {
+	for (const auto &shape : shapes) {
+		if (shape.radius) {
+			auto hq = PainterHighQualityEnabler(p);
+			p.setPen(Qt::NoPen);
+			p.setBrush(shape.color);
+			p.drawRoundedRect(shape.rect, shape.radius, shape.radius);
+		} else {
+			p.fillRect(shape.rect, shape.color);
+		}
+	}
 }
 
 ScrollBar::ScrollBar(
@@ -343,37 +367,18 @@ void ScrollBar::paintEvent(QPaintEvent *e) {
 	auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
 	if (opacity == 0.) return;
 
-	QPainter p(this);
-	auto deltal = _vertical ? _st->deltax : 0, deltar = _vertical ? _st->deltax : 0;
-	auto deltat = _vertical ? 0 : _st->deltax, deltab = _vertical ? 0 : _st->deltax;
-	p.setPen(Qt::NoPen);
-	auto bg = anim::color(_st->bg, _st->bgOver, _a_over.value((_over || _moving) ? 1. : 0.));
-	bg.setAlpha(anim::interpolate(0, bg.alpha(), opacity));
-	auto bar = anim::color(_st->barBg, _st->barBgOver, _a_barOver.value((_overbar || _moving) ? 1. : 0.));
-	bar.setAlpha(anim::interpolate(0, bar.alpha(), opacity));
-	if (st::scrollBarThin) {
-		PaintThinScrollBar(
-			p,
-			ScrollBarRect(_bar, size(), _vertical),
-			_vertical,
-			_a_over.value((_over || _moving) ? 1. : 0.),
-			bar);
-		return;
-	}
-	const auto outer = QRect(deltal, deltat, width() - deltal - deltar, height() - deltat - deltab);
-	const auto radius = (_st->round < 0)
-		? (std::min(outer.width(), outer.height()) / 2.)
-		: _st->round;
-	if (radius) {
-		PainterHighQualityEnabler hq(p);
-		p.setBrush(bg);
-		p.drawRoundedRect(outer, radius, radius);
-		p.setBrush(bar);
-		p.drawRoundedRect(_bar, radius, radius);
-	} else {
-		p.fillRect(outer, bg);
-		p.fillRect(_bar, bar);
-	}
+	const auto skipx = _vertical ? _st->deltax : 0;
+	const auto skipy = _vertical ? 0 : _st->deltax;
+	auto p = QPainter(this);
+	PaintScrollBar(p, ScrollBarShapes(*_st, {
+		.groove = rect().marginsRemoved({ skipx, skipy, skipx, skipy }),
+		.bar = _bar,
+		.strip = size(),
+		.vertical = _vertical,
+		.over = _a_over.value((_over || _moving) ? 1. : 0.),
+		.barOver = _a_barOver.value((_overbar || _moving) ? 1. : 0.),
+		.shown = opacity,
+	}));
 }
 
 void ScrollBar::hideTimeout(crl::time dt) {

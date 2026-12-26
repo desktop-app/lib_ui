@@ -47,6 +47,10 @@ public:
 
 	[[nodiscard]] rpl::producer<int> visibleFromDragged() const;
 
+	void setPaintedOutside(Fn<void()> request);
+	void requestRepaint();
+	[[nodiscard]] std::vector<ScrollBarShape> shapes() const;
+
 private:
 	void paintEvent(QPaintEvent *e) override;
 	void mousePressEvent(QMouseEvent *e) override;
@@ -76,6 +80,7 @@ private:
 	base::Timer _hideTimer;
 	crl::time _hideAt = 0;
 	rpl::event_stream<int> _visibleFromDragged;
+	Fn<void()> _paintedOutside;
 	int _dragOverscrollAccumulated = 0;
 	QRect _area;
 	QRect _bar;
@@ -179,6 +184,12 @@ public:
 	void setCustomTouchProcess(Fn<bool(not_null<QTouchEvent*>)> process) {
 		_customTouchProcess = std::move(process);
 	}
+
+	// The bar stays for the mouse, but only asks to be painted by barShapes().
+	void setBarPaintedOutside(Fn<void()> request);
+	[[nodiscard]] bool barPaintedOutside() const;
+	[[nodiscard]] QRect barGeometry() const;
+	[[nodiscard]] std::vector<ScrollBarShape> barShapes() const;
 
 	// Receives wheel input on the axis this scroll doesn't handle:
 	// without lockWheelDirection() every event where that axis dominates,
@@ -350,6 +361,7 @@ private:
 
 	const style::ScrollArea &_st;
 	std::unique_ptr<ElasticScrollBar> _bar;
+	bool _barPaintedOutside = false;
 	int _barTopInset = 0;
 	int _barBottomInset = 0;
 	int _contentBottomInset = 0;

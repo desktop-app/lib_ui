@@ -95,7 +95,7 @@ void ElasticScrollBar::refreshGeometry() {
 		hide();
 		return;
 	}
-	update();
+	requestRepaint();
 	const auto skip = _st.deltax;
 	const auto fullSkip = _st.deltat + _st.deltab;
 	const auto extSize = _vertical ? height() : width();
@@ -159,12 +159,12 @@ void ElasticScrollBar::toggle(bool shown, anim::type animated) {
 	}
 	if (changed && !instant) {
 		_shownAnimation.start(
-			[=] { update(); },
+			[=] { requestRepaint(); },
 			_shown ? 0. : 1.,
 			_shown ? 1. : 0.,
 			_st.duration);
 	}
-	update();
+	requestRepaint();
 }
 
 void ElasticScrollBar::hideLater() {
@@ -191,12 +191,12 @@ void ElasticScrollBar::toggleOver(bool over, anim::type animated) {
 	}
 	if (!instant && changed) {
 		_overAnimation.start(
-			[=] { update(); },
+			[=] { requestRepaint(); },
 			_over ? 0. : 1.,
 			_over ? 1. : 0.,
 			_st.duration);
 	}
-	update();
+	requestRepaint();
 }
 
 void ElasticScrollBar::toggleOverBar(bool over, anim::type animated) {
@@ -208,7 +208,7 @@ void ElasticScrollBar::toggleOverBar(bool over, anim::type animated) {
 	} else {
 		startBarHighlightAnimation(wasHighlight);
 	}
-	update();
+	requestRepaint();
 }
 
 void ElasticScrollBar::toggleDragging(bool dragging, anim::type animated) {
@@ -220,7 +220,7 @@ void ElasticScrollBar::toggleDragging(bool dragging, anim::type animated) {
 	} else {
 		startBarHighlightAnimation(wasHighlight);
 	}
-	update();
+	requestRepaint();
 }
 
 void ElasticScrollBar::startBarHighlightAnimation(bool wasHighlighted) {
@@ -229,7 +229,7 @@ void ElasticScrollBar::startBarHighlightAnimation(bool wasHighlighted) {
 	}
 	const auto highlighted = !wasHighlighted;
 	_barHighlightAnimation.start(
-		[=] { update(); },
+		[=] { requestRepaint(); },
 		highlighted ? 0. : 1.,
 		highlighted ? 1. : 0.,
 		_st.duration);
@@ -247,10 +247,32 @@ void ElasticScrollBar::updateState(ScrollState state) {
 	}
 }
 
+void ElasticScrollBar::setPaintedOutside(Fn<void()> request) {
+	requestRepaint();
+	_paintedOutside = std::move(request);
+	requestRepaint();
+}
+
+void ElasticScrollBar::requestRepaint() {
+	if (_paintedOutside) {
+		_paintedOutside();
+	} else {
+		update();
+	}
+}
+
 void ElasticScrollBar::paintEvent(QPaintEvent *e) {
 	if (_bar.isEmpty() || _st.barHidden) {
 		hide();
-		return;
+	} else if (!_paintedOutside) {
+		auto p = QPainter(this);
+		PaintScrollBar(p, shapes());
+	}
+}
+
+std::vector<ScrollBarShape> ElasticScrollBar::shapes() const {
+	if (isHidden() || _bar.isEmpty() || _st.barHidden) {
+		return {};
 	}
 	const auto barHighlight = _barHighlightAnimation.value(
 		barHighlighted() ? 1. : 0.);
@@ -261,36 +283,17 @@ void ElasticScrollBar::paintEvent(QPaintEvent *e) {
 		_shownAnimation.value(_shown ? 1. : 0.),
 		over);
 	if (shown < 1. / 255) {
-		return;
+		return {};
 	}
-	QPainter p(this);
-	p.setPen(Qt::NoPen);
-	auto bg = anim::color(_st.bg, _st.bgOver, over);
-	bg.setAlpha(anim::interpolate(0, bg.alpha(), shown));
-	auto bar = anim::color(_st.barBg, _st.barBgOver, barHighlight);
-	bar.setAlpha(anim::interpolate(0, bar.alpha(), shown));
-	if (st::scrollBarThin) {
-		PaintThinScrollBar(
-			p,
-			ScrollBarRect(_bar, size(), _vertical),
-			_vertical,
-			over,
-			bar);
-		return;
-	}
-	const auto radius = (_st.round < 0)
-		? (std::min(_area.width(), _area.height()) / 2.)
-		: _st.round;
-	if (radius) {
-		PainterHighQualityEnabler hq(p);
-		p.setBrush(bg);
-		p.drawRoundedRect(_area, radius, radius);
-		p.setBrush(bar);
-		p.drawRoundedRect(_bar, radius, radius);
-	} else {
-		p.fillRect(_area, bg);
-		p.fillRect(_bar, bar);
-	}
+	return ScrollBarShapes(_st, {
+		.groove = _area,
+		.bar = _bar,
+		.strip = size(),
+		.vertical = _vertical,
+		.over = over,
+		.barOver = barHighlight,
+		.shown = shown,
+	});
 }
 
 void ElasticScrollBar::enterEventHook(QEnterEvent *e) {
@@ -1815,7 +1818,24 @@ object_ptr<QWidget> ElasticScroll::doTakeWidget() {
 }
 
 void ElasticScroll::updateBars() {
-	_bar->update();
+	_bar->requestRepaint();
+}
+
+void ElasticScroll::setBarPaintedOutside(Fn<void()> request) {
+	_barPaintedOutside = (request != nullptr);
+	_bar->setPaintedOutside(std::move(request));
+}
+
+bool ElasticScroll::barPaintedOutside() const {
+	return _barPaintedOutside;
+}
+
+QRect ElasticScroll::barGeometry() const {
+	return _bar->geometry();
+}
+
+std::vector<ScrollBarShape> ElasticScroll::barShapes() const {
+	return _bar->shapes();
 }
 
 QWidget *ElasticScroll::widget() const {

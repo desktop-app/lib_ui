@@ -67,12 +67,29 @@ private:
 
 // Where |bar| of a strip takes the mouse, with scrollBarThin all across it.
 [[nodiscard]] QRect ScrollBarRect(QRect bar, QSize strip, bool vertical);
-void PaintThinScrollBar(
+
+// All that a scroll bar is drawn of, in the order of drawing.
+struct ScrollBarShape {
+	QRectF rect;
+	float64 radius = 0.;
+	QColor color;
+};
+
+struct ScrollBarState {
+	QRect groove;
+	QRect bar;
+	QSize strip;
+	bool vertical = true;
+	float64 over = 0.;
+	float64 barOver = 0.;
+	float64 shown = 1.;
+};
+[[nodiscard]] std::vector<ScrollBarShape> ScrollBarShapes(
+	const style::ScrollArea &st,
+	const ScrollBarState &state);
+void PaintScrollBar(
 	QPainter &p,
-	QRect rect,
-	bool vertical,
-	float64 over,
-	const QColor &color);
+	const std::vector<ScrollBarShape> &shapes);
 
 class ScrollBar : public RpWidget {
 public:
