@@ -64,7 +64,7 @@ template <typename T>
 template <typename T>
 [[nodiscard]] inline T ConvertScaleExact(T value, int scale) {
 	return (value < 0.)
-		? (-ConvertScale(-value, scale))
+		? (-ConvertScaleExact(-value, scale))
 		: T(double(value) * scale / 100.);
 }
 
