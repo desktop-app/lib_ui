@@ -1067,6 +1067,25 @@ private:
 
 };
 
+} // namespace
+
+namespace FieldTags {
+
+std::vector<InputField::MarkdownTag> FindMarkdownTags(
+		const std::vector<MarkdownPiece> &pieces) {
+	auto result = std::vector<InputField::MarkdownTag>();
+	auto accumulator = MarkdownTagAccumulator(&result);
+	for (const auto &piece : pieces) {
+		accumulator.feed(piece.text, piece.adjustedLength, piece.tag);
+	}
+	accumulator.finish();
+	return result;
+}
+
+} // namespace FieldTags
+
+namespace {
+
 template <typename Iterator>
 QString AccumulateText(Iterator begin, Iterator end) {
 	auto result = QString();
@@ -4556,8 +4575,18 @@ TextWithTags InputField::getTextWithAppliedMarkdown() const {
 		|| _lastMarkdownTags.empty()) {
 		return getTextWithTags();
 	}
-	const auto &originalText = _lastTextWithTags.text;
-	const auto &originalTags = _lastTextWithTags.tags;
+	return FieldTags::ApplyMarkdownTags(
+		_lastTextWithTags,
+		_lastMarkdownTags);
+}
+
+namespace FieldTags {
+
+TextWithTags ApplyMarkdownTags(
+		const TextWithTags &original,
+		const std::vector<InputField::MarkdownTag> &markdownTags) {
+	const auto &originalText = original.text;
+	const auto &originalTags = original.tags;
 
 	// Ignore tags that partially intersect some http-links.
 	// This will allow sending http://test.com/__test__/test correctly.
@@ -4567,7 +4596,7 @@ TextWithTags InputField::getTextWithAppliedMarkdown() const {
 
 	auto result = TextWithTags();
 	result.text.reserve(originalText.size());
-	result.tags.reserve(originalTags.size() + _lastMarkdownTags.size());
+	result.tags.reserve(originalTags.size() + markdownTags.size());
 	auto removed = 0;
 	auto originalTag = originalTags.begin();
 	const auto originalTagsEnd = originalTags.end();
@@ -4586,7 +4615,7 @@ TextWithTags InputField::getTextWithAppliedMarkdown() const {
 	};
 	auto link = links.begin();
 	const auto linksEnd = links.end();
-	for (const auto &tag : _lastMarkdownTags) {
+	for (const auto &tag : markdownTags) {
 		const auto tagLength = int(tag.tag.size());
 		if (!tag.closed || tag.adjustedStart < from) {
 			continue;
@@ -4660,6 +4689,8 @@ TextWithTags InputField::getTextWithAppliedMarkdown() const {
 	addOriginalTextUpTill(originalText.size());
 	return result;
 }
+
+} // namespace FieldTags
 
 void InputField::clear() {
 	_inner->clear();

@@ -6,7 +6,7 @@
 //
 #pragma once
 
-struct TextWithTags;
+#include "ui/widgets/fields/input_field.h"
 
 // Rules about the tags of a text, for each field with formatting. None of
 // them knows a widget, a style or a document.
@@ -47,5 +47,17 @@ void TrimFullCoverageTags(TextWithTags &parsed);
 	int preLength);
 [[nodiscard]] QString TagWithoutCustomEmoji(QStringView tag);
 [[nodiscard]] TextWithTags PrepareForInsert(TextWithTags data);
+
+// A part of a text with the same format, each emoji being one symbol in it.
+struct MarkdownPiece {
+	QString text;
+	int adjustedLength = 0;
+	QString tag;
+};
+[[nodiscard]] std::vector<InputField::MarkdownTag> FindMarkdownTags(
+	const std::vector<MarkdownPiece> &pieces);
+[[nodiscard]] TextWithTags ApplyMarkdownTags(
+	const TextWithTags &original,
+	const std::vector<InputField::MarkdownTag> &markdownTags);
 
 } // namespace Ui::FieldTags
