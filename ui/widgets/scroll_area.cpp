@@ -222,6 +222,7 @@ void ScrollBar::updateBar(bool force) {
 			|| rh < least) {
 			if (!isHidden()) {
 				hide();
+				requestRepaint();
 			}
 			const auto newTopSh = (_st->topsh < 0);
 			const auto newBottomSh = (_st->bottomsh < 0);
@@ -261,6 +262,7 @@ void ScrollBar::updateBar(bool force) {
 			|| rw < least) {
 			if (!isHidden()) {
 				hide();
+				requestRepaint();
 			}
 			return;
 		}
@@ -279,7 +281,7 @@ void ScrollBar::updateBar(bool force) {
 	}
 	if (newBar != _bar) {
 		_bar = newBar;
-		update();
+		requestRepaint();
 	}
 	if (_vertical) {
 		const auto newTopSh = (_st->topsh < 0)
@@ -300,13 +302,30 @@ void ScrollBar::updateBar(bool force) {
 			});
 		}
 	}
-	if (isHidden()) show();
+	if (isHidden()) {
+		show();
+		requestRepaint();
+	}
+}
+
+void ScrollBar::setPaintedOutside(Fn<void()> request) {
+	requestRepaint();
+	_paintedOutside = std::move(request);
+	requestRepaint();
+}
+
+void ScrollBar::requestRepaint() {
+	if (_paintedOutside) {
+		_paintedOutside();
+	} else {
+		update();
+	}
 }
 
 void ScrollBar::hideTimer() {
 	if (!_hiding) {
 		_hiding = true;
-		_a_opacity.start([this] { update(); }, 1., 0., _st->duration);
+		_a_opacity.start([this] { requestRepaint(); }, 1., 0., _st->duration);
 	}
 }
 
@@ -320,11 +339,11 @@ void ScrollBar::setOver(bool over) {
 		_over = over;
 		auto nowOver = (_over || _moving);
 		if (wasOver != nowOver) {
-			_a_over.start([this] { update(); }, nowOver ? 0. : 1., nowOver ? 1. : 0., _st->duration);
+			_a_over.start([this] { requestRepaint(); }, nowOver ? 0. : 1., nowOver ? 1. : 0., _st->duration);
 		}
 		if (nowOver && _hiding) {
 			_hiding = false;
-			_a_opacity.start([this] { update(); }, 0., 1., _st->duration);
+			_a_opacity.start([this] { requestRepaint(); }, 0., 1., _st->duration);
 		}
 	}
 }
@@ -335,7 +354,7 @@ void ScrollBar::setOverBar(bool overbar) {
 		_overbar = overbar;
 		auto nowBarOver = (_overbar || _moving);
 		if (wasBarOver != nowBarOver) {
-			_a_barOver.start([this] { update(); }, nowBarOver ? 0. : 1., nowBarOver ? 1. : 0., _st->duration);
+			_a_barOver.start([this] { requestRepaint(); }, nowBarOver ? 0. : 1., nowBarOver ? 1. : 0., _st->duration);
 		}
 	}
 }
@@ -347,11 +366,11 @@ void ScrollBar::setMoving(bool moving) {
 		_moving = moving;
 		auto nowBarOver = (_overbar || _moving);
 		if (wasBarOver != nowBarOver) {
-			_a_barOver.start([this] { update(); }, nowBarOver ? 0. : 1., nowBarOver ? 1. : 0., _st->duration);
+			_a_barOver.start([this] { requestRepaint(); }, nowBarOver ? 0. : 1., nowBarOver ? 1. : 0., _st->duration);
 		}
 		auto nowOver = (_over || _moving);
 		if (wasOver != nowOver) {
-			_a_over.start([this] { update(); }, nowOver ? 0. : 1., nowOver ? 1. : 0., _st->duration);
+			_a_over.start([this] { requestRepaint(); }, nowOver ? 0. : 1., nowOver ? 1. : 0., _st->duration);
 		}
 		if (!nowOver && _st->hiding && !_hiding) {
 			_hideTimer.callOnce(_hideIn);
@@ -362,15 +381,20 @@ void ScrollBar::setMoving(bool moving) {
 void ScrollBar::paintEvent(QPaintEvent *e) {
 	if (!_bar.width() && !_bar.height()) {
 		hide();
-		return;
+	} else if (!_paintedOutside) {
+		auto p = QPainter(this);
+		PaintScrollBar(p, shapes());
 	}
-	auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
-	if (opacity == 0.) return;
+}
 
+std::vector<ScrollBarShape> ScrollBar::shapes() const {
+	const auto opacity = _a_opacity.value(_hiding ? 0. : 1.);
+	if (isHidden() || _bar.isEmpty() || opacity == 0.) {
+		return {};
+	}
 	const auto skipx = _vertical ? _st->deltax : 0;
 	const auto skipy = _vertical ? 0 : _st->deltax;
-	auto p = QPainter(this);
-	PaintScrollBar(p, ScrollBarShapes(*_st, {
+	return ScrollBarShapes(*_st, {
 		.groove = rect().marginsRemoved({ skipx, skipy, skipx, skipy }),
 		.bar = _bar,
 		.strip = size(),
@@ -378,13 +402,13 @@ void ScrollBar::paintEvent(QPaintEvent *e) {
 		.over = _a_over.value((_over || _moving) ? 1. : 0.),
 		.barOver = _a_barOver.value((_overbar || _moving) ? 1. : 0.),
 		.shown = opacity,
-	}));
+	});
 }
 
 void ScrollBar::hideTimeout(crl::time dt) {
 	if (_hiding && dt > 0) {
 		_hiding = false;
-		_a_opacity.start([this] { update(); }, 0., 1., _st->duration);
+		_a_opacity.start([this] { requestRepaint(); }, 0., 1., _st->duration);
 	}
 	_hideIn = dt;
 	if (!_moving) {

@@ -106,6 +106,9 @@ public:
 
 	void hideTimeout(crl::time dt);
 
+	void setPaintedOutside(Fn<void()> request);
+	[[nodiscard]] std::vector<ScrollBarShape> shapes() const;
+
 	[[nodiscard]] auto shadowVisibilityChanged() const
 		-> rpl::producer<ShadowVisibility>;
 
@@ -125,6 +128,7 @@ private:
 	void setOver(bool over);
 	void setOverBar(bool overbar);
 	void setMoving(bool moving);
+	void requestRepaint();
 
 	void hideTimer();
 
@@ -153,6 +157,7 @@ private:
 	Animations::Simple _a_opacity;
 
 	QRect _bar;
+	Fn<void()> _paintedOutside;
 
 	rpl::event_stream<ShadowVisibility> _shadowVisibilityChanged;
 };
