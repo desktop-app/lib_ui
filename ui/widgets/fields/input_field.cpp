@@ -5678,12 +5678,12 @@ auto InputField::addMarkdownTag(TextRange range, const QString &tag)
 
 auto InputField::insertWithTags(TextRange range, TextWithTags text)
 -> TextRange {
+	text = ShiftLeftBlockTag(std::move(text));
+	text = ShiftRightBlockTag(std::move(text));
 	if (text.empty() || text.tags.isEmpty()) {
 		finishMarkdownTagChange(range, PrepareForInsert(std::move(text)));
 		return range;
 	}
-	text = ShiftLeftBlockTag(std::move(text));
-	text = ShiftRightBlockTag(std::move(text));
 	auto result = range;
 	const auto firstTag = text.tags.front();
 	const auto lastTag = text.tags.back();
