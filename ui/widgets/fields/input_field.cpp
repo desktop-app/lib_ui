@@ -3567,7 +3567,7 @@ QString InputField::getTextPart(
 	auto result = QString();
 	result.reserve(possibleLength);
 	if (!full && end < 0) {
-		end = possibleLength;
+		end = document->characterCount() - 1;
 	}
 
 	for (auto block = from; block != till;) {
