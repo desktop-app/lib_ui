@@ -74,6 +74,9 @@ void Menu::prepareToShow() {
 		if (_surface->paintsBackground()) {
 			setAttribute(Qt::WA_OpaquePaintEvent, false);
 		}
+		for (const auto &item : _items) {
+			item->surfaceCreated();
+		}
 		update();
 	}
 }
@@ -93,6 +96,10 @@ void Menu::setSeeThrough(bool seeThrough) {
 
 bool Menu::hasSurface() const {
 	return (_surface != nullptr);
+}
+
+bool Menu::rowsPaintPictures() const {
+	return _surface && !_surface->paintsPictures();
 }
 
 void Menu::rowsChanged() {
@@ -197,6 +204,9 @@ not_null<ItemBase*> Menu::insertAction(
 	}, raw->lifetime());
 
 	resizeFromInner(recountWidth(), recountHeight());
+	if (_surface) {
+		raw->surfaceCreated();
+	}
 	rowsChanged();
 
 	if (isVisible()) {

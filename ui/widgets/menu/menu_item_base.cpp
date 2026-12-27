@@ -150,6 +150,16 @@ std::optional<RowContent> ItemBase::rowContent() const {
 	return std::nullopt;
 }
 
+bool ItemBase::hasPicture() const {
+	return false;
+}
+
+void ItemBase::paintPicture(QPainter &p) {
+}
+
+void ItemBase::surfaceCreated() {
+}
+
 bool ItemBase::drawnBelow() const {
 	return _menu->hasSurface();
 }
@@ -409,6 +419,12 @@ bool ItemBase::eventHook(QEvent *e) {
 			// Finish the accepted press even if a key took over in between.
 			_menu->takeMouseControl();
 		}
+	}
+	if ((e->type() == QEvent::Paint)
+		&& hasPicture()
+		&& _menu->rowsPaintPictures()) {
+		auto p = QPainter(this);
+		paintPicture(p);
 	}
 	return RippleButton::eventHook(e);
 }

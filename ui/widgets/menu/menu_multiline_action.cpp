@@ -7,6 +7,8 @@
 #include "ui/widgets/menu/menu_multiline_action.h"
 
 #include "ui/widgets/labels.h"
+#include "ui/widgets/menu/menu_surface.h"
+#include "ui/integration.h"
 
 namespace Ui::Menu {
 
@@ -40,12 +42,15 @@ MultilineAction::MultilineAction(
 	const style::icon *iconOver)
 : ItemBase(parent, st)
 , _st(st)
+, _sizes(Integration::Instance().menuRowSizes(st, st.separator))
+, _about(std::move(about))
+, _context(context)
 , _icon(icon)
 , _iconOver(iconOver ? iconOver : icon)
 , _labelPosition(labelPosition)
 , _text(base::make_unique_q<Ui::FlatLabel>(
 	this,
-	rpl::single(std::move(about)),
+	rpl::single(_about),
 	stLabel,
 	st::defaultPopupMenu,
 	context)) {
@@ -59,7 +64,34 @@ MultilineAction::MultilineAction(
 		_text->resizeToWidth(width - skip - rightSkip);
 		_text->moveToLeft(skip, top);
 		resize(width, contentHeight());
+		contentChanged();
 	}, lifetime());
+}
+
+std::optional<RowContent> MultilineAction::rowContent() const {
+	return RowContent{
+		.st = &_st,
+		.about = {
+			.text = _about,
+			.font = &_text->st().style.font,
+			.position = _labelPosition,
+			.width = _text->widthNoMargins(),
+			.height = _text->heightNoMargins(),
+			.centered = bool(_text->st().align & Qt::AlignHCenter),
+			.fg = &_text->st().textFg,
+			.linkFg = &_text->st().palette.linkFg,
+			.lineHeight = _text->st().style.lineHeight,
+			.context = _context,
+		},
+		.icon = _icon,
+		.iconOver = _iconOver,
+		.sizes = _sizes,
+		.enabled = isEnabled(),
+	};
+}
+
+void MultilineAction::surfaceCreated() {
+	_text->setOpacity(0.);
 }
 
 int MultilineAction::contentHeight() const {
@@ -70,12 +102,15 @@ int MultilineAction::contentHeight() const {
 }
 
 void MultilineAction::paintEvent(QPaintEvent *e) {
+	if (drawnBelow()) {
+		return;
+	}
 	auto p = QPainter(this);
 	const auto selected = isSelected();
 	paintRowBackground(p, _st, selected);
 	RippleButton::paintRipple(p, 0, 0);
 	if (const auto icon = (selected ? _iconOver : _icon)) {
-		icon->paint(p, _st.itemIconPosition, width());
+		icon->paint(p, _sizes.iconPosition, width());
 	}
 }
 

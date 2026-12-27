@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "ui/text/text.h"
 #include "ui/widgets/menu/menu_item_base.h"
 
 namespace style {
@@ -17,10 +18,6 @@ namespace Ui {
 class FlatLabel;
 class RpWidget;
 } // namespace Ui
-
-namespace Ui::Text {
-struct MarkedContext;
-} // namespace Ui::Text
 
 namespace Ui::Menu {
 
@@ -44,12 +41,18 @@ public:
 		const style::icon *icon = nullptr,
 		const style::icon *iconOver = nullptr);
 
+	std::optional<RowContent> rowContent() const override;
+	void surfaceCreated() override;
+
 private:
 	int contentHeight() const override;
 	void paintEvent(QPaintEvent *e) override;
 	void updateMinWidth();
 
 	const style::Menu &_st;
+	const RowSizes _sizes;
+	const TextWithEntities _about;
+	const Text::MarkedContext _context;
 	const style::icon *_icon;
 	const style::icon *_iconOver;
 	const QPoint _labelPosition;

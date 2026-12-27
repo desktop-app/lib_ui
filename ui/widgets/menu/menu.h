@@ -58,6 +58,7 @@ public:
 	// Before the first show, a grab for the show animation included.
 	void prepareToShow();
 	[[nodiscard]] bool hasSurface() const;
+	[[nodiscard]] bool rowsPaintPictures() const;
 
 	// Something else is seen behind the rows, nothing fills it then.
 	void setSeeThrough(bool seeThrough);

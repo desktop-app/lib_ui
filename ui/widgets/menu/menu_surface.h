@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "ui/text/text.h"
 #include "ui/text/text_entity.h"
 #include "ui/widgets/menu/menu_common.h"
 
@@ -24,10 +25,20 @@ struct RowAbout {
 	int width = 0;
 	int height = 0;
 	bool pale = false; // In the color of shortcuts.
+	bool centered = false;
+	const style::color *fg = nullptr; // That of the row if null.
+	const style::color *linkFg = nullptr;
+	int lineHeight = 0; // That of |font| if zero.
+	Text::MarkedContext context;
 };
 
-// What a surface draws of a row. The row widget is empty over it or paints
-// only what isn't here.
+struct RowMark {
+	const style::icon *icon = nullptr;
+	int rightSkip = 0;
+	bool besideIcon = false;
+};
+
+// What a surface draws of a row, with ItemBase::paintPicture() for the rest.
 struct RowContent {
 	const style::Menu *st = nullptr;
 	const style::MenuSeparator *separator = nullptr; // Only a line then.
@@ -43,6 +54,8 @@ struct RowContent {
 	bool enabled = false;
 	bool plain = false; // Looks the same when selected.
 	bool ripple = true;
+	RowMark mark; // At the right of the chosen one of several.
+	std::optional<QColor> color; // Of the text and the icon.
 };
 
 // The background of a menu and its rows, drawn by one widget under them.
@@ -61,6 +74,11 @@ public:
 	// out, as round corners, shows what is under the menu.
 	[[nodiscard]] virtual bool paintsBackground() const {
 		return false;
+	}
+
+	// Otherwise the rows paint them over the surface.
+	[[nodiscard]] virtual bool paintsPictures() const {
+		return true;
 	}
 
 };

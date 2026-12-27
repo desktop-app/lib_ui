@@ -77,6 +77,15 @@ public:
 	// What a surface of the menu draws, nothing for a row that paints itself.
 	[[nodiscard]] virtual std::optional<RowContent> rowContent() const;
 
+	// What a surface can't draw of a row, as a photo. It asks for this then
+	// and the widget of the row paints nothing, if it paintsPictures().
+	[[nodiscard]] virtual bool hasPicture() const;
+	virtual void paintPicture(QPainter &p);
+
+	// Children that a surface draws have to stop painting. Rows are made
+	// before the surface of their menu, those put in later get this too.
+	virtual void surfaceCreated();
+
 	virtual void trigger();
 
 	virtual void finishAnimating();
