@@ -10,6 +10,7 @@
 #include "ui/text/text.h"
 #include "ui/text/text_renderer.h"
 #include "ui/text/text_utilities.h"
+#include "ui/widgets/fields/field_document.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/integration.h"
 #include "styles/style_basic.h"
@@ -256,8 +257,8 @@ void CustomFieldObject::refreshSpoilerShown(InputFieldTextRange range) {
 				}
 			}
 		};
-		check(_field->_spoilerRangesText);
-		check(_field->_spoilerRangesEmoji);
+		check(_field->_rules->spoilersText());
+		check(_field->_rules->spoilersEmoji());
 	} else {
 		auto touchesLeft = false;
 		auto touchesRight = false;
@@ -279,8 +280,8 @@ void CustomFieldObject::refreshSpoilerShown(InputFieldTextRange range) {
 				}
 			}
 		};
-		check(_field->_spoilerRangesText);
-		check(_field->_spoilerRangesEmoji);
+		check(_field->_rules->spoilersText());
+		check(_field->_rules->spoilersEmoji());
 		hidden = touchesLeft && touchesRight;
 	}
 	if (_spoilerHidden != hidden) {

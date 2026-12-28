@@ -10,6 +10,8 @@
 
 namespace Ui {
 
+class FieldDocumentOwner;
+
 inline constexpr auto kInstantReplaceRandomId = QTextFormat::UserProperty;
 inline constexpr auto kInstantReplaceWhatId = QTextFormat::UserProperty + 1;
 inline constexpr auto kInstantReplaceWithId = QTextFormat::UserProperty + 2;
@@ -42,6 +44,74 @@ inline const auto &kTagSpoiler = InputField::kTagSpoiler;
 const auto kTagCheckLinkMeta = u"^:/:/:^"_q;
 const auto kSoftLine = QChar::LineSeparator;
 const auto kHardLine = QChar::ParagraphSeparator;
+
+class TagAccumulator {
+public:
+	explicit TagAccumulator(TextWithTags::Tags &tags) : _tags(tags) {
+	}
+
+	[[nodiscard]] bool changed() const {
+		return _changed;
+	}
+	[[nodiscard]] QString currentTag() const {
+		return _currentTagId;
+	}
+
+	void feed(const QString &randomTagId, int currentPosition) {
+		if (randomTagId == _currentTagId) {
+			return;
+		}
+
+		if (!_currentTagId.isEmpty()) {
+			const auto tag = TextWithTags::Tag{
+				_currentStart,
+				currentPosition - _currentStart,
+				_currentTagId
+			};
+			if (tag.length > 0) {
+				if (_currentTag >= _tags.size()) {
+					_changed = true;
+					_tags.push_back(tag);
+				} else if (_tags[_currentTag] != tag) {
+					_changed = true;
+					_tags[_currentTag] = tag;
+				}
+				++_currentTag;
+			}
+		}
+		_currentTagId = randomTagId;
+		_currentStart = currentPosition;
+	}
+
+	void finish() {
+		if (_currentTag < _tags.size()) {
+			_tags.resize(_currentTag);
+			_changed = true;
+		}
+	}
+
+private:
+	TextWithTags::Tags &_tags;
+	bool _changed = false;
+
+	int _currentTag = 0;
+	int _currentStart = 0;
+	QString _currentTagId;
+
+};
+
+[[nodiscard]] QString FullTag(
+	const QTextCharFormat &ch,
+	const QTextBlockFormat &block);
+[[nodiscard]] QString MakeUniqueCustomEmojiLink(QStringView link);
+[[nodiscard]] uint64 CustomEmojiIdFromLink(QStringView link);
+[[nodiscard]] QTextCharFormat PrepareCollapsedQuoteFormat(int quoteId);
+void ApplyTagFormat(QTextCharFormat &to, const QTextCharFormat &from);
+void RemoveDocumentTags(
+	not_null<FieldDocumentOwner*> owner,
+	not_null<QTextDocument*> document,
+	int from,
+	int end);
 
 [[nodiscard]] bool HasSpoilerTag(QStringView tag);
 [[nodiscard]] bool IsValidMarkdownLink(QStringView link);

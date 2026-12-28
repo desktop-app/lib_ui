@@ -87,6 +87,7 @@ enum class MarkdownSet {
 };
 
 class CustomFieldObject;
+class FieldDocument;
 
 struct MarkdownEnabled {
 	base::flat_set<QString> tagsSubset;
@@ -233,21 +234,15 @@ public:
 	void setMaxHeight(int maxHeight);
 	void setMode(Mode mode);
 
-	[[nodiscard]] const TextWithTags &getTextWithTags() const {
-		return _lastTextWithTags;
-	}
-	[[nodiscard]] const std::vector<MarkdownTag> &getMarkdownTags() const {
-		return _lastMarkdownTags;
-	}
+	[[nodiscard]] const TextWithTags &getTextWithTags() const;
+	[[nodiscard]] const std::vector<MarkdownTag> &getMarkdownTags() const;
 	[[nodiscard]] TextWithTags getTextWithTagsPart(
 		int start,
 		int end = -1) const;
 	[[nodiscard]] TextWithTags getTextWithAppliedMarkdown(
 		QStringView originalText = {}) const;
 	void insertTag(const QString &text, QString tagId = QString());
-	[[nodiscard]] bool empty() const {
-		return _lastTextWithTags.text.isEmpty();
-	}
+	[[nodiscard]] bool empty() const;
 	enum class HistoryAction {
 		NewEntry,
 		MergeEntry,
@@ -315,9 +310,7 @@ public:
 	void setMarkdownReplacesEnabled(bool enabled);
 	void setMarkdownReplacesEnabled(rpl::producer<MarkdownEnabledState> enabled);
 	void setInstantViewEditorTagsEnabled(bool enabled);
-	[[nodiscard]] bool instantViewEditorTagsEnabled() const {
-		return _instantViewEditorTagsEnabled;
-	}
+	[[nodiscard]] bool instantViewEditorTagsEnabled() const;
 	void addContextMenuHook(ContextMenuHook hook);
 	void commitInstantReplacement(
 		int from,
@@ -350,9 +343,7 @@ public:
 	[[nodiscard]] static bool IsInstantViewEditorTag(QStringView tag);
 	[[nodiscard]] static bool IsInstantViewAnchorLink(QStringView link);
 
-	[[nodiscard]] const QString &getLastText() const {
-		return _lastTextWithTags.text;
-	}
+	[[nodiscard]] const QString &getLastText() const;
 	void setPlaceholder(
 		rpl::producer<QString> placeholder,
 		int afterSymbols = 0);
@@ -376,9 +367,7 @@ public:
 	void undo();
 	void redo();
 
-	[[nodiscard]] MarkdownEnabledState markdownEnabledState() const {
-		return _markdownEnabledState;
-	}
+	[[nodiscard]] MarkdownEnabledState markdownEnabledState() const;
 
 	void setMarkdownSet(MarkdownSet set);
 
@@ -461,6 +450,7 @@ protected:
 
 private:
 	class Inner;
+	class Owner;
 	friend class Inner;
 	friend class CustomFieldObject;
 	friend class FieldSpoilerOverlay;
@@ -486,16 +476,7 @@ private:
 			Fn<void(not_null<QInputMethodEvent*>)> forward);
 		static bool Finish(const base::weak_qptr<InputField> &field);
 	};
-	struct ContentsChange {
-		[[nodiscard]] static bool Compose(
-			QStringView before,
-			QStringView after,
-			int &position,
-			int &removed,
-			int &added);
-	};
 
-	void handleContentsChanged();
 	void refreshSpoilerOverlay();
 	void updateRootFrameFormat();
 	bool viewportEventInner(QEvent *e);
@@ -540,37 +521,9 @@ private:
 	QMimeData *createMimeDataFromSelectionInner() const;
 	bool canInsertFromMimeDataInner(const QMimeData *source) const;
 	void insertFromMimeDataInner(const QMimeData *source);
-	TextWithTags getTextWithTagsSelected() const;
 
-	void documentContentsChanged(
-		int position,
-		int charsRemoved,
-		int charsAdded);
 	void focusInner();
 
-	// "start" and "end" are in coordinates of text where emoji are replaced
-	// by ObjectReplacementCharacter. If "end" = -1 means get text till the end.
-	[[nodiscard]] QString getTextPart(
-		int start,
-		int end,
-		TagList &outTagsList,
-		bool &outTagsChanged,
-		std::vector<MarkdownTag> *outMarkdownTags = nullptr,
-		bool *outQuoteCandidate = nullptr) const;
-
-	// After any characters added we must postprocess them. This includes:
-	// 1. Replacing font family to semibold for ~ characters, if we used Open Sans 13px.
-	// 2. Replacing font family from semibold for all non-~ characters, if we used ...
-	// 3. Replacing emoji code sequences by ObjectReplacementCharacters with emoji pics.
-	// 4. Interrupting tags in which the text was inserted by any char except a letter.
-	// 5. Applying tags from "_insertedTags" in case we pasted text with tags, not just text.
-	// Rule 4 applies only if we inserted chars not in the middle of a tag (but at the end).
-	void processFormatting(int changedPosition, int changedEnd, bool exact);
-
-	void chopByMaxLength(int insertPosition, int insertLength);
-	void performUndoRedo(bool redo);
-
-	bool processMarkdownReplaces(const QString &appended);
 	//bool processMarkdownReplace(const QString &tag);
 	void addMarkdownActions(not_null<QMenu*> menu, QContextMenuEvent *e);
 	void addMarkdownMenuAction(
@@ -578,67 +531,10 @@ private:
 		not_null<QAction*> action);
 	bool handleMarkdownKey(QKeyEvent *e);
 
-	// We don't want accidentally detach InstantReplaces map.
-	// So we access it only by const reference from this method.
-	const InstantReplaces &instantReplaces() const;
-	void processInstantReplaces(const QString &appended);
-	void applyInstantReplace(const QString &what, const QString &with);
-	void processSystemTextReplaces(const QString &appended);
-	void applySystemTextReplace(
-		uint64 id,
-		int matchLength,
-		const QString &replacement);
-
-	struct EditLinkData {
-		int from = 0;
-		int till = 0;
-		QString link;
-	};
-	EditLinkData selectionEditLinkData(EditLinkSelection selection) const;
 	EditLinkSelection editLinkSelection(QContextMenuEvent *e) const;
-	TextWithTags prepareTextStrippingLinks(
-		EditLinkSelection selection,
-		EditLinkData *outData);
 	void editMarkdownLink(EditLinkSelection selection);
 	void editMarkdownDate(EditLinkSelection selection);
 	[[nodiscard]] EditLinkItems editLinkItems() const;
-
-	void commitInstantReplacement(
-		int from,
-		int till,
-		const QString &with,
-		const QString &customEmojiData,
-		std::optional<QString> checkOriginal,
-		bool checkIfInMonospace);
-	bool commitMarkdownReplacement(
-		int from,
-		int till,
-		const QString &tag,
-		const QString &edge = QString());
-	TextRange insertWithTags(TextRange range, TextWithTags text);
-	TextRange addMarkdownTag(TextRange range, const QString &tag);
-	void removeMarkdownTag(TextRange range, const QString &tag);
-	void finishMarkdownTagChange(
-		TextRange range,
-		const TextWithTags &textWithTags,
-		bool keepBlocks = false);
-	bool formatAcrossBlocks(
-		TextRange range,
-		const TextWithTags &textWithTags,
-		const QString &tag);
-	void resetFormatAcrossBlocks(
-		QTextCursor &cursor,
-		TextRange range,
-		const QTextCharFormat &clean);
-	[[nodiscard]] std::optional<TextWithTags> linkLabelAcrossBlocks(
-		TextRange range,
-		const QString &link,
-		const TextWithTags &label);
-	void toggleSelectionMarkdown(const QString &tag);
-	void clearSelectionMarkdown();
-
-	bool revertFormatReplace();
-	bool jumpOutOfBlockByBackspace();
 
 	void paintSurrounding(
 		QPainter &p,
@@ -657,27 +553,18 @@ private:
 		float64 focusedDegree);
 	void customEmojiRepaint();
 	void highlightMarkdown();
-	bool exitQuoteWithNewBlock(int key);
-
-	void blockActionClicked(int quoteId);
-	void editPreLanguage(int quoteId, QStringView tag);
-	void toggleBlockquoteCollapsed(
-		int quoteId,
-		QStringView tag,
-		TextRange range);
-	void trippleEnterExitBlock(QTextCursor &cursor);
 
 	const style::InputField &_st;
 	std::optional<style::color> _placeholderFgOverride;
 	Fn<not_null<Ui::Text::QuotePaintCache*>()> _preCache;
 	Fn<not_null<Ui::Text::QuotePaintCache*>()> _blockquoteCache;
 
-	Mode _mode = Mode::SingleLine;
-	int _maxLength = -1;
 	int _minHeight = -1;
 	int _maxHeight = -1;
 
 	const std::unique_ptr<Inner> _inner;
+	const std::unique_ptr<Owner> _owner;
+	std::unique_ptr<FieldDocument> _rules;
 	Qt::InputMethodHints _inputMethodHints;
 
 	Fn<bool(
@@ -686,14 +573,7 @@ private:
 		QString link,
 		EditLinkAction action)> _editLinkCallback;
 	Fn<void(QString now, Fn<void(QString)> save)> _editLanguageCallback;
-	TextWithTags _lastTextWithTags;
-	std::vector<MarkdownTag> _lastMarkdownTags;
-	bool _hasQuoteCandidate = false;
-	bool _committingMarkdownReplacement = false;
 	QString _lastPreEditText;
-	std::optional<QString> _inputMethodCommit;
-	mutable std::vector<TextRange> _spoilerRangesText;
-	mutable std::vector<TextRange> _spoilerRangesEmoji;
 	mutable std::vector<SpoilerRect> _spoilerRects;
 	mutable QColor _blockquoteBg;
 	std::unique_ptr<RpWidget> _spoilerOverlay;
@@ -704,36 +584,17 @@ private:
 	int _requestedDocumentTopMargin = 0;
 
 	bool _forcePlaceholderHidden = false;
-	bool _reverseMarkdownReplacement = false;
 	bool _customEmojiRepaintScheduled = false;
 	bool _settingDocumentMargin = false;
 
-	// Tags list which we should apply while setText() call or insert from mime data.
-	TagList _insertedTags;
-	bool _insertedTagsAreFromMime = false;
-	bool _insertedTagsReplace = false;
-
-	// Override insert position and charsAdded from complex text editing
-	// (like drag-n-drop in the same text edit field).
-	int _realInsertPosition = -1;
-	int _realCharsAdded = 0;
-
-	Fn<QString(QStringView)> _tagMimeProcessor;
 	std::unique_ptr<CustomFieldObject> _customObject;
-	std::optional<QTextCursor> _formattingCursorUpdate;
 
 	SubmitSettings _submitSettings = SubmitSettings::Enter;
-	MarkdownEnabledState _markdownEnabledState;
 	MarkdownSet _markdownSet = MarkdownSet::All;
 	EditLinkItems _editLinkItems = EditLinkItems::LinkAndDate;
-	bool _instantViewEditorTagsEnabled = false;
 	bool _undoAvailable = false;
 	bool _redoAvailable = false;
-	bool _performingUndoRedo = false;
-	bool _insertedTagsDelayClear = false;
 	bool _inHeightCheck = false;
-	bool _inInputMethodEvent = false;
-	bool _contentsChangePending = false;
 
 	bool _customUpDown = false;
 
@@ -757,32 +618,14 @@ private:
 	bool _focused = false;
 	bool _error = false;
 
-	bool _correcting = false;
 	MimeDataHook _mimeDataHook;
 	rpl::event_stream<bool> _menuShownChanges;
 	base::unique_qptr<PopupMenu> _contextMenu;
 	std::vector<ContextMenuHook> _contextMenuHooks;
 
-	QTextCharFormat _defaultCharFormat;
-
 	int _selectedActionQuoteId = 0;
 	int _pressedActionQuoteId = -1;
 	rpl::variable<int> _scrollTop;
-
-	InstantReplaces _mutableInstantReplaces;
-	bool _instantReplacesEnabled = true;
-
-	struct SystemTextReplaces {
-		struct PendingCheck {
-			uint64 id = 0;
-			QTextCursor endAnchor;
-			QString textSent;
-		};
-		std::vector<PendingCheck> pending;
-		uint64 nextId = 0;
-	};
-	std::unique_ptr<SystemTextReplaces> _systemTextReplaces;
-	bool _systemTextReplacesEnabled = true;
 
 	rpl::event_stream<DocumentChangeInfo> _documentContentsChanges;
 	rpl::event_stream<MarkdownTag> _markdownTagApplies;

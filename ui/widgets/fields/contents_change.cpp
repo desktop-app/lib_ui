@@ -4,11 +4,11 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
-#include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/fields/field_document.h"
 
 namespace Ui {
 
-bool InputField::ContentsChange::Compose(
+bool FieldDocument::ContentsChange::Compose(
 		QStringView before,
 		QStringView after,
 		int &position,

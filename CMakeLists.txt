@@ -239,11 +239,16 @@ PRIVATE
     ui/widgets/fields/contents_change.cpp
     ui/widgets/fields/custom_field_object.cpp
     ui/widgets/fields/custom_field_object.h
+    ui/widgets/fields/field_document.cpp
     ui/widgets/fields/field_document.h
+    ui/widgets/fields/field_document_marks.cpp
+    ui/widgets/fields/field_document_replaces.cpp
+    ui/widgets/fields/field_document_text.cpp
     ui/widgets/fields/field_frame.h
     ui/widgets/fields/formatting_across_blocks.cpp
     ui/widgets/fields/input_field.cpp
     ui/widgets/fields/input_field.h
+    ui/widgets/fields/input_field_formats.cpp
     ui/widgets/fields/input_field_formats.h
     ui/widgets/fields/input_field_tags.cpp
     ui/widgets/fields/input_field_tags.h

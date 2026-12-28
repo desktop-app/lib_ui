@@ -6,6 +6,8 @@
 //
 #include "ui/widgets/fields/input_field.h"
 
+#include "ui/widgets/fields/field_document.h"
+
 #include <QtCore/QMimeData>
 #include <QtGui/QTextBlock>
 #include <QtGui/QTextLayout>
@@ -157,11 +159,10 @@ bool InputField::InputMethodCommit::Finish(
 	if (!field) {
 		return false;
 	}
-	field->_inInputMethodEvent = false;
-	if (base::take(field->_contentsChangePending)) {
+	if (field->_rules->inputMethodFinished()) {
 		const auto edit = field->rawTextEdit();
 		const auto size = edit->size();
-		field->handleContentsChanged();
+		field->_rules->handleContentsChanged();
 		if (field && edit->size() != size) {
 			// Qt has scrolled to the caret and kept its x in the old size.
 			auto cursor = edit->textCursor();

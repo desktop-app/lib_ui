@@ -4,7 +4,9 @@
 // For license and copyright information please follow this link:
 // https://github.com/desktop-app/legal/blob/master/LEGAL
 //
-#include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/fields/field_document.h"
+
+#include "ui/widgets/fields/input_field_formats.h"
 
 #include <QtGui/QTextBlock>
 #include <QtGui/QTextDocument>
@@ -36,22 +38,22 @@ namespace {
 
 } // namespace
 
-bool InputField::formatAcrossBlocks(
+bool FieldDocument::formatAcrossBlocks(
 		TextRange range,
 		const TextWithTags &textWithTags,
 		const QString &tag) {
-	if (!CrossesBlockEdge(document(), range, tag)) {
+	if (!CrossesBlockEdge(_document, range, tag)) {
 		return false;
 	}
 	finishMarkdownTagChange(range, textWithTags, true);
 	return true;
 }
 
-void InputField::resetFormatAcrossBlocks(
+void FieldDocument::resetFormatAcrossBlocks(
 		QTextCursor &cursor,
 		TextRange range,
 		const QTextCharFormat &clean) {
-	for (auto block = document()->findBlock(range.till)
+	for (auto block = _document->findBlock(range.till)
 		; block.isValid()
 		; block = block.previous()) {
 		const auto position = block.position();
@@ -82,11 +84,11 @@ void InputField::resetFormatAcrossBlocks(
 	cursor.clearSelection();
 }
 
-std::optional<TextWithTags> InputField::linkLabelAcrossBlocks(
+std::optional<TextWithTags> FieldDocument::linkLabelAcrossBlocks(
 		TextRange range,
 		const QString &link,
 		const TextWithTags &label) {
-	if (!CrossesBlockEdge(document(), range, link)) {
+	if (!CrossesBlockEdge(_document, range, link)) {
 		return std::nullopt;
 	}
 	auto result = getTextWithTagsPart(range.from, range.till);
