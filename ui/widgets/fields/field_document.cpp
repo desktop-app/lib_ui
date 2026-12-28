@@ -738,6 +738,7 @@ void FieldDocument::processFormatting(
 					cursor.insertText(
 						QString(QChar(kHardLine)),
 						_defaultCharFormat);
+					cursor.setBlockFormat(_owner->blockFormat());
 				} else {
 					cursor.insertBlock(
 						_owner->blockFormat(),
