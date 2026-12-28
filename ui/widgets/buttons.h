@@ -195,9 +195,11 @@ public:
 	// What there is to draw where the button is drawn by something else.
 	struct Drawn {
 		TextWithEntities text;
+		std::optional<QColor> textFg;
 		bool fullRadius = false;
 	};
-	// None when it has more than its style and a text, maybe with emoji.
+	// None when it has more than its style and a text, maybe with emoji and
+	// in a color of its own.
 	[[nodiscard]] std::optional<Drawn> drawn() const;
 	[[nodiscard]] rpl::producer<> drawnChanges() const;
 

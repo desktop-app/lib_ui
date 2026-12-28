@@ -480,7 +480,6 @@ std::optional<RoundButton::Drawn> RoundButton::drawn() const {
 		&& !_brushOverride
 		&& !_rippleOverride
 		&& !_penOverride
-		&& !_textFgOverride
 		&& !_iconOverride
 		&& !_cornerRadii
 		&& (_fullWidthOverride >= 0)
@@ -492,6 +491,7 @@ std::optional<RoundButton::Drawn> RoundButton::drawn() const {
 	}
 	return Drawn{
 		.text = _text.toTextWithEntities(),
+		.textFg = _textFgOverride,
 		.fullRadius = _fullRadius,
 	};
 }
