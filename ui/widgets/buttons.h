@@ -104,6 +104,8 @@ public:
 
 protected:
 	void onStateChanged(State was, StateChangeSource source) override;
+	virtual void forceRippledChanged() {
+	}
 
 	virtual QImage prepareRippleMask() const;
 	virtual QPoint prepareRippleStartPosition() const;
@@ -268,6 +270,7 @@ protected:
 	void paintEvent(QPaintEvent *e) override;
 
 	void onStateChanged(State was, StateChangeSource source) override;
+	void forceRippledChanged() override;
 
 	QImage prepareRippleMask() const override;
 	QPoint prepareRippleStartPosition() const override;

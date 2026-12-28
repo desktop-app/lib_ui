@@ -172,6 +172,7 @@ void RippleButton::setForceRippled(
 			}
 			_forceRippledSubscription.destroy();
 		}
+		forceRippledChanged();
 	}
 	if (animated == anim::type::instant && _ripple) {
 		_ripple->lastFinish();
@@ -687,6 +688,10 @@ void IconButton::setIconOverride(const style::icon *iconOverride, const style::i
 void IconButton::setIconColorOverride(std::optional<QColor> colorOverride) {
 	_iconColorOverride = colorOverride;
 	update();
+	_drawnChanges.fire({});
+}
+
+void IconButton::forceRippledChanged() {
 	_drawnChanges.fire({});
 }
 
