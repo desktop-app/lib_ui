@@ -984,11 +984,13 @@ SettingsButton *SettingsButton::toggleOn(
 	}, lifetime());
 	_toggle->checkedChanges() | rpl::on_next([this] {
 		accessibilityStateChanged({ .checked = true });
+		_drawnChanges.fire({});
 	}, lifetime());
 	_toggle->finishAnimating();
 	if (_allowTextLines != 1) {
 		resizeToWidth(widthNoMargins());
 	}
+	_drawnChanges.fire({});
 	return this;
 }
 
@@ -1006,6 +1008,8 @@ AccessibilityState SettingsButton::accessibilityState() const {
 void SettingsButton::setToggleLocked(bool locked) {
 	if (_toggle) {
 		_toggle->setLocked(locked);
+		_toggleLocked = locked;
+		_drawnChanges.fire({});
 	}
 }
 
@@ -1027,11 +1031,13 @@ void SettingsButton::setColorOverride(
 		std::optional<QColor> textColorOverride) {
 	_textColorOverride = textColorOverride;
 	update();
+	_drawnChanges.fire({});
 }
 
 void SettingsButton::setPaddingOverride(style::margins padding) {
 	_padding = padding;
 	resizeToWidth(widthNoMargins());
+	_drawnChanges.fire({});
 }
 
 void SettingsButton::setAllowTextLines(int lines) {
@@ -1044,10 +1050,27 @@ void SettingsButton::setAllowTextLines(int lines) {
 	}
 	resizeToWidth(widthNoMargins());
 	update();
+	_drawnChanges.fire({});
 }
 
 const style::SettingsButton &SettingsButton::st() const {
 	return _st;
+}
+
+SettingsButton::Drawn SettingsButton::drawn() const {
+	return {
+		.text = _textSource,
+		.color = _textColorOverride,
+		.padding = _padding,
+		.lines = _allowTextLines,
+		.toggle = (_toggle != nullptr),
+		.toggled = toggled(),
+		.locked = _toggleLocked,
+	};
+}
+
+rpl::producer<> SettingsButton::drawnChanges() const {
+	return _drawnChanges.events();
 }
 
 int SettingsButton::fullTextWidth() const {
@@ -1165,6 +1188,7 @@ void SettingsButton::setText(TextWithEntities &&text) {
 		resizeToWidth(widthNoMargins());
 	}
 	update();
+	_drawnChanges.fire({});
 }
 
 not_null<RippleButton*> CreateSimpleRectButton(

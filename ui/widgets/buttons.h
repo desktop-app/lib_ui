@@ -377,6 +377,19 @@ public:
 	[[nodiscard]] const style::SettingsButton &st() const;
 	[[nodiscard]] int fullTextWidth() const;
 
+	// What there is to draw where the button is drawn by something else.
+	struct Drawn {
+		TextWithEntities text;
+		std::optional<QColor> color;
+		style::margins padding;
+		int lines = 1;
+		bool toggle = false;
+		bool toggled = false;
+		bool locked = false;
+	};
+	[[nodiscard]] Drawn drawn() const;
+	[[nodiscard]] rpl::producer<> drawnChanges() const;
+
 	void finishAnimating();
 
 protected:
@@ -406,6 +419,8 @@ private:
 	std::unique_ptr<Ui::ToggleView> _toggle;
 	std::optional<QColor> _textColorOverride;
 	Text::MarkedContext _context;
+	rpl::event_stream<> _drawnChanges;
+	bool _toggleLocked = false;
 
 };
 
