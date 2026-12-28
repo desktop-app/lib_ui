@@ -242,6 +242,7 @@ PRIVATE
     ui/widgets/fields/field_document.cpp
     ui/widgets/fields/field_document.h
     ui/widgets/fields/field_document_marks.cpp
+    ui/widgets/fields/field_document_method.cpp
     ui/widgets/fields/field_document_replaces.cpp
     ui/widgets/fields/field_document_text.cpp
     ui/widgets/fields/field_frame.h

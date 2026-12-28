@@ -2656,7 +2656,8 @@ void InputField::inputMethodEventInner(QInputMethodEvent *e) {
 
 	// A commit changes the layout in steps, only the last one is handled.
 	_rules->inputMethodStarted();
-	const auto handled = InputMethodCommit::Perform(_inner.get(), e, forward)
+	const auto editable = _inner->textInteractionFlags() & Qt::TextEditable;
+	const auto handled = (editable && _rules->commitInputMethod(e, forward))
 		|| forward(e);
 	if (InputMethodCommit::Finish(weak) && handled) {
 		_rules->textTyped(text);

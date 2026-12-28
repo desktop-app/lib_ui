@@ -9,6 +9,7 @@
 #include "base/weak_ptr.h"
 #include "ui/widgets/fields/input_field.h"
 
+class QInputMethodEvent;
 class QMimeData;
 
 namespace Ui {
@@ -122,6 +123,8 @@ public:
 		const TextWithTags &textWithTags,
 		HistoryAction historyAction);
 	void insertTag(const QString &text, QString tagId);
+	void insertEmoji(EmojiPtr emoji);
+	void insertCustomEmoji(const QString &text, const QString &link);
 	void insertFromMimeData(not_null<const QMimeData*> source);
 	[[nodiscard]] std::unique_ptr<QMimeData> mimeDataFromSelection() const;
 	void performUndoRedo(bool redo);
@@ -134,6 +137,9 @@ public:
 	void textTyped(const QString &text);
 	void forgetMarkdownReplacement();
 	bool exitQuoteWithNewBlock(int key);
+	[[nodiscard]] bool commitInputMethod(
+		not_null<QInputMethodEvent*> e,
+		Fn<void(not_null<QInputMethodEvent*>)> forward);
 	void inputMethodCommitting(std::optional<QString> commit);
 	[[nodiscard]] bool inputMethodCommitted();
 	void inputMethodStarted();

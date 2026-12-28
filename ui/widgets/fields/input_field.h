@@ -470,10 +470,6 @@ private:
 		[[nodiscard]] static bool Paste(
 			not_null<InputField*> field,
 			not_null<QInputMethodEvent*> e);
-		[[nodiscard]] static bool Perform(
-			not_null<QTextEdit*> edit,
-			not_null<QInputMethodEvent*> e,
-			Fn<void(not_null<QInputMethodEvent*>)> forward);
 		static bool Finish(const base::weak_qptr<InputField> &field);
 	};
 

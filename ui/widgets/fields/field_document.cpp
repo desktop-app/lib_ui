@@ -385,6 +385,16 @@ void FieldDocument::dropFinished() {
 	_realInsertPosition = -1;
 }
 
+void FieldDocument::insertEmoji(EmojiPtr emoji) {
+	InsertEmoji(_owner, _owner->textCursor(), emoji);
+}
+
+void FieldDocument::insertCustomEmoji(
+		const QString &text,
+		const QString &link) {
+	InsertCustomEmoji(_owner, _owner->textCursor(), text, link);
+}
+
 bool FieldDocument::backspacePressed(Qt::KeyboardModifiers modifiers) {
 	return (!modifiers && revertFormatReplace())
 		|| jumpOutOfBlockByBackspace();
