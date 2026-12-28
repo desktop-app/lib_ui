@@ -857,10 +857,9 @@ void FieldDocument::documentContentsChanged(
 
 	// Qt bug workaround https://bugreports.qt.io/browse/QTBUG-49062
 	if (!position) {
-		auto cursor = QTextCursor(document);
-		cursor.movePosition(QTextCursor::End);
-		if (position + charsAdded > cursor.position()) {
-			const auto delta = position + charsAdded - cursor.position();
+		const auto end = document->characterCount() - 1;
+		if (position + charsAdded > end) {
+			const auto delta = position + charsAdded - end;
 			if (charsRemoved >= delta) {
 				charsAdded -= delta;
 				charsRemoved -= delta;
