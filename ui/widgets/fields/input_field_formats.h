@@ -107,6 +107,12 @@ private:
 [[nodiscard]] uint64 CustomEmojiIdFromLink(QStringView link);
 [[nodiscard]] QTextCharFormat PrepareCollapsedQuoteFormat(int quoteId);
 void ApplyTagFormat(QTextCharFormat &to, const QTextCharFormat &from);
+void InsertEmojiFormat(QTextCursor cursor, QTextCharFormat format);
+void InsertCustomEmojiFormat(
+	QTextCursor cursor,
+	const QString &text,
+	const QString &link,
+	const QTextCharFormat &look);
 void RemoveDocumentTags(
 	not_null<FieldDocumentOwner*> owner,
 	not_null<QTextDocument*> document,

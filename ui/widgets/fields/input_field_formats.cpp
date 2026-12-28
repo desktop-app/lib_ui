@@ -75,4 +75,32 @@ QTextCharFormat PrepareCollapsedQuoteFormat(int quoteId) {
 	return result;
 }
 
+void InsertEmojiFormat(QTextCursor cursor, QTextCharFormat format) {
+	ApplyTagFormat(format, cursor.charFormat());
+	format.setVerticalAlignment(QTextCharFormat::AlignTop);
+	cursor.insertText(kObjectReplacement, format);
+}
+
+void InsertCustomEmojiFormat(
+		QTextCursor cursor,
+		const QString &text,
+		const QString &link,
+		const QTextCharFormat &look) {
+	const auto unique = MakeUniqueCustomEmojiLink(link);
+	auto format = QTextCharFormat();
+	format.setObjectType(kCustomEmojiFormat);
+	format.setProperty(kCustomEmojiText, text);
+	format.setProperty(kCustomEmojiLink, unique);
+	format.setProperty(kCustomEmojiId, CustomEmojiIdFromLink(link));
+	format.setVerticalAlignment(QTextCharFormat::AlignTop);
+	format.merge(look);
+	ApplyTagFormat(format, cursor.charFormat());
+	format.setVerticalAlignment(QTextCharFormat::AlignTop);
+	format.setProperty(kTagProperty, TagWithAddedDroppingConflicts(
+		format.property(kTagProperty).toString(),
+		unique,
+		true));
+	cursor.insertText(kObjectReplacement, format);
+}
+
 } // namespace Ui

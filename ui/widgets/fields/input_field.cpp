@@ -684,12 +684,9 @@ void InputField::Owner::editLanguage(
 #endif // !QT_SPELLCHECK_UNDERLINE_FROM_CHROME
 
 void InsertEmojiAtCursor(QTextCursor cursor, EmojiPtr emoji) {
-	const auto currentFormat = cursor.charFormat();
-	const auto height = QFontMetrics(currentFormat.font()).height();
-	auto format = PrepareEmojiFormat(emoji, height);
-	ApplyTagFormat(format, currentFormat);
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	cursor.insertText(kObjectReplacement, format);
+	const auto font = cursor.charFormat().font();
+	const auto height = QFontMetrics(font).height();
+	InsertEmojiFormat(cursor, PrepareEmojiFormat(emoji, height));
 }
 
 void InsertCustomEmojiAtCursor(
@@ -697,24 +694,7 @@ void InsertCustomEmojiAtCursor(
 		QTextCursor cursor,
 		const QString &text,
 		const QString &link) {
-	const auto currentFormat = cursor.charFormat();
-	const auto unique = MakeUniqueCustomEmojiLink(link);
-	auto format = QTextCharFormat();
-	format.setObjectType(kCustomEmojiFormat);
-	format.setProperty(kCustomEmojiText, text);
-	format.setProperty(kCustomEmojiLink, unique);
-	format.setProperty(kCustomEmojiId, CustomEmojiIdFromLink(link));
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	format.setFont(field->st().style.font);
-	format.setForeground(field->st().textFg);
-	format.setBackground(QBrush());
-	ApplyTagFormat(format, currentFormat);
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	format.setProperty(kTagProperty, TagWithAddedDroppingConflicts(
-		format.property(kTagProperty).toString(),
-		unique,
-		true));
-	cursor.insertText(kObjectReplacement, format);
+	field->_rules->insertCustomEmojiAt(cursor, text, link);
 }
 
 void InstantReplaces::add(const QString &what, const QString &with) {

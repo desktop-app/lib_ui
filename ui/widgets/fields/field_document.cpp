@@ -201,40 +201,6 @@ struct FormattingAction {
 	int quoteId = 0;
 };
 
-void InsertEmoji(
-		not_null<FieldDocumentOwner*> owner,
-		QTextCursor cursor,
-		EmojiPtr emoji) {
-	const auto currentFormat = cursor.charFormat();
-	auto format = owner->emojiFormatBeside(emoji, currentFormat);
-	ApplyTagFormat(format, currentFormat);
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	cursor.insertText(kObjectReplacement, format);
-}
-
-void InsertCustomEmoji(
-		not_null<FieldDocumentOwner*> owner,
-		QTextCursor cursor,
-		const QString &text,
-		const QString &link) {
-	const auto currentFormat = cursor.charFormat();
-	const auto unique = MakeUniqueCustomEmojiLink(link);
-	auto format = QTextCharFormat();
-	format.setObjectType(kCustomEmojiFormat);
-	format.setProperty(kCustomEmojiText, text);
-	format.setProperty(kCustomEmojiLink, unique);
-	format.setProperty(kCustomEmojiId, CustomEmojiIdFromLink(link));
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	owner->setCommonLook(format);
-	ApplyTagFormat(format, currentFormat);
-	format.setVerticalAlignment(QTextCharFormat::AlignTop);
-	format.setProperty(kTagProperty, TagWithAddedDroppingConflicts(
-		format.property(kTagProperty).toString(),
-		unique,
-		true));
-	cursor.insertText(kObjectReplacement, format);
-}
-
 } // namespace
 
 FieldDocument::FieldDocument(
@@ -385,14 +351,28 @@ void FieldDocument::dropFinished() {
 	_realInsertPosition = -1;
 }
 
+void FieldDocument::insertEmojiAt(QTextCursor cursor, EmojiPtr emoji) {
+	const auto format = cursor.charFormat();
+	InsertEmojiFormat(cursor, _owner->emojiFormatBeside(emoji, format));
+}
+
+void FieldDocument::insertCustomEmojiAt(
+		QTextCursor cursor,
+		const QString &text,
+		const QString &link) {
+	auto look = QTextCharFormat();
+	_owner->setCommonLook(look);
+	InsertCustomEmojiFormat(cursor, text, link, look);
+}
+
 void FieldDocument::insertEmoji(EmojiPtr emoji) {
-	InsertEmoji(_owner, _owner->textCursor(), emoji);
+	insertEmojiAt(_owner->textCursor(), emoji);
 }
 
 void FieldDocument::insertCustomEmoji(
 		const QString &text,
 		const QString &link) {
-	InsertCustomEmoji(_owner, _owner->textCursor(), text, link);
+	insertCustomEmojiAt(_owner->textCursor(), text, link);
 }
 
 bool FieldDocument::backspacePressed(Qt::KeyboardModifiers modifiers) {
@@ -806,10 +786,9 @@ void FieldDocument::processFormatting(
 			if (action.type == ActionType::InsertEmoji
 				|| action.type == ActionType::InsertCustomEmoji) {
 				if (action.type == ActionType::InsertEmoji) {
-					InsertEmoji(_owner, cursor, action.emoji);
+					insertEmojiAt(cursor, action.emoji);
 				} else {
-					InsertCustomEmoji(
-						_owner,
+					insertCustomEmojiAt(
 						cursor,
 						action.customEmojiText,
 						action.customEmojiLink);

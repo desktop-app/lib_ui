@@ -125,6 +125,10 @@ public:
 	void insertTag(const QString &text, QString tagId);
 	void insertEmoji(EmojiPtr emoji);
 	void insertCustomEmoji(const QString &text, const QString &link);
+	void insertCustomEmojiAt(
+		QTextCursor cursor,
+		const QString &text,
+		const QString &link);
 	void insertFromMimeData(not_null<const QMimeData*> source);
 	[[nodiscard]] std::unique_ptr<QMimeData> mimeDataFromSelection() const;
 	void performUndoRedo(bool redo);
@@ -220,6 +224,7 @@ private:
 	// Rule 4 applies only if we inserted chars not in the middle of a tag (but at the end).
 	void processFormatting(int changedPosition, int changedEnd, bool exact);
 	void chopByMaxLength(int insertPosition, int insertLength);
+	void insertEmojiAt(QTextCursor cursor, EmojiPtr emoji);
 
 	bool processMarkdownReplaces(const QString &appended);
 	void processInstantReplaces(const QString &appended);

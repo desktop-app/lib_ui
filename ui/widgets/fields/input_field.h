@@ -454,6 +454,11 @@ private:
 	friend class Inner;
 	friend class CustomFieldObject;
 	friend class FieldSpoilerOverlay;
+	friend void InsertCustomEmojiAtCursor(
+		not_null<InputField*> field,
+		QTextCursor cursor,
+		const QString &text,
+		const QString &link);
 	using TextRange = InputFieldTextRange;
 	using SpoilerRect = InputFieldSpoilerRect;
 	enum class MarkdownActionType {
