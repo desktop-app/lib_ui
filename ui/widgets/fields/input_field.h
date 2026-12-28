@@ -472,9 +472,6 @@ private:
 		MarkdownActionType type = MarkdownActionType::ToggleTag;
 	};
 	struct InputMethodCommit {
-		[[nodiscard]] static bool Paste(
-			not_null<InputField*> field,
-			not_null<QInputMethodEvent*> e);
 		static bool Finish(const base::weak_qptr<InputField> &field);
 	};
 

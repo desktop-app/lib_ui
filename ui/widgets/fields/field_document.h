@@ -141,6 +141,11 @@ public:
 	void textTyped(const QString &text);
 	void forgetMarkdownReplacement();
 	bool exitQuoteWithNewBlock(int key);
+	[[nodiscard]] bool pasteFromInputMethod(
+		not_null<QInputMethodEvent*> e,
+		Fn<bool(not_null<const QMimeData*>)> canInsert,
+		Fn<void(not_null<const QMimeData*>)> insert,
+		Fn<void(not_null<QInputMethodEvent*>)> process);
 	[[nodiscard]] bool commitInputMethod(
 		not_null<QInputMethodEvent*> e,
 		Fn<void(not_null<QInputMethodEvent*>)> forward);

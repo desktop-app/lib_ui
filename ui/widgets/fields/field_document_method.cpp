@@ -6,6 +6,7 @@
 //
 #include "ui/widgets/fields/field_document.h"
 
+#include <QtCore/QMimeData>
 #include <QtGui/QInputMethodEvent>
 #include <QtGui/QTextBlock>
 #include <QtGui/QTextLayout>
@@ -17,7 +18,65 @@ namespace {
 	return cursor.block().layout()->preeditAreaText();
 }
 
+[[nodiscard]] QMimeData *Payload(not_null<QInputMethodEvent*> e) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+	for (const auto &attribute : e->attributes()) {
+		if (attribute.type == QInputMethodEvent::MimeData) {
+			return attribute.value.value<QMimeData*>();
+		}
+	}
+#endif // Qt >= 6.10
+	return nullptr;
+}
+
+[[nodiscard]] QList<QInputMethodEvent::Attribute> WithoutMimeData(
+		QList<QInputMethodEvent::Attribute> attributes) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+	attributes.removeIf([](const QInputMethodEvent::Attribute &attribute) {
+		return (attribute.type == QInputMethodEvent::MimeData);
+	});
+#endif // Qt >= 6.10
+	return attributes;
+}
+
 } // namespace
+
+bool FieldDocument::pasteFromInputMethod(
+		not_null<QInputMethodEvent*> e,
+		Fn<bool(not_null<const QMimeData*>)> canInsert,
+		Fn<void(not_null<const QMimeData*>)> insert,
+		Fn<void(not_null<QInputMethodEvent*>)> process) {
+	const auto payload = Payload(e);
+	if (!payload
+		|| _owner->textCursor().isNull()
+		|| (e->commitString().isEmpty() && !e->replacementLength())) {
+		return false;
+	}
+	const auto alive = base::make_weak(this);
+	const auto attributes = WithoutMimeData(e->attributes());
+	if (!canInsert(payload)) {
+		if (alive) {
+			auto plain = QInputMethodEvent(e->preeditString(), attributes);
+			plain.setCommitString(
+				e->commitString(),
+				e->replacementStart(),
+				e->replacementLength());
+			process(&plain);
+		}
+		return true;
+	} else if (!alive) {
+		return true;
+	}
+	insert(payload);
+	if (alive
+		&& (!e->preeditString().isEmpty()
+			|| !attributes.isEmpty()
+			|| !Composition(_owner->textCursor()).isEmpty())) {
+		auto rest = QInputMethodEvent(e->preeditString(), attributes);
+		process(&rest);
+	}
+	return true;
+}
 
 bool FieldDocument::commitInputMethod(
 		not_null<QInputMethodEvent*> e,

@@ -2600,7 +2600,14 @@ void InputField::inputMethodEventInner(QInputMethodEvent *e) {
 		_lastPreEditText = preedit;
 		startPlaceholderAnimation();
 	}
-	if (InputMethodCommit::Paste(this, e)) {
+	const auto editable = _inner->textInteractionFlags() & Qt::TextEditable;
+	const auto pasted = editable
+		&& _rules->pasteFromInputMethod(
+			e,
+			[=](auto data) { return canInsertFromMimeDataInner(data); },
+			[=](auto data) { insertFromMimeDataInner(data); },
+			[=](auto event) { inputMethodEventInner(event); });
+	if (pasted) {
 		return;
 	}
 	const auto weak = base::make_weak(this);
@@ -2636,7 +2643,6 @@ void InputField::inputMethodEventInner(QInputMethodEvent *e) {
 
 	// A commit changes the layout in steps, only the last one is handled.
 	_rules->inputMethodStarted();
-	const auto editable = _inner->textInteractionFlags() & Qt::TextEditable;
 	const auto handled = (editable && _rules->commitInputMethod(e, forward))
 		|| forward(e);
 	if (InputMethodCommit::Finish(weak) && handled) {
