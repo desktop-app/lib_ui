@@ -239,6 +239,7 @@ PRIVATE
     ui/widgets/fields/contents_change.cpp
     ui/widgets/fields/custom_field_object.cpp
     ui/widgets/fields/custom_field_object.h
+    ui/widgets/fields/field_document.h
     ui/widgets/fields/field_frame.h
     ui/widgets/fields/formatting_across_blocks.cpp
     ui/widgets/fields/input_field.cpp
