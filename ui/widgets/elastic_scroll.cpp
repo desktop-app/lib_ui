@@ -123,7 +123,7 @@ void ElasticScrollBar::refreshGeometry() {
 	const auto outsideBar = available - bar;
 
 	const auto scale = [&](int value) {
-		return (outsideBar * value) / scrollableHeight;
+		return int((outsideBar * int64(value)) / scrollableHeight);
 	};
 	const auto barFrom = scale(_state.visibleFrom);
 	const auto barTill = barFrom + bar;
@@ -288,7 +288,7 @@ int ElasticScrollBar::scaleToBar(int change) const {
 		- (_vertical ? _bar.height() : _bar.width());
 	return (outsideBar <= 0 || scrollable <= outsideBar)
 		? change
-		: (change * scrollable / outsideBar);
+		: int((change * int64(scrollable)) / outsideBar);
 }
 
 void ElasticScrollBar::mouseMoveEvent(QMouseEvent *e) {
@@ -347,7 +347,8 @@ void ElasticScrollBar::mousePressEvent(QMouseEvent *e) {
 			start + full + half - bar);
 		const auto range = _state.visibleFrom
 			+ (_state.fullSize - _state.visibleTill);
-		const auto from = range * (middle - half - start) / (full - bar);
+		const auto from = int(
+			(range * int64(middle - half - start)) / (full - bar));
 		_visibleFromDragged.fire_copy(from);
 	}
 }
