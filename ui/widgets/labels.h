@@ -161,6 +161,8 @@ public:
 		_animationsPausedCallback = std::move(callback);
 	}
 
+	[[nodiscard]] TextWithEntities toTextWithEntities(
+		TextSelection selection) const;
 	[[nodiscard]] int textMaxWidth() const;
 	QMargins getMargins() const override;
 

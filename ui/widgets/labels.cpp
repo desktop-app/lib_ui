@@ -369,6 +369,11 @@ int FlatLabel::resizeGetHeight(int newWidth) {
 	return countTextHeight(_textWidth);
 }
 
+TextWithEntities FlatLabel::toTextWithEntities(
+		TextSelection selection) const {
+	return _text.toTextWithEntities(selection);
+}
+
 int FlatLabel::textMaxWidth() const {
 	return _text.maxWidth();
 }
