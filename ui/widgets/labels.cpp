@@ -1142,6 +1142,16 @@ rpl::producer<> FlatLabel::drawnChanges() const {
 	return _drawnChanges.events();
 }
 
+TextSelection FlatLabel::shownSelection() const {
+	return (_selection.empty() && _contextMenu)
+		? _savedSelection
+		: _selection;
+}
+
+std::vector<Text::String::LinkRange> FlatLabel::linkRanges() const {
+	return _text.linkRanges();
+}
+
 void FlatLabel::paintEvent(QPaintEvent *e) {
 	if (_opacity == 0.) {
 		return;
@@ -1164,11 +1174,6 @@ void FlatLabel::paintEvent(QPaintEvent *e) {
 			? ((width() - _textWidth) / 2)
 			: (width() - _st.margin.right() - _textWidth))
 		: _st.margin.left();
-	const auto selection = !_selection.empty()
-		? _selection
-		: _contextMenu
-		? _savedSelection
-		: _selection;
 	const auto heightExceeded = _st.maxHeight
 		&& (_st.maxHeight < _fullTextHeight || textWidth < _text.maxWidth());
 	const auto renderElided = _breakEverywhere || heightExceeded;
@@ -1201,7 +1206,7 @@ void FlatLabel::paintEvent(QPaintEvent *e) {
 			|| paused == WhichAnimationsPaused::All),
 		.pausedSpoiler = (paused == WhichAnimationsPaused::Spoiler
 			|| paused == WhichAnimationsPaused::All),
-		.selection = selection,
+		.selection = shownSelection(),
 		.elisionHeight = elisionHeight,
 		.elisionLines = elisionLines,
 		.elisionBreakEverywhere = renderElided && _breakEverywhere,

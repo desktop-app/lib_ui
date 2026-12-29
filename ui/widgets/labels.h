@@ -190,6 +190,10 @@ public:
 	[[nodiscard]] std::optional<Drawn> drawn(bool customEmoji = false) const;
 	[[nodiscard]] rpl::producer<> drawnChanges() const;
 
+	// The label is updated when what is selected changes.
+	[[nodiscard]] TextSelection shownSelection() const;
+	[[nodiscard]] std::vector<Text::String::LinkRange> linkRanges() const;
+
 	void setPreCache(Fn<not_null<Text::QuotePaintCache*>()> make);
 	void setBlockquoteCache(Fn<not_null<Text::QuotePaintCache*>()> make);
 
