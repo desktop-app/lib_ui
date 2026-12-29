@@ -2208,6 +2208,7 @@ bool IsAlmostLinkEnd(QChar ch) {
 	case '.':
 	case '"':
 	case ':':
+	case ';':
 	case '!':
 	case '\'':
 		return true;
