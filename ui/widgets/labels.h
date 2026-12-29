@@ -159,6 +159,7 @@ public:
 	};
 	void setAnimationsPausedCallback(Fn<WhichAnimationsPaused()> callback) {
 		_animationsPausedCallback = std::move(callback);
+		_drawnChanges.fire({});
 	}
 
 	[[nodiscard]] TextWithEntities toTextWithEntities(
@@ -180,10 +181,13 @@ public:
 		TextWithEntities text;
 		std::vector<Text::String::LinkRange> links;
 		std::optional<QColor> color;
+		Text::CustomEmojiFactory customEmojiFactory;
+		int customEmojiVersion = 0; // Another one each time they are set.
 		bool similarLines = false;
 	};
-	// None when it looks or behaves like more than text with links.
-	[[nodiscard]] std::optional<Drawn> drawn() const;
+	// None when it looks or behaves like more than text with links, or has
+	// custom emoji and they weren't asked for or can be paused.
+	[[nodiscard]] std::optional<Drawn> drawn(bool customEmoji = false) const;
 	[[nodiscard]] rpl::producer<> drawnChanges() const;
 
 	void setPreCache(Fn<not_null<Text::QuotePaintCache*>()> make);
@@ -268,6 +272,8 @@ private:
 	void showContextMenu(QContextMenuEvent *e, ContextMenuReason reason);
 
 	Text::String _text;
+	Text::CustomEmojiFactory _customEmojiFactory;
+	int _customEmojiVersion = 0;
 	const style::FlatLabel &_st;
 	const style::PopupMenu &_stMenu;
 	std::optional<QColor> _textColorOverride;

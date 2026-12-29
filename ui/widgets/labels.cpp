@@ -309,6 +309,10 @@ void FlatLabel::setMarkedText(
 		textWithEntities,
 		_labelMarkedOptions,
 		context);
+	if (_text.hasCustomEmoji()) {
+		_customEmojiFactory = std::move(context.customEmojiFactory);
+		++_customEmojiVersion;
+	}
 	textUpdated();
 }
 
@@ -1107,7 +1111,7 @@ void FlatLabel::clickLink(
 	}
 }
 
-std::optional<FlatLabel::Drawn> FlatLabel::drawn() const {
+std::optional<FlatLabel::Drawn> FlatLabel::drawn(bool customEmoji) const {
 	const auto plain = !_selectable
 		&& !_breakEverywhere
 		&& !_elisionMiddle
@@ -1116,7 +1120,8 @@ std::optional<FlatLabel::Drawn> FlatLabel::drawn() const {
 		&& !_contextMenuHook
 		&& !_text.hasSkipBlock()
 		&& !_text.hasSpoilers()
-		&& !_text.hasCustomEmoji()
+		&& ((customEmoji && !_animationsPausedCallback)
+			|| !_text.hasCustomEmoji())
 		&& !_text.hasPersistentAnimation();
 	if (!plain) {
 		return std::nullopt;
@@ -1125,6 +1130,10 @@ std::optional<FlatLabel::Drawn> FlatLabel::drawn() const {
 		.text = _text.toTextWithEntities(),
 		.links = _text.linkRanges(),
 		.color = _textColorOverride,
+		.customEmojiFactory = _customEmojiFactory,
+		.customEmojiVersion = (_text.hasCustomEmoji()
+			? _customEmojiVersion
+			: 0),
 		.similarLines = _tryMakeSimilarLines,
 	};
 }
