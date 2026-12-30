@@ -274,9 +274,9 @@ const std::vector<base::unique_qptr<ItemBase>> &Menu::items() const {
 
 std::vector<not_null<QWidget*>> Menu::accessibilityChildWidgets() const {
 	auto result = std::vector<not_null<QWidget*>>();
-	result.reserve(_actionWidgets.size());
-	for (const auto &widget : _actionWidgets) {
-		result.push_back(widget.get());
+	result.reserve(_items.size());
+	for (const auto &item : _items) {
+		result.push_back(item.get());
 	}
 	return result;
 }
@@ -286,9 +286,9 @@ AccessibilitySetPosition Menu::accessibilityChildSetPosition(
 	// The set is what the user sees: the visible items of the menu without
 	// its separators, like in a QMenu. A separator keeps a zero position.
 	auto result = AccessibilitySetPosition();
-	for (auto i = 0, count = int(_actionWidgets.size()); i != count; ++i) {
-		const auto action = _actionWidgets[i]->action();
-		if (action->isSeparator() || !action->isVisible()) {
+	for (auto i = 0, count = int(_items.size()); i != count; ++i) {
+		const auto item = _items[i].get();
+		if (item->isSeparator() || !item->isVisible()) {
 			continue;
 		}
 		++result.size;
