@@ -23,9 +23,37 @@
 #include <QtWidgets/QApplication>
 
 #include <algorithm>
+#include <functional>
+#include <type_traits>
 
 namespace Ui {
 namespace {
+
+template <auto Project>
+[[nodiscard]] auto GeometryPart(
+		const QRect &initial,
+		const rpl::event_stream<QRect> &geometry) {
+	using Value = std::invoke_result_t<decltype(Project), const QRect&>;
+	return rpl::make_producer<Value>([
+		first = std::invoke(Project, initial),
+		changes = geometry.events()
+	](const auto &consumer) mutable {
+		const auto previous = consumer.template make_state<Value>(first);
+		if (!previous || !consumer.put_next(std::move(first))) {
+			return rpl::lifetime();
+		}
+		return std::move(changes).start([=](const QRect &rect) {
+			auto next = std::invoke(Project, rect);
+			if (*previous != next) {
+				*previous = next;
+				consumer.put_next(std::move(next));
+			}
+		}, [](const auto &) {
+		}, [=] {
+			consumer.put_done();
+		});
+	});
+}
 
 [[nodiscard]] std::vector<QPointer<QWidget>> GetChildWidgets(
 		not_null<QWidget*> widget) {
@@ -80,39 +108,39 @@ rpl::producer<QRect> RpWidgetWrap::geometryValue() const {
 }
 
 rpl::producer<QSize> RpWidgetWrap::sizeValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.size(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::size>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<int> RpWidgetWrap::heightValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.height(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::height>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<int> RpWidgetWrap::widthValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.width(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::width>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<QPoint> RpWidgetWrap::positionValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.topLeft(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::topLeft>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<int> RpWidgetWrap::leftValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.left(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::left>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<int> RpWidgetWrap::topValue() const {
-	return geometryValue()
-		| rpl::map([](QRect &&value) { return value.top(); })
-		| rpl::distinct_until_changed();
+	return GeometryPart<&QRect::top>(
+		rpWidget()->geometry(),
+		eventStreams().geometry);
 }
 
 rpl::producer<int> RpWidgetWrap::desiredHeightValue() const {
