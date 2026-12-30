@@ -128,7 +128,7 @@ void WindowShadow::create() {
 		st::windowShadow.paint(p, 0, 0, _fullsize, QColor(255, 255, 255));
 	}
 	if (style::RightToLeft()) {
-		cornersImage = cornersImage.mirrored(true, false);
+		cornersImage = cornersImage.flipped(Qt::Horizontal);
 	}
 	const auto pixels = cornersImage.bits();
 	const auto pixel = [&](int x, int y) {

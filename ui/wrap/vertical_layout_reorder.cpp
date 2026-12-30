@@ -59,13 +59,15 @@ void VerticalLayoutReorder::start() {
 			case QEvent::MouseMove:
 				mouseMove(
 					widget,
-					static_cast<QMouseEvent*>(e.get())->globalPos());
+					static_cast<QMouseEvent*>(
+						e.get())->globalPosition().toPoint());
 				break;
 			case QEvent::MouseButtonPress:
 				mousePress(
 					widget,
 					static_cast<QMouseEvent*>(e.get())->button(),
-					static_cast<QMouseEvent*>(e.get())->globalPos());
+					static_cast<QMouseEvent*>(
+						e.get())->globalPosition().toPoint());
 				break;
 			case QEvent::MouseButtonRelease:
 				mouseRelease(static_cast<QMouseEvent*>(e.get())->button());

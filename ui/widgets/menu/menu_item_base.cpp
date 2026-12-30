@@ -381,7 +381,7 @@ bool ItemBase::eventHook(QEvent *e) {
 }
 
 void ItemBase::mousePressEvent(QMouseEvent *e) {
-	if (!_menu->hasMouseMoved(e->globalPos())) {
+	if (!_menu->hasMouseMoved(e->globalPosition().toPoint())) {
 		return;
 	}
 	RippleButton::mousePressEvent(e);
@@ -389,14 +389,14 @@ void ItemBase::mousePressEvent(QMouseEvent *e) {
 
 void ItemBase::mouseMoveEvent(QMouseEvent *e) {
 	_menu->mouseMoved();
-	if (!_menu->hasMouseMoved(e->globalPos())) {
+	if (!_menu->hasMouseMoved(e->globalPosition().toPoint())) {
 		return;
 	}
 	const auto buttons = e->buttons() & ~_secondaryButtons;
 	if (isDown()
 		&& (buttons & Qt::LeftButton)
 		&& !rect().contains(e->pos())) {
-		_menu->handlePressedOutside(e->globalPos());
+		_menu->handlePressedOutside(e->globalPosition().toPoint());
 	}
 	RippleButton::mouseMoveEvent(e);
 }
@@ -411,14 +411,17 @@ void ItemBase::mouseReleaseEvent(QMouseEvent *e) {
 		constexpr auto kReleaseButtons = Qt::LeftButton;
 #endif // Q_OS_UNIX
 		if (!(kReleaseButtons & e->button())
-			|| !_menu->hasMouseMoved(e->globalPos())
+			|| !_menu->hasMouseMoved(e->globalPosition().toPoint())
 			|| !isEnabled()
 			|| !rect().contains(e->pos())) {
 			return;
 		}
 	}
 	const auto guard = QPointer(this);
-	const auto over = _menu->handleMouseRelease(e->globalPos(), this, e->button());
+	const auto over = _menu->handleMouseRelease(
+		e->globalPosition().toPoint(),
+		this,
+		e->button());
 	if (!guard) {
 		return;
 	}

@@ -278,7 +278,7 @@ void BasicWindowHelper::setupBodyTitleAreaEvents() {
 				_mousePressed = true;
 			} else if (ee->button() == Qt::RightButton) {
 				if (hitTest() & WindowTitleHitTestFlag::Menu) {
-					ShowWindowMenu(window(), ee->windowPos().toPoint());
+					ShowWindowMenu(window(), ee->scenePosition().toPoint());
 				}
 			}
 		} else if (e->type() == QEvent::MouseMove) {
@@ -417,7 +417,7 @@ void DefaultWindowHelper::init() {
 	window()->events() | rpl::on_next([=](not_null<QEvent*> e) {
 		if (e->type() == QEvent::MouseButtonPress) {
 			const auto mouseEvent = static_cast<QMouseEvent*>(e.get());
-			const auto currentPoint = mouseEvent->windowPos().toPoint();
+			const auto currentPoint = mouseEvent->scenePosition().toPoint();
 			const auto edges = edgesFromPos(currentPoint);
 
 			if (mouseEvent->button() == Qt::LeftButton && edges) {
@@ -587,7 +587,7 @@ bool DefaultWindowHelper::eventFilter(QObject *obj, QEvent *e) {
 		&& obj->isWidgetType()
 		&& window()->isAncestorOf(static_cast<QWidget*>(obj))) {
 		const auto mouseEvent = static_cast<QMouseEvent*>(e);
-		const auto currentPoint = mouseEvent->windowPos().toPoint();
+		const auto currentPoint = mouseEvent->scenePosition().toPoint();
 		const auto edges = edgesFromPos(currentPoint);
 
 		if (mouseEvent->buttons() == Qt::NoButton) {

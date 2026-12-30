@@ -482,7 +482,7 @@ void FlatLabel::setContextMenuHook(Fn<void(ContextMenuRequest)> hook) {
 }
 
 void FlatLabel::mouseMoveEvent(QMouseEvent *e) {
-	_lastMousePos = e->globalPos();
+	_lastMousePos = e->globalPosition().toPoint();
 	dragActionUpdate();
 }
 
@@ -491,7 +491,7 @@ void FlatLabel::mousePressEvent(QMouseEvent *e) {
 		e->accept();
 		return; // ignore mouse press, that was hiding context menu
 	}
-	dragActionStart(e->globalPos(), e->button());
+	dragActionStart(e->globalPosition().toPoint(), e->button());
 }
 
 Text::StateResult FlatLabel::dragActionStart(const QPoint &p, Qt::MouseButton button) {
@@ -590,14 +590,14 @@ Text::StateResult FlatLabel::dragActionFinish(const QPoint &p, Qt::MouseButton b
 }
 
 void FlatLabel::mouseReleaseEvent(QMouseEvent *e) {
-	dragActionFinish(e->globalPos(), e->button());
+	dragActionFinish(e->globalPosition().toPoint(), e->button());
 	if (!rect().contains(e->pos())) {
 		leaveEvent(e);
 	}
 }
 
 void FlatLabel::mouseDoubleClickEvent(QMouseEvent *e) {
-	auto state = dragActionStart(e->globalPos(), e->button());
+	auto state = dragActionStart(e->globalPosition().toPoint(), e->button());
 	if (((_dragAction == Selecting) || (_dragAction == NoDrag)) && _selectionType == TextSelectType::Letters) {
 		if (state.uponSymbol) {
 			_dragSymbol = state.symbol;
@@ -609,7 +609,7 @@ void FlatLabel::mouseDoubleClickEvent(QMouseEvent *e) {
 			}
 			mouseMoveEvent(e);
 
-			_trippleClickPoint = e->globalPos();
+			_trippleClickPoint = e->globalPosition().toPoint();
 			_trippleClickTimer.callOnce(QApplication::doubleClickInterval());
 		}
 	}
@@ -724,16 +724,16 @@ bool FlatLabel::handleTouchEvent(QTouchEvent *e) {
 		return false;
 	}
 
-	if (!e->touchPoints().isEmpty()) {
+	if (!e->points().isEmpty()) {
 		_touchPrevPos = _touchPos;
-		_touchPos = e->touchPoints().cbegin()->screenPos().toPoint();
+		_touchPos = e->points().cbegin()->globalPosition().toPoint();
 	}
 
 	switch (e->type()) {
 	case QEvent::TouchBegin: {
 		if (_contextMenu) {
 			return true;
-		} else if (_touchInProgress || e->touchPoints().isEmpty()) {
+		} else if (_touchInProgress || e->points().isEmpty()) {
 			return false;
 		}
 		startTouchInProgress();

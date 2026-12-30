@@ -294,7 +294,7 @@ int ElasticScrollBar::scaleToBar(int change) const {
 void ElasticScrollBar::mouseMoveEvent(QMouseEvent *e) {
 	toggleOverBar(_bar.contains(e->pos()));
 	if (_dragging && !_bar.isEmpty()) {
-		const auto position = e->globalPos();
+		const auto position = e->globalPosition().toPoint();
 		const auto delta = position - _dragPosition;
 		_dragPosition = position;
 		if (auto change = scaleToBar(_vertical ? delta.y() : delta.x())) {
@@ -334,7 +334,7 @@ void ElasticScrollBar::mousePressEvent(QMouseEvent *e) {
 		return;
 	}
 	toggleDragging(true);
-	_dragPosition = e->globalPos();
+	_dragPosition = e->globalPosition().toPoint();
 	_dragOverscrollAccumulated = 0;
 	if (!_overBar) {
 		const auto start = _vertical ? _area.y() : _area.x();
@@ -1181,14 +1181,14 @@ bool ElasticScroll::filterOutTouchEvent(QEvent *e) {
 }
 
 void ElasticScroll::handleTouchEvent(QTouchEvent *e) {
-	if (!e->touchPoints().isEmpty()) {
+	if (!e->points().isEmpty()) {
 		_touchPreviousPosition = _touchPosition;
-		_touchPosition = e->touchPoints().cbegin()->screenPos().toPoint();
+		_touchPosition = e->points().cbegin()->globalPosition().toPoint();
 	}
 
 	switch (e->type()) {
 	case QEvent::TouchBegin: {
-		if (_touchPress || e->touchPoints().isEmpty()) {
+		if (_touchPress || e->points().isEmpty()) {
 			return;
 		}
 		_touchPress = true;

@@ -356,7 +356,7 @@ void SeparatePanel::ResizeEdge::setParentPadding(QMargins padding) {
 void SeparatePanel::ResizeEdge::mousePressEvent(QMouseEvent *e) {
 	if (e->button() == Qt::LeftButton) {
 		_press = true;
-		_startPosition = e->globalPos();
+		_startPosition = e->globalPosition().toPoint();
 		_startGeometry = window()->geometry();
 	}
 }
@@ -382,7 +382,7 @@ void SeparatePanel::ResizeEdge::mouseMoveEvent(QMouseEvent *e) {
 		}
 	}
 	if (_resizing) {
-		updateFromResize(e->globalPos() - _startPosition);
+		updateFromResize(e->globalPosition().toPoint() - _startPosition);
 	}
 }
 
@@ -1724,7 +1724,7 @@ void SeparatePanel::mousePressEvent(QMouseEvent *e) {
 			}();
 			if (!dragViaSystem) {
 				_dragging = true;
-				_dragStartMousePosition = e->globalPos();
+				_dragStartMousePosition = e->globalPosition().toPoint();
 				_dragStartMyPosition = QPoint(x(), y());
 			}
 		} else if (!rect().contains(e->pos()) && _hideOnDeactivate) {
@@ -1742,7 +1742,8 @@ void SeparatePanel::mouseMoveEvent(QMouseEvent *e) {
 			_dragging = false;
 		} else {
 			move(_dragStartMyPosition
-				+ (e->globalPos() - _dragStartMousePosition));
+				+ (e->globalPosition().toPoint()
+					- _dragStartMousePosition));
 		}
 	}
 }

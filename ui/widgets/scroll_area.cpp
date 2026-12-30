@@ -353,7 +353,7 @@ void ScrollBar::mouseMoveEvent(QMouseEvent *e) {
 	if (_moving) {
 		int delta = 0, barDelta = _vertical ? (area()->height() - _bar.height()) : (area()->width() - _bar.width());
 		if (barDelta > 0) {
-			QPoint d = (e->globalPos() - _dragStart);
+			QPoint d = (e->globalPosition().toPoint() - _dragStart);
 			delta = int32((_vertical ? (d.y() * int64(area()->scrollTopMax())) : (d.x() * int64(area()->scrollLeftMax()))) / barDelta);
 		}
 		_connected->setValue(_startFrom + delta);
@@ -363,7 +363,7 @@ void ScrollBar::mouseMoveEvent(QMouseEvent *e) {
 void ScrollBar::mousePressEvent(QMouseEvent *e) {
 	if (!width() || !height()) return;
 
-	_dragStart = e->globalPos();
+	_dragStart = e->globalPosition().toPoint();
 	area()->setMovingByScrollBar(true);
 	setMoving(true);
 	if (_overbar) {
@@ -670,14 +670,14 @@ bool ScrollArea::filterOutTouchEvent(QEvent *e) {
 }
 
 void ScrollArea::touchEvent(QTouchEvent *e) {
-	if (!e->touchPoints().isEmpty()) {
+	if (!e->points().isEmpty()) {
 		_touchPrevPos = _touchPos;
-		_touchPos = e->touchPoints().cbegin()->screenPos().toPoint();
+		_touchPos = e->points().cbegin()->globalPosition().toPoint();
 	}
 
 	switch (e->type()) {
 	case QEvent::TouchBegin: {
-		if (_touchPress || e->touchPoints().isEmpty()) return;
+		if (_touchPress || e->points().isEmpty()) return;
 		_touchPress = true;
 		if (_touchScrollState == TouchScrollState::Auto) {
 			_touchScrollState = TouchScrollState::Acceleration;
