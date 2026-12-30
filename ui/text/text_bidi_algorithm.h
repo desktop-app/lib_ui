@@ -982,21 +982,17 @@ public:
 			|| (type == TextBlockType::CustomEmoji)
 			|| (type == TextBlockType::Skip);
 
-		constexpr auto kQt5 = (QT_VERSION < QT_VERSION_CHECK(6, 0, 0));
-		using wide = std::conditional_t<kQt5, uint, char32_t>;
-		using narrow = std::conditional_t<kQt5, ushort, char16_t>;
-
-		auto uc = wide(text[i].unicode());
+		auto uc = char32_t(text[i].unicode());
 		if (QChar::isHighSurrogate(uc) && i < length - 1 && text[i + 1].isLowSurrogate()) {
 			uc = QChar::surrogateToUcs4(ushort(uc), text[i + 1].unicode());
 
 			return QUnicodeTables::properties(object
-				? wide(QChar::ObjectReplacementCharacter)
+				? char32_t(QChar::ObjectReplacementCharacter)
 				: uc);
 		}
 		return QUnicodeTables::properties(object
-			? narrow(QChar::ObjectReplacementCharacter)
-			: narrow(uc));
+			? char16_t(QChar::ObjectReplacementCharacter)
+			: char16_t(uc));
 	}
 };
 

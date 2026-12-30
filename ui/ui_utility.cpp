@@ -258,12 +258,7 @@ void SetGeometryAndScreen(
 		not_null<QWidget*> widget,
 		QRect geometry) {
 	if (const auto screen = QGuiApplication::screenAt(geometry.center())) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		widget->setScreen(screen);
-#else // Qt >= 6.0.0
-		widget->createWinId();
-		widget->windowHandle()->setScreen(screen);
-#endif // Qt < 6.0.0
 	}
 	widget->setGeometry(geometry);
 }
@@ -274,12 +269,8 @@ QPointF ScrollDeltaF(not_null<QWheelEvent*> e, bool touch) {
 			style::ConvertScaleExact(point.x()),
 			style::ConvertScaleExact(point.y()));
 	};
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 	using QInputDevice::Capability::PixelScroll;
 	if (touch || e->device()->capabilities().testFlag(PixelScroll)) {
-#else // Qt >= 6.2.0
-	if (!e->pixelDelta().isNull()) {
-#endif // Qt < 6.2.0
 		return convert(e->pixelDelta())
 			* ((::Platform::IsWayland()
 				&& e->source() != Qt::MouseEventSynthesizedByApplication)

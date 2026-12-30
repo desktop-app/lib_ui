@@ -18,7 +18,6 @@
 #include "ui/painter.h"
 #include "ui/integration.h"
 #include "ui/ui_utility.h"
-#include "base/qt/qt_common_adapters.h"
 #include "styles/style_layers.h"
 #include "styles/palette.h"
 
@@ -676,7 +675,8 @@ QTouchEvent *FlatLabel::checkTouchEvent(QEvent *e) {
 		|| type == QEvent::TouchCancel) {
 		const auto touch = static_cast<QTouchEvent*>(e);
 		if (_selectable
-			&& touch->device()->type() == base::TouchDevice::TouchScreen) {
+			&& (touch->device()->type()
+				== QInputDevice::DeviceType::TouchScreen)) {
 			return touch;
 		}
 	}

@@ -10,7 +10,6 @@
 #include "ui/widgets/rp_window.h"
 #include "ui/qt_object_factory.h"
 #include "ui/ui_utility.h"
-#include "base/qt/qt_common_adapters.h"
 #include "base/qt_signal_producer.h"
 #include "base/platform/base_platform_info.h"
 #include "styles/palette.h"
@@ -111,7 +110,7 @@ public:
 	bool nativeEventFilter(
 			const QByteArray &eventType,
 			void *message,
-			native_event_filter_result *result) {
+			qintptr *result) {
 		if (NSEvent *e = static_cast<NSEvent*>(message)) {
 			if ([e type] == NSEventTypeLeftMouseDown) {
 				_dragStarted = _checkStartDrag();
@@ -349,7 +348,6 @@ void WindowHelper::Private::initCustomTitle() {
 	// Tried to backport a fix, testing.
 	[_nativeWindow setStyleMask:[_nativeWindow styleMask] | NSWindowStyleMaskFullSizeContentView];
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 	// Qt 6.11 may recreate both the NSView and NSWindow after this
 	// point (e.g. in recreateWindowIfNeeded during show). The weak
 	// pointers to the old view/window become nil. Poll from winId()
@@ -390,7 +388,6 @@ void WindowHelper::Private::initCustomTitle() {
 		}
 	};
 	dispatch_async(dispatch_get_main_queue(), ^{ (*poll)(50); });
-#endif
 
 	auto inner = [_nativeWindow contentLayoutRect];
 	auto full = [_nativeView frame];
@@ -416,10 +413,8 @@ void WindowHelper::Private::initCustomTitle() {
 
 void WindowHelper::Private::init() {
 	initOpenGL();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
 	// If set after winId(), Qt 6.12 later re-applies it as opaque on x86_64.
 	_owner->window()->setWindowFlag(Qt::NoTitleBarBackgroundHint);
-#endif
 	resolveWeakPointers();
 	initCustomTitle();
 }
@@ -540,14 +535,12 @@ void WindowHelper::init() {
 			size.height() - titleHeight);
 	}, _body->lifetime());
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	setBodyTitleArea([](QPoint widgetPoint) {
 		using Flag = Ui::WindowTitleHitTestFlag;
 		return (widgetPoint.y() < 0)
 			? (Flag::Move | Flag::Maximize)
 			: Flag::None;
 	});
-#endif // Qt >= 6.0.0
 }
 
 std::unique_ptr<BasicWindowHelper> CreateSpecialWindowHelper(

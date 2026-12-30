@@ -6,7 +6,6 @@
 //
 #include "ui/widgets/fields/masked_input_field.h"
 
-#include "base/qt/qt_common_adapters.h"
 #include "ui/painter.h"
 #include "ui/widgets/popup_menu.h"
 #include "ui/integration.h"

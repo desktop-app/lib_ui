@@ -208,7 +208,6 @@ void ShowXCBWindowMenu(not_null<QWidget*> widget, const QPoint &point) {
 }
 
 #if defined QT_FEATURE_wayland && QT_CONFIG(wayland)
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
 constexpr auto kWaylandMarshalFlagDestroy = uint32_t(1);
 const auto kWaylandImportedObjectName = u"_td_wayland_foreign_imported"_q;
 
@@ -530,7 +529,6 @@ void WaylandImportedParent::ImportedDestroyed(
 	const auto self = static_cast<WaylandImportedParent*>(data);
 	self->_imported = nullptr;
 }
-#endif // Qt >= 6.9.0
 
 #ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 void ShowWaylandWindowMenu(not_null<QWidget*> widget, const QPoint &point) {
@@ -666,7 +664,7 @@ void SetForeignTransientParent(
 		return;
 	}
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 9, 0) && defined QT_FEATURE_wayland && QT_CONFIG(wayland)
+#if defined QT_FEATURE_wayland && QT_CONFIG(wayland)
 	if (::Platform::IsWayland()) {
 		if (const auto existingObject = window->findChild<QObject*>(
 				kWaylandImportedObjectName,
@@ -688,7 +686,7 @@ void SetForeignTransientParent(
 		}
 		return;
 	}
-#endif // Qt >= 6.9.0 && wayland
+#endif // wayland
 
 	if (::Platform::IsX11()) {
 		const auto id = (parent.type == ForeignParent::Type::X11)

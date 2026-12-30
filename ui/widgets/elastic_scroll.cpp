@@ -9,7 +9,6 @@
 #include "ui/widgets/scroll_math.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
-#include "base/qt/qt_common_adapters.h"
 #include "styles/style_widgets.h"
 
 #include <QtGui/QWindow>
@@ -1168,7 +1167,8 @@ bool ElasticScroll::filterOutTouchEvent(QEvent *e) {
 		|| type == QEvent::TouchCancel) {
 		const auto ev = static_cast<QTouchEvent*>(e);
 		if ((ev->type() == QEvent::TouchCancel && !ev->device())
-			|| (ev->device()->type() == base::TouchDevice::TouchScreen)) {
+			|| (ev->device()->type()
+				== QInputDevice::DeviceType::TouchScreen)) {
 			if (_customTouchProcess && _customTouchProcess(ev)) {
 				return true;
 			} else if (!_touchDisabled) {

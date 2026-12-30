@@ -1162,17 +1162,9 @@ bool PopupMenu::prepareGeometryFor(
 	windowHandle()->removeEventFilter(this);
 	windowHandle()->installEventFilter(this);
 	if (_parent) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		setScreen(_parent->screen());
-#else // Qt >= 6.0.0
-		windowHandle()->setScreen(_parent->screen());
-#endif // Qt < 6.0.0
 	} else if (screen) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		setScreen(screen);
-#else // Qt >= 6.0.0
-		windowHandle()->setScreen(screen);
-#endif // Qt < 6.0.0
 	}
 	validateCompositingSupport();
 
@@ -1200,7 +1192,7 @@ bool PopupMenu::prepareGeometryFor(
 			0),
 		_padding.top() - _topShift);
 	auto r = screen ? screen->availableGeometry() : QRect();
-#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0) && defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#if defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	using namespace QNativeInterface::Private;
 	if (const auto native
 			= windowHandle()->nativeInterface<QWaylandWindow>()) {
@@ -1233,7 +1225,7 @@ bool PopupMenu::prepareGeometryFor(
 			? QWaylandWindow::SubMenu
 			: QWaylandWindow::Menu);
 	}
-#endif // Qt >= 6.11.0 && wayland && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#endif // wayland && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	const auto parentWidth = _parent ? _parent->inner().width() : 0;
 	if (style::RightToLeft()) {
 		const auto badLeft = !r.isNull() && w.x() - width() < r.x() - _margins.left();

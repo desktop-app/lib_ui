@@ -413,7 +413,7 @@ PRIVATE
 )
 
 if (WIN32 AND DESKTOP_APP_WIN7_BASELINE)
-    target_compile_definitions(lib_ui PUBLIC DESKTOP_APP_QT6_ANGLE)
+    target_compile_definitions(lib_ui PUBLIC DESKTOP_APP_USE_ANGLE)
     target_link_libraries(lib_ui PRIVATE desktop-app::external_angle)
 endif()
 

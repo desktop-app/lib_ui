@@ -325,21 +325,12 @@ protected:
 		Widget::setVisible(visible);
 	}
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	void enterEvent(QEnterEvent *e) final {
 		if (auto parent = rparent()) {
 			parent->leaveToChildEvent(e, this);
 		}
 		return enterEventHook(e);
 	}
-#else // Qt >= 6.0.0
-	void enterEvent(QEvent *e) final {
-		if (auto parent = rparent()) {
-			parent->leaveToChildEvent(e, this);
-		}
-		return enterEventHook(static_cast<QEnterEvent*>(e));
-	}
-#endif // Qt < 6.0.0
 	virtual void enterEventHook(QEnterEvent *e) {
 		return Widget::enterEvent(e);
 	}

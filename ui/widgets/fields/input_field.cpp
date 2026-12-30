@@ -7,7 +7,6 @@
 #include "ui/widgets/fields/input_field.h"
 
 #include "base/platform/base_platform_info.h"
-#include "base/qt/qt_common_adapters.h"
 #include "base/invoke_queued.h"
 #include "base/qt_signal_producer.h"
 #include "base/random.h"

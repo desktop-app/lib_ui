@@ -24,7 +24,7 @@ public:
 	bool nativeEventFilter(
 		const QByteArray &eventType,
 		void *message,
-		native_event_filter_result *result) override;
+		qintptr *result) override;
 
 private:
 	using Change = std::pair<HWND, not_null<NativeEventFilter*>>;
@@ -87,7 +87,7 @@ void NativeEventFilter::FilterSingleton::unregisterFilter(
 bool NativeEventFilter::FilterSingleton::nativeEventFilter(
 		const QByteArray &eventType,
 		void *message,
-		native_event_filter_result *result) {
+		qintptr *result) {
 	const auto msg = static_cast<MSG*>(message);
 	const auto i = _filtersByHandle.find(msg->hwnd);
 	if (i == end(_filtersByHandle)) {

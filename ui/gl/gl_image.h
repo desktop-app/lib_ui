@@ -137,12 +137,4 @@ private:
 
 };
 
-#if defined Q_OS_WIN && QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-inline constexpr auto kFormatRGBA = GL_BGRA_EXT;
-inline constexpr auto kSwizzleRedBlue = false;
-#else // Q_OS_WIN
-inline constexpr auto kFormatRGBA = GL_RGBA;
-inline constexpr auto kSwizzleRedBlue = true;
-#endif // Q_OS_WIN
-
 } // namespace Ui::GL

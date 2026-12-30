@@ -13,40 +13,20 @@
 namespace Ui {
 namespace {
 
-using TouchPoint = QTouchEvent::TouchPoint;
-
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-constexpr auto kPressed = Qt::TouchPointPressed;
-constexpr auto kReleased = Qt::TouchPointReleased;
-constexpr auto kStationary = Qt::TouchPointStationary;
-#else // Qt < 6.0.0
-constexpr auto kPressed = QEventPoint::State::Pressed;
-constexpr auto kReleased = QEventPoint::State::Released;
-constexpr auto kStationary = QEventPoint::State::Stationary;
-#endif // Qt >= 6.0.0
-
-[[nodiscard]] QPoint Global(const TouchPoint &point) {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	return point.screenPos().toPoint();
-#else // Qt < 6.0.0
-	return point.globalPosition().toPoint();
-#endif // Qt >= 6.0.0
-}
-
 // The kind of event a widget is given for the points it got, told apart the way
 // Qt tells it apart: only what the points say together, so that a touch that
 // went nowhere is not sent at all.
 [[nodiscard]] std::optional<QEvent::Type> TypeOf(
-		const QList<TouchPoint> &points) {
-	auto states = 0;
+		const QList<QEventPoint> &points) {
+	auto states = QEventPoint::States();
 	for (const auto &point : points) {
-		states |= int(point.state());
+		states |= point.state();
 	}
-	if (states == int(kPressed)) {
+	if (states == QEventPoint::State::Pressed) {
 		return QEvent::TouchBegin;
-	} else if (states == int(kReleased)) {
+	} else if (states == QEventPoint::State::Released) {
 		return QEvent::TouchEnd;
-	} else if (states == int(kStationary)) {
+	} else if (states == QEventPoint::State::Stationary) {
 		return std::nullopt;
 	}
 	return QEvent::TouchUpdate;
@@ -72,26 +52,22 @@ constexpr auto kStationary = QEventPoint::State::Stationary;
 bool TouchForward::handle(
 		not_null<QWidget*> window,
 		not_null<QTouchEvent*> event) {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-	const auto &points = event->touchPoints();
-#else // Qt < 6.0.0
 	const auto &points = event->points();
-#endif // Qt >= 6.0.0
 
-	auto groups = std::vector<std::pair<QWidget*, QList<TouchPoint>>>();
-	const auto add = [&](QWidget *widget, const TouchPoint &point) {
+	auto groups = std::vector<std::pair<QWidget*, QList<QEventPoint>>>();
+	const auto add = [&](QWidget *widget, const QEventPoint &point) {
 		for (auto &[already, list] : groups) {
 			if (already == widget) {
 				list.push_back(point);
 				return;
 			}
 		}
-		groups.push_back({ widget, QList<TouchPoint>{ point } });
+		groups.push_back({ widget, QList<QEventPoint>{ point } });
 	};
 	for (const auto &point : points) {
-		if (point.state() == kPressed) {
+		if (point.state() == QEventPoint::State::Pressed) {
 			const auto child = window->childAt(
-				window->mapFromGlobal(Global(point)));
+				window->mapFromGlobal(point.globalPosition().toPoint()));
 			add(child ? child : window.get(), point);
 		} else if (const auto i = _taken.find(point.id());
 				i != _taken.end()) {
@@ -110,24 +86,11 @@ bool TouchForward::handle(
 			continue;
 		}
 		const auto guard = QPointer<QWidget>(widget);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-		auto states = Qt::TouchPointStates();
-		for (const auto &point : list) {
-			states |= point.state();
-		}
-		auto forwarded = QTouchEvent(
-			*type,
-			const_cast<QTouchDevice*>(event->device()),
-			event->modifiers(),
-			states,
-			list);
-#else // Qt < 6.0.0
 		auto forwarded = QTouchEvent(
 			*type,
 			event->pointingDevice(),
 			event->modifiers(),
 			list);
-#endif // Qt >= 6.0.0
 		forwarded.setTimestamp(event->timestamp());
 		if (QApplication::sendEvent(widget, &forwarded)
 			&& forwarded.isAccepted()) {
@@ -143,7 +106,7 @@ bool TouchForward::handle(
 	}
 
 	for (const auto &point : points) {
-		if (point.state() == kReleased) {
+		if (point.state() == QEventPoint::State::Released) {
 			if (const auto i = _taken.find(point.id()); i != _taken.end()) {
 				_taken.erase(i);
 			}
