@@ -56,6 +56,9 @@ public:
 	}
 	Qt::FocusPolicy accessibilityFocusPolicy() override;
 	RpWidget *accessibilityParent() const override;
+	AccessibilitySetPosition accessibilitySetPosition() const override {
+		return {};
+	}
 
 	[[nodiscard]] const style::PopupMenu &st() const {
 		return _st;

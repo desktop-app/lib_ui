@@ -1123,18 +1123,32 @@ void Radiobutton::keyPressEvent(QKeyEvent *e) {
 }
 
 AccessibilitySetPosition Radiobutton::accessibilitySetPosition() const {
-	// The set is the group, in the order its buttons were made, without
-	// the hidden ones: the correct answer button of an empty quiz row is
-	// not one of the choices yet (see keyPressEvent).
-	auto result = AccessibilitySetPosition();
+	if (!isVisible()) {
+		return {};
+	}
+	// Buttons in separate wrappers can have identical local coordinates.
+	const auto outer = window();
+	const auto order = [outer](const QWidget *button) {
+		const auto rect = style::rtlrect(
+			QRect(button->mapTo(outer, QPoint()), button->size()),
+			outer->width());
+		return std::pair(rect.top(), rect.left());
+	};
+	const auto current = order(this);
+	auto result = AccessibilitySetPosition{ 1, 1 };
 	for (const auto &button : _group->_buttons) {
-		if (button->isHidden()) {
+		if (button == this || !button->isVisible()) {
 			continue;
+		} else if (button->window() != outer) {
+			return {};
+		}
+		const auto other = order(button.get());
+		if (other == current) {
+			return {};
+		} else if (other < current) {
+			++result.position;
 		}
 		++result.size;
-		if (button.get() == this) {
-			result.position = result.size;
-		}
 	}
 	return result;
 }
