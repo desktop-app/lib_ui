@@ -211,11 +211,11 @@ void DropdownMenu::keyPressEvent(QKeyEvent *e) {
 }
 
 void DropdownMenu::mouseMoveEvent(QMouseEvent *e) {
-	forwardMouseMove(e->globalPos());
+	forwardMouseMove(e->globalPosition().toPoint());
 }
 
 void DropdownMenu::mousePressEvent(QMouseEvent *e) {
-	forwardMousePress(e->globalPos());
+	forwardMousePress(e->globalPosition().toPoint());
 }
 
 void DropdownMenu::hideMenu(bool fast) {

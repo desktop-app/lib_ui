@@ -434,7 +434,7 @@ void Menu::mouseMoved() {
 }
 
 void Menu::mouseMoveEvent(QMouseEvent *e) {
-	handleMouseMove(e->globalPos());
+	handleMouseMove(e->globalPosition().toPoint());
 }
 
 void Menu::handleMouseMove(QPoint globalPosition) {
@@ -457,11 +457,11 @@ void Menu::handleMouseMove(QPoint globalPosition) {
 }
 
 void Menu::mousePressEvent(QMouseEvent *e) {
-	handleMousePress(e->globalPos());
+	handleMousePress(e->globalPosition().toPoint());
 }
 
 void Menu::mouseReleaseEvent(QMouseEvent *e) {
-	handleMouseRelease(e->globalPos(), nullptr, e->button());
+	handleMouseRelease(e->globalPosition().toPoint(), nullptr, e->button());
 }
 
 void Menu::handleMousePress(QPoint globalPosition) {

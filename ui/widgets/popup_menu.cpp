@@ -745,7 +745,7 @@ void PopupMenu::keyPressEvent(QKeyEvent *e) {
 }
 
 void PopupMenu::mouseMoveEvent(QMouseEvent *e) {
-	forwardMouseMove(e->globalPos());
+	forwardMouseMove(e->globalPosition().toPoint());
 }
 
 void PopupMenu::mousePressEvent(QMouseEvent *e) {
@@ -755,7 +755,7 @@ void PopupMenu::mousePressEvent(QMouseEvent *e) {
 	if (e->source() != Qt::MouseEventSynthesizedBySystem
 		|| (Integration::Instance().touchCounterNow()
 			> _touchBeginCounter)) {
-		forwardMousePress(e->globalPos());
+		forwardMousePress(e->globalPosition().toPoint());
 	}
 }
 

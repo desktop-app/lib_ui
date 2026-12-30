@@ -28,7 +28,7 @@ std::optional<int> TimePart::number() {
 	while (view.size() > 1 && view.at(0) == '0') {
 		view = view.mid(1);
 	}
-	return RegExp.match(view).hasMatch()
+	return RegExp.matchView(view).hasMatch()
 		? std::make_optional(view.toInt())
 		: std::nullopt;
 }

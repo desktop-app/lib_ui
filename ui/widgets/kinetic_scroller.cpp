@@ -418,10 +418,11 @@ bool KineticScroller::eventFilter(
 		}
 		const auto mouse = static_cast<QMouseEvent*>(event);
 		if (type == QEvent::MouseMove) {
-			if (_stopMousePos == mouse->globalPos()) {
+			const auto position = mouse->globalPosition().toPoint();
+			if (_stopMousePos == position) {
 				return false;
 			}
-			_stopMousePos = mouse->globalPos();
+			_stopMousePos = position;
 		}
 		const auto generation = _generation;
 		const auto guardedWindow = _window;

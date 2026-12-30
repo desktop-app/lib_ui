@@ -167,7 +167,7 @@ auto UrlClickHandler::SuspiciousRanges(const QString &url)
 	}
 	const auto domain = match1.capturedView(3);
 	static const auto Check2 = QRegularExpression("^(.*)\\.[a-zA-Z]+$");
-	const auto latinTld = Check2.match(domain).hasMatch();
+	const auto latinTld = Check2.matchView(domain).hasMatch();
 	if (!latinTld && IsAscii(domain)) {
 		return {};
 	}

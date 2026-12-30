@@ -527,7 +527,7 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	auto view = QStringView(text).mid(preStart, preLength);
 	static const auto expression = QRegularExpression(
 		"^([a-zA-Z0-9\\+\\-]+)[\\r\\n]");
-	const auto m = expression.match(view);
+	const auto m = expression.matchView(view);
 	return m.hasMatch() ? m.captured(1).toLower() : QString();
 }
 
