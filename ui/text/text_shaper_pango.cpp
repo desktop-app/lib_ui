@@ -197,11 +197,7 @@ bool Text::fill(QStringView text) {
 	// Asked about below only where the value of a field that was never set
 	// would still be worth saying; everywhere else the default says nothing
 	// by itself, and an empty list stays an empty list.
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	const auto resolved = font.resolveMask();
-#else // Qt >= 6.0.0
-	const auto resolved = font.resolve();
-#endif // Qt < 6.0.0
 
 	// What was asked for, not what Qt resolved it to: resolving costs a lookup
 	// of the font, and Pango does a lookup of its own from the name either way

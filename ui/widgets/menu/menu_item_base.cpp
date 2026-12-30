@@ -165,14 +165,8 @@ void ItemBase::enableMouseSelecting(not_null<RpWidget*> widget) {
 				if (leave) {
 					return QCursor::pos();
 				}
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 				return static_cast<QSinglePointEvent*>(
 					e.get())->globalPosition().toPoint();
-#else // Qt >= 6.0.0
-				return (type == QEvent::Enter)
-					? static_cast<QEnterEvent*>(e.get())->globalPos()
-					: static_cast<QMouseEvent*>(e.get())->globalPos();
-#endif // Qt < 6.0.0
 			}();
 			if (!_menu->acceptMouseHover(position)) {
 				return;

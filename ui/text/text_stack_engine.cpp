@@ -97,7 +97,6 @@ void StackEngine::itemize() {
 	const auto chars = _engine.layoutData->string.constData();
 
 	{
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		QUnicodeTools::ScriptItemArray scriptItems;
 		QUnicodeTools::initScripts(_engine.layoutData->string, &scriptItems);
 		for (int i = 0; i < scriptItems.length(); ++i) {
@@ -106,12 +105,6 @@ void StackEngine::itemize() {
 			for (int j = item.position; j < end; ++j)
 				_analysis[j].script = item.script;
 		}
-#else // Qt >= 6.0.0
-		QVarLengthArray<uchar> scripts(length);
-		QUnicodeTools::initScripts(reinterpret_cast<const ushort*>(chars), length, scripts.data());
-		for (int i = 0; i < length; ++i)
-			_analysis[i].script = scripts.at(i);
-#endif // Qt < 6.0.0
 	}
 
 	// Override script and flags for object-like blocks.

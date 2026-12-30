@@ -9,7 +9,6 @@
 #include "ui/widgets/scroll_math.h"
 #include "ui/painter.h"
 #include "ui/ui_utility.h"
-#include "base/qt/qt_common_adapters.h"
 #include "base/debug_log.h"
 
 #include <QtWidgets/QScrollBar>
@@ -658,7 +657,7 @@ bool ScrollArea::filterOutTouchEvent(QEvent *e) {
 		|| type == QEvent::TouchEnd
 		|| type == QEvent::TouchCancel) {
 		const auto ev = static_cast<QTouchEvent*>(e);
-		if (ev->device()->type() == base::TouchDevice::TouchScreen) {
+		if (ev->device()->type() == QInputDevice::DeviceType::TouchScreen) {
 			if (_customTouchProcess && _customTouchProcess(ev)) {
 				return true;
 			} else if (_touchEnabled) {

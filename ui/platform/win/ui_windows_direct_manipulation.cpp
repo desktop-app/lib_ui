@@ -13,18 +13,13 @@
 #include "ui/ui_utility.h" // kPixelToAngleDelta
 #include "ui/rp_widget.h"
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 #include <QtCore/QCoreApplication>
 #include <QtGui/QPointingDevice>
-#endif // Qt >= 6.2.0
-
 #include <qpa/qwindowsysteminterface.h>
 #include <qpa/qwindowsysteminterface_p.h>
 
 namespace Ui::Platform {
 namespace {
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 
 constexpr auto kMaxTouchPoints = 10;
 
@@ -59,8 +54,6 @@ constexpr auto kMaxTouchPoints = 10;
 	}();
 	return Result;
 }
-
-#endif // Qt >= 6.2.0
 
 [[nodiscard]] Qt::KeyboardModifiers LookupModifiers() {
 	const auto check = [](int key) {
@@ -581,9 +574,7 @@ void ActivateDirectManipulation(not_null<RpWidget*> window) {
 			QWindowSystemInterface::handleWheelEvent(
 				windowHandle,
 				QWindowSystemInterfacePrivate::eventTime.elapsed(),
-#if QT_VERSION >= QT_VERSION_CHECK(6, 2, 0)
 				TouchpadDevice(),
-#endif // Qt >= 6.2.0
 				QPointF(local.x, local.y),
 				QPointF(global.x, global.y),
 				delta.toPoint(),

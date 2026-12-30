@@ -19,23 +19,19 @@ namespace {
 }
 
 [[nodiscard]] QMimeData *Payload(not_null<QInputMethodEvent*> e) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 	for (const auto &attribute : e->attributes()) {
 		if (attribute.type == QInputMethodEvent::MimeData) {
 			return attribute.value.value<QMimeData*>();
 		}
 	}
-#endif // Qt >= 6.10
 	return nullptr;
 }
 
 [[nodiscard]] QList<QInputMethodEvent::Attribute> WithoutMimeData(
 		QList<QInputMethodEvent::Attribute> attributes) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
 	attributes.removeIf([](const QInputMethodEvent::Attribute &attribute) {
 		return (attribute.type == QInputMethodEvent::MimeData);
 	});
-#endif // Qt >= 6.10
 	return attributes;
 }
 

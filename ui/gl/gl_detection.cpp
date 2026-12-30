@@ -20,7 +20,6 @@
 #include <QtCore/QSet>
 #include <QtCore/QFile>
 #include <QtCore/QPointer>
-#include <QtCore/QLibraryInfo>
 #include <QtGui/QWindow>
 #include <QtGui/QOpenGLContext>
 #include <QtGui/QOpenGLFunctions>
@@ -33,7 +32,7 @@
 #include <EGL/egl.h>
 #endif // DESKTOP_APP_USE_ANGLE
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #include <rhi/qrhi.h>
 #include <qpa/qplatformbackingstore.h>
 #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
@@ -43,7 +42,7 @@
 #include <QtGui/QVulkanInstance>
 #endif // QT_CONFIG(vulkan)
 #endif // !Q_OS_MACOS && !Q_OS_WIN
-#endif // Qt >= 6.7 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#endif // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 
 #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
 extern "C" {
@@ -73,7 +72,7 @@ base::options::toggle OptionUseQtRhi({
 	.defaultValue = true,
 	.scope = [] {
 #ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
-		return QLibraryInfo::version() >= QVersionNumber(6, 7);
+		return true;
 #else // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 		return false;
 #endif // DESKTOP_APP_DISABLE_PRIVATE_QT_API
@@ -88,7 +87,7 @@ base::options::toggle OptionForceANGLE({
 		"Render the main window on the CPU.",
 	.defaultValue = false,
 	.scope = [] {
-#if defined DESKTOP_APP_USE_ANGLE && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#ifdef DESKTOP_APP_USE_ANGLE
 		return true;
 #else
 		return false;
@@ -98,9 +97,8 @@ base::options::toggle OptionForceANGLE({
 });
 
 [[nodiscard]] bool VulkanRhiAvailable() {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && QT_CONFIG(vulkan) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
-	return Platform::IsWayland()
-		&& QLibraryInfo::version() >= QVersionNumber(6, 7);
+#if QT_CONFIG(vulkan) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+	return Platform::IsWayland();
 #else
 	return false;
 #endif
@@ -168,7 +166,7 @@ void CrashCheckStart(CrashCheckStage stage) {
 #endif // Q_OS_MACOS || Q_OS_WIN
 }
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN) && QT_CONFIG(vulkan)
 // Before 545 NVIDIA presents Vulkan via egl-wayland, crashing on first frame.
 constexpr auto kNvidiaNativeWaylandWsiSince = 545;
@@ -332,7 +330,7 @@ constexpr auto kNvidiaNativeWaylandWsiSince = 545;
 		.compute = compute,
 	};
 }
-#endif // Qt >= 6.7 && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#endif // !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 
 } // namespace
 
@@ -531,7 +529,7 @@ Backend ChooseBackendDefault(Capabilities capabilities) {
 }
 
 bool WidgetsRhiEnabled() {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	if (!OptionUseQtRhi.value()
 		|| (OptionForceANGLE.relevant() && OptionForceANGLE.value())) {
 		return false;
@@ -555,7 +553,7 @@ bool WidgetsRhiVulkan() {
 }
 
 RhiCapabilities CheckRhiCapabilities() {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#ifndef DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	static const auto result = [] {
 		if (!Platform::IsMac()) {
 			if (ForceDisabled || LastCrashCheckFailed()) {
@@ -670,8 +668,6 @@ void ForceDisable(bool disable) {
 
 #ifdef DESKTOP_APP_USE_ANGLE
 void ConfigureANGLE() {
-	qunsetenv("DESKTOP_APP_QT_ANGLE_PLATFORM");
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	// Restarted instance inherits variables set below, marker tells them apart
 	// from user ones, which are left alone together with backend file choice.
 	if (qEnvironmentVariableIntValue("DESKTOP_APP_QT_OPENGL_DEFAULT")) {
@@ -696,7 +692,6 @@ void ConfigureANGLE() {
 		// Default D3D11 EGL display is absent without Platform Update.
 		qputenv("QT_ANGLE_PLATFORM", "d3d9");
 	}
-#endif // Qt >= 6
 	const auto path = Ui::Integration::Instance().angleBackendFilePath();
 	if (path.isEmpty()) {
 		return;
@@ -711,9 +706,6 @@ void ConfigureANGLE() {
 			return;
 		}
 		ResolvedANGLE = angle;
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-		qputenv("DESKTOP_APP_QT_ANGLE_PLATFORM", backend);
-#else // Qt < 6
 		if (angle != ANGLE::D3D9 && !Platform::IsWindows8OrGreater()) {
 			// D3D11 needs Platform Update, keep d3d9 default set above.
 			ResolvedANGLE = ANGLE::D3D9;
@@ -722,7 +714,6 @@ void ConfigureANGLE() {
 		// Qt 6 picks ANGLE backend by QT_ANGLE_PLATFORM, read lazily on
 		// first context creation.
 		qputenv("QT_ANGLE_PLATFORM", backend);
-#endif // Qt >= 6
 	};
 	//check("gl", ANGLE::OpenGL);
 	check("d3d9", ANGLE::D3D9);

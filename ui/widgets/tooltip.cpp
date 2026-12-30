@@ -123,7 +123,7 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 		p.setX(m.x() - (s.width() / 2));
 	}
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0) && defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#if defined QT_FEATURE_wayland && QT_CONFIG(wayland) && !defined DESKTOP_APP_DISABLE_PRIVATE_QT_API
 	using namespace QNativeInterface::Private;
 	create();
 	if (const auto native
@@ -140,16 +140,11 @@ void Tooltip::popup(const QPoint &m, const QString &text, const style::Tooltip *
 		// (bottom left origin, no flip_x)
 		native->setExtendedWindowType(QWaylandWindow::Menu);
 	}
-#endif // Qt >= 6.11.0 && wayland && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
+#endif // wayland && !DESKTOP_APP_DISABLE_PRIVATE_QT_API
 
 	const auto screen = QGuiApplication::screenAt(m);
 	if (screen) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0) && !defined(Q_OS_MACOS)
 		setScreen(screen);
-#else // Qt >= 6.0.0
-		createWinId();
-		windowHandle()->setScreen(screen);
-#endif // Qt < 6.0.0
 
 		// adjust tooltip position
 		const auto r = screen->availableGeometry();

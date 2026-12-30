@@ -492,16 +492,12 @@ namespace {
 	if (args.gzipSvg) {
 		result.image = QImage(size, QImage::Format_ARGB32_Premultiplied);
 	} else {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		if (!QImageIOHandler::allocateImage(
 				size,
 				QImage::Format_ARGB32_Premultiplied,
 				&result.image)) {
 			return {};
 		}
-#else // QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-		result.image = QImage(size, QImage::Format_ARGB32_Premultiplied);
-#endif // QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 		if (result.image.isNull()) {
 			return {};
 		}

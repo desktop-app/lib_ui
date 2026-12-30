@@ -616,12 +616,7 @@ void SeparatePanel::initFullScreenButton(not_null<QWidget*> button) {
 	button->setAttribute(Qt::WA_OpaquePaintEvent, false);
 	button->setAttribute(Qt::WA_TranslucentBackground, true);
 	button->setAttribute(Qt::WA_NoSystemBackground, true);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	button->setScreen(screen());
-#else // Qt >= 6.0.0
-	button->createWinId();
-	button->windowHandle()->setScreen(windowHandle()->screen());
-#endif
 	button->show();
 	Platform::KeepOnCurrentSpace(button);
 }

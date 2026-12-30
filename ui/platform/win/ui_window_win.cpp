@@ -28,21 +28,16 @@
 #include <QtGui/QWindow>
 #include <QtWidgets/QStyleFactory>
 #include <QtWidgets/QApplication>
-#include <qpa/qplatformnativeinterface.h>
 #include <qpa/qwindowsysteminterface.h>
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <private/qhighdpiscaling_p.h>
 #include <qpa/qplatformscreen.h>
 #include <qpa/qplatformwindow.h>
 #include <qpa/qplatformwindow_p.h>
-#endif // Qt >= 6.0.0
 
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <uxtheme.h>
 #include <windowsx.h>
-
-Q_DECLARE_METATYPE(QMargins);
 
 namespace Ui::Platform {
 namespace {
@@ -160,9 +155,7 @@ BOOL(__stdcall *AdjustWindowRectExForDpi)(
 	return bAutoHidden;
 }
 
-// Qt 6 dropped "WindowsCustomMargins" property for native interface.
 void SetCustomMargins(not_null<QWindow*> window, QMargins margins) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	if (window->flags() & Qt::FramelessWindowHint) {
 		return; // Qt refuses custom margins on frameless windows.
 	}
@@ -170,14 +163,6 @@ void SetCustomMargins(not_null<QWindow*> window, QMargins margins) {
 	if (const auto native = window->nativeInterface<QWindowsWindow>()) {
 		native->setCustomMargins(margins);
 	}
-#else // Qt >= 6.0.0
-	if (const auto native = QGuiApplication::platformNativeInterface()) {
-		native->setWindowProperty(
-			window->handle(),
-			"WindowsCustomMargins",
-			QVariant::fromValue<QMargins>(margins));
-	}
-#endif // Qt >= 6.0.0
 }
 
 [[nodiscard]] Qt::KeyboardModifiers LookupModifiers() {
@@ -248,7 +233,6 @@ QRect WindowHelper::fitFrameInWorkArea(
 		QRect body,
 		QRect space,
 		not_null<const QScreen*> screen) const {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	if (!_handle
 		|| (_title->isHidden()
 			? !::Platform::IsWindows11OrGreater()
@@ -315,9 +299,6 @@ QRect WindowHelper::fitFrameInWorkArea(
 		}
 	}
 	return result;
-#else // Qt >= 6.0.0
-	return body;
-#endif // Qt >= 6.0.0
 }
 
 int WindowHelper::additionalContentPadding() const {
@@ -415,7 +396,6 @@ void WindowHelper::setFixedSize(QSize size) {
 }
 
 void WindowHelper::setGeometry(QRect rect) {
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 	if (_handle
 		&& !_isFullScreen
 		&& !IsZoomed(_handle)
@@ -437,7 +417,6 @@ void WindowHelper::setGeometry(QRect rect) {
 			return;
 		}
 	}
-#endif // Qt >= 6.0.0
 	SetGeometryAndScreen(
 		window(),
 		rect.marginsAdded({ 0, titleHeight(), 0, 0 }));
@@ -1247,7 +1226,6 @@ QRect WindowHelper::moveNativeWindow(QRect rect) {
 	return qwindow->geometry();
 }
 
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 bool WindowHelper::nativeMoveExclusive(QRect rect) const {
 	const auto qwindow = window()->windowHandle();
 	const auto current = qwindow->screen();
@@ -1445,7 +1423,6 @@ bool WindowHelper::nativeMoveExclusive(QRect rect) const {
 	}
 	return true;
 }
-#endif // Qt >= 6.0.0
 
 HWND GetCurrentHandle(not_null<QWidget*> widget) {
 	const auto toplevel = widget->window();

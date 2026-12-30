@@ -15,7 +15,6 @@
 #include "ui/emoji_config.h"
 #include "ui/basic_click_handlers.h"
 #include "ui/integration.h"
-#include "base/qt/qt_common_adapters.h"
 
 #include <QtCore/QByteArray>
 #include <QtCore/QStack>
