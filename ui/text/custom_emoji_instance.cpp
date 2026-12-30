@@ -338,6 +338,9 @@ void Cache::add(crl::time duration, const QImage &frame) {
 }
 
 void Cache::finish() {
+	if (_finished) {
+		return;
+	}
 	_finished = true;
 	if (_frame == _frames) {
 		_frame = 0;
@@ -375,6 +378,7 @@ void Cache::finish() {
 			dst += dstPerLine;
 		}
 	}
+	_images.clear();
 }
 
 PaintFrameResult Cache::paintCurrentFrame(
@@ -500,13 +504,13 @@ void Renderer::frameReady(
 		finish();
 		return;
 	}
-	if (const auto count = generator->count()) {
-		if (!_cache.frames()) {
-			_cache.reserve(std::max(count, kMaxFrames));
+	const auto total = _cache.frames();
+	if (!total) {
+		if (const auto count = generator->count(); count > 0) {
+			_cache.reserve(std::min(count, kMaxFrames));
 		}
 	}
 	const auto current = _cache.currentFrame();
-	const auto total = _cache.frames();
 	const auto explicitRepaint = (current == total);
 	_cache.add(duration, frame);
 	if (explicitRepaint && _repaint) {
