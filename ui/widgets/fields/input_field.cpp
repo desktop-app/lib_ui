@@ -435,7 +435,7 @@ void TrimFullCoverageTags(TextWithTags &parsed) {
 	const auto index = link.indexOf('?');
 	const auto data = (index < 0)
 		? link
-		: base::StringViewMid(link, 0, index);
+		: link.mid(0, index);
 	return data.toString()
 		+ u"?"_q
 		+ QString::number(++GlobalCustomEmojiCounter);
@@ -4525,7 +4525,8 @@ TextWithTags InputField::applyMarkdownTags() const {
 	auto from = 0;
 	const auto addOriginalTextUpTill = [&](int offset) {
 		if (offset > from) {
-			result.text.append(base::StringViewMid(originalText, from, offset - from));
+			result.text.append(
+				QStringView(originalText).mid(from, offset - from));
 		}
 	};
 	auto link = links.begin();
@@ -4591,8 +4592,7 @@ TextWithTags InputField::applyMarkdownTags() const {
 				int(result.text.size()),
 				entityLength,
 				tagId });
-			result.text.append(base::StringViewMid(
-				originalText,
+			result.text.append(QStringView(originalText).mid(
 				entityStart,
 				entityLength));
 		}
@@ -5183,7 +5183,7 @@ bool InputField::processMarkdownReplaces(const QString &appended) {
 			}
 			return 0;
 		}();
-		if (base::StringViewMid(before, wordStart).contains(u"://")) {
+		if (QStringView(before).mid(wordStart).contains(u"://")) {
 			continue;
 		}
 		if ((tag.tag != kTagCode)
@@ -5467,8 +5467,7 @@ bool InputField::commitMarkdownReplacement(
 	const auto extended = getTextWithTagsPart(
 		from - extendLeft,
 		till + extendRight).text;
-	const auto outer = base::StringViewMid(
-		extended,
+	const auto outer = QStringView(extended).mid(
 		extendLeft,
 		extended.size() - extendLeft - extendRight);
 	if ((outer.size() <= 2 * edge.size())
@@ -5755,7 +5754,7 @@ QString InputField::CustomEmojiEntityData(QStringView link) {
 	const auto skip = kCustomEmojiTagStart.size();
 	const auto index = link.indexOf('?', skip);
 	const auto length = (index < 0) ? -1 : (index - skip);
-	return base::StringViewMid(link, skip, length).toString();
+	return link.mid(skip, length).toString();
 }
 
 void InputField::commitMarkdownLinkEdit(

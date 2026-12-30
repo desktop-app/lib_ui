@@ -7,7 +7,6 @@
 #include "ui/text/text_utilities.h"
 
 #include "base/algorithm.h"
-#include "base/qt/qt_string_view.h"
 #include "ui/text/custom_emoji_instance.h"
 #include "ui/text/text_custom_emoji.h"
 #include "styles/style_basic.h"
@@ -252,7 +251,7 @@ TextWithEntities RichLangValue(const QString &text) {
 	while (offset < text.size()) {
 		const auto m = kStart.match(text, offset);
 		if (!m.hasMatch()) {
-			result.text.append(base::StringViewMid(text, offset));
+			result.text.append(QStringView(text).mid(offset));
 			break;
 		}
 		const auto position = m.capturedStart();
@@ -264,13 +263,14 @@ TextWithEntities RichLangValue(const QString &text) {
 			continue;
 		}
 		if (position > offset) {
-			result.text.append(base::StringViewMid(text, offset, position - offset));
+			result.text.append(
+				QStringView(text).mid(offset, position - offset));
 		}
 		const auto type = (tag == qstr("__"))
 			? EntityType::Italic
 			: EntityType::Bold;
 		result.entities.push_back({ type, int(result.text.size()), int(till - from) });
-		result.text.append(base::StringViewMid(text, from, till - from));
+		result.text.append(QStringView(text).mid(from, till - from));
 		offset = till + tag.size();
 	}
 	return result;

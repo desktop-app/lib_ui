@@ -84,8 +84,7 @@ struct ParsedLinkTag {
 [[nodiscard]] QString FormattedDateDataForTag(
 		QStringView visible,
 		const QString &metadata) {
-	const auto date = int32(base::StringViewMid(
-		visible,
+	const auto date = int32(visible.mid(
 		Ui::InputField::kCustomDateTagStart.size()).toInt());
 	if (date <= 0) {
 		return QString();
@@ -1243,7 +1242,7 @@ const QRegularExpression &RegExpWordSplit() {
 	for (const auto &entity : urls) {
 		const auto till = entity.offset() + entity.length();
 		if (till > offset) {
-			result.append(base::StringViewMid(original, offset, till - offset));
+			result.append(QStringView(original).mid(offset, till - offset));
 		}
 		const auto external = UrlClickHandler::ExternalUrlFromInternalUrl(
 			entity.data());
@@ -1252,7 +1251,7 @@ const QRegularExpression &RegExpWordSplit() {
 		offset = till;
 	}
 	if (original.size() > offset) {
-		result.append(base::StringViewMid(original, offset));
+		result.append(QStringView(original).mid(offset));
 	}
 	return result;
 }
@@ -2079,7 +2078,7 @@ bool IsMentionLink(QStringView link) {
 QString MentionEntityData(QStringView link) {
 	const auto match = qthelp::regex_match(
 		"^(\\d+\\.\\d+:\\d+)(/|$)",
-		base::StringViewMid(link, kMentionTagStart.size()));
+		link.mid(kMentionTagStart.size()));
 	return match ? match->captured(1) : QString();
 }
 
@@ -2101,8 +2100,7 @@ bool IsFormattedDateMetaTag(QStringView tag) {
 
 QString FormattedDateMetaTagData(QStringView tag) {
 	return IsFormattedDateMetaTag(tag)
-		? DecodeHexTagPayload(
-			base::StringViewMid(tag, kFormattedDateMetaTagPrefix.size()))
+		? DecodeHexTagPayload(tag.mid(kFormattedDateMetaTagPrefix.size()))
 		: QString();
 }
 

@@ -7,7 +7,6 @@
 #include "ui/widgets/time_input.h"
 
 #include "ui/widgets/fields/time_part_input.h"
-#include "base/qt/qt_string_view.h"
 #include "base/invoke_queued.h"
 
 #include <QtCore/QRegularExpression>
@@ -26,7 +25,7 @@ QTime ValidateTime(const QString &value) {
 	const auto readInt = [](const QString &value) {
 		auto view = QStringView(value);
 		while (!view.isEmpty() && view.at(0) == '0') {
-			view = base::StringViewMid(view, 1);
+			view = view.mid(1);
 		}
 		return view.toInt();
 	};
