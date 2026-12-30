@@ -1675,8 +1675,7 @@ void String::enumerateText(
 				auto rangeFrom = std::max(selection.from, linkPosition);
 				auto rangeTo = std::min(selection.to, blockPosition);
 				if (rangeTo > rangeFrom) { // handle click handler
-					const auto r = base::StringViewMid(
-						_text,
+					const auto r = QStringView(_text).mid(
 						rangeFrom,
 						rangeTo - rangeFrom);
 					// Ignore links that are partially copied.
@@ -1737,8 +1736,7 @@ void String::enumerateText(
 					const auto empty = replacement.isEmpty();
 					appendPartCallback(
 						empty
-							? base::StringViewMid(
-								_text,
+							? QStringView(_text).mid(
 								rangeFrom,
 								rangeTo - rangeFrom)
 							: QStringView(replacement),
@@ -1754,7 +1752,7 @@ void String::enumerateText(
 				? custom->entityData()
 				: QString();
 			appendPartCallback(
-				base::StringViewMid(_text, rangeFrom, rangeTo - rangeFrom),
+				QStringView(_text).mid(rangeFrom, rangeTo - rangeFrom),
 				customEmojiData,
 				true,
 				EntitiesInText());
