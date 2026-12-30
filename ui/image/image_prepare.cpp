@@ -175,7 +175,7 @@ template <int kBits> // 4 means 16x16, 3 means 8x8
 		const std::vector<QColor> &colors,
 		int rotation,
 		float progress) {
-	const auto positions = std::vector<std::pair<float, float>>{
+	constexpr auto positions = std::array<std::pair<float, float>, 8>{ {
 		{ 0.80f, 0.10f },
 		{ 0.60f, 0.20f },
 		{ 0.35f, 0.25f },
@@ -184,9 +184,9 @@ template <int kBits> // 4 means 16x16, 3 means 8x8
 		{ 0.40f, 0.80f },
 		{ 0.65f, 0.75f },
 		{ 0.75f, 0.40f },
-	};
+	} };
 	const auto positionsForPhase = [&](int phase) {
-		auto result = std::vector<std::pair<float, float>>(4);
+		auto result = std::array<std::pair<float, float>, 4>();
 		for (auto i = 0; i != 4; ++i) {
 			result[i] = positions[(phase + i * 2) % 8];
 			result[i].second = 1.f - result[i].second;
@@ -196,7 +196,14 @@ template <int kBits> // 4 means 16x16, 3 means 8x8
 	const auto phase = std::clamp(rotation, 0, 315) / 45;
 	const auto previousPhase = (phase + 1) % 8;
 	const auto previous = positionsForPhase(previousPhase);
-	const auto current = positionsForPhase(phase);
+	auto current = positionsForPhase(phase);
+	for (auto i = 0; i != 4; ++i) {
+		const auto [x, y] = previous[i];
+		current[i] = {
+			x + (current[i].first - x) * progress,
+			y + (current[i].second - y) * progress,
+		};
+	}
 
 	constexpr auto kWidth = 64;
 	constexpr auto kHeight = 64;
@@ -237,59 +244,58 @@ template <int kBits> // 4 means 16x16, 3 means 8x8
 		}
 		return result;
 	}();
-	const auto colorsCount = int(colors.size());
-	auto colorsFloat = std::vector<std::array<float, 3>>(colorsCount);
-	for (auto i = 0; i != colorsCount; ++i) {
-		colorsFloat[i] = {
-			float(colors[i].red()),
-			float(colors[i].green()),
-			float(colors[i].blue()),
-		};
-	}
-	auto result = QImage(
-		kWidth,
-		kHeight,
-		QImage::Format_RGB32);
-	Assert(result.bytesPerLine() == kWidth * 4);
-
-	auto cache = pixelCache.get();
-	auto pixels = reinterpret_cast<uint32*>(result.bits());
-	for (auto y = 0; y != kHeight; ++y) {
-		for (auto x = 0; x != kWidth; ++x) {
-			const auto pixelX = *cache++;
-			const auto pixelY = *cache++;
-
-			auto distanceSum = 0.f;
-			auto r = 0.f;
-			auto g = 0.f;
-			auto b = 0.f;
-			for (auto i = 0; i != colorsCount; ++i) {
-				const auto colorX = previous[i].first
-					+ (current[i].first - previous[i].first) * progress;
-				const auto colorY = previous[i].second
-					+ (current[i].second - previous[i].second) * progress;
-
-				const auto dx = pixelX - colorX;
-				const auto dy = pixelY - colorY;
-				const auto distance = std::max(
-					0.0f,
-					0.9f - sqrtf(dx * dx + dy * dy));
-				const auto square = distance * distance;
-				const auto fourth = square * square;
-				distanceSum += fourth;
-
-				r += fourth * colorsFloat[i][0];
-				g += fourth * colorsFloat[i][1];
-				b += fourth * colorsFloat[i][2];
-			}
-
-			const auto red = uint32(r / distanceSum);
-			const auto green = uint32(g / distanceSum);
-			const auto blue = uint32(b / distanceSum);
-			*pixels++ = 0xFF000000U | (red << 16) | (green << 8) | blue;
+	const auto render = [&]<int Count>() {
+		auto colorsFloat = std::array<std::array<float, 3>, Count>();
+		for (auto i = 0; i != Count; ++i) {
+			colorsFloat[i] = {
+				float(colors[i].red()),
+				float(colors[i].green()),
+				float(colors[i].blue()),
+			};
 		}
-	}
-	return result;
+		auto result = QImage(
+			kWidth,
+			kHeight,
+			QImage::Format_RGB32);
+		Assert(result.bytesPerLine() == kWidth * 4);
+
+		auto cache = pixelCache.get();
+		auto pixels = reinterpret_cast<uint32*>(result.bits());
+		for (auto y = 0; y != kHeight; ++y) {
+			for (auto x = 0; x != kWidth; ++x) {
+				const auto pixelX = *cache++;
+				const auto pixelY = *cache++;
+
+				auto distanceSum = 0.f;
+				auto r = 0.f;
+				auto g = 0.f;
+				auto b = 0.f;
+				for (auto i = 0; i != Count; ++i) {
+					const auto dx = pixelX - current[i].first;
+					const auto dy = pixelY - current[i].second;
+					const auto distance = std::max(
+						0.0f,
+						0.9f - sqrtf(dx * dx + dy * dy));
+					const auto square = distance * distance;
+					const auto fourth = square * square;
+					distanceSum += fourth;
+
+					r += fourth * colorsFloat[i][0];
+					g += fourth * colorsFloat[i][1];
+					b += fourth * colorsFloat[i][2];
+				}
+
+				const auto red = uint32(r / distanceSum);
+				const auto green = uint32(g / distanceSum);
+				const auto blue = uint32(b / distanceSum);
+				*pixels++ = 0xFF000000U | (red << 16) | (green << 8) | blue;
+			}
+		}
+		return result;
+	};
+	return (colors.size() == 3)
+		? render.operator()<3>()
+		: render.operator()<4>();
 }
 
 [[nodiscard]] QImage GenerateComplexGradient(
