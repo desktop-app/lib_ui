@@ -13,10 +13,30 @@
 #include "ui/painter.h"
 #include "styles/palette.h"
 
+#include <QtGui/QGuiApplication>
+#include <QtGui/QStyleHints>
 #include <QtGui/QtEvents>
 #include <QtCore/QtMath>
 
 namespace Ui {
+namespace {
+
+[[nodiscard]] AbstractButton *RadioActivationTarget(
+		not_null<Radiobutton*> button) {
+	if (!button->isEnabled() || button->isDisabled()) {
+		return nullptr;
+	}
+	// A transparent indicator lets its row confirm the choice before saving.
+	if (button->testAttribute(Qt::WA_TransparentForMouseEvents)) {
+		if (const auto row = dynamic_cast<AbstractButton*>(
+				button->parentWidget())) {
+			return row->isDisabled() ? nullptr : row;
+		}
+	}
+	return button;
+}
+
+} // namespace
 
 AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> updateCallback)
 : _duration(duration)
@@ -1040,15 +1060,18 @@ void Radiobutton::trackScreenReaderState() {
 	) | rpl::map([=](bool screenReaderActive, std::optional<int> value) {
 		if (!screenReaderActive || !value.has_value()) {
 			return Qt::NoFocus;
-		} else if (value == _value) {
-			return Qt::StrongFocus;
-		}
-		for (const auto &button : _group->_buttons) {
-			if (button->_value == value) {
-				return Qt::NoFocus;
+		} else if (value != _value) {
+			for (const auto &button : _group->_buttons) {
+				if (button->_value == value) {
+					return Qt::NoFocus;
+				}
 			}
 		}
-		return Qt::StrongFocus;
+		// Restricted Tab navigation on macOS requires StrongFocus.
+		const auto behavior = QGuiApplication::styleHints()->tabFocusBehavior();
+		return (behavior == Qt::TabFocusAllControls)
+			? Qt::TabFocus
+			: Qt::StrongFocus;
 	}) | rpl::on_next([=](Qt::FocusPolicy value) {
 		if (focusPolicy() != value) {
 			setFocusPolicy(value);
@@ -1066,8 +1089,14 @@ void Radiobutton::handleNewGroupValue(int value) {
 }
 
 void Radiobutton::handlePress() {
-	if (!checkbox()->checked()) {
+	if (checkbox()->checked()) {
+		return;
+	}
+	const auto target = RadioActivationTarget(this);
+	if (target == this) {
 		checkbox()->setChecked(true);
+	} else if (target) {
+		target->clicked(Qt::NoModifier, Qt::LeftButton);
 	}
 }
 
@@ -1075,50 +1104,49 @@ void Radiobutton::keyPressEvent(QKeyEvent *e) {
 	const auto key = e->key();
 	const auto vertical = (key == Qt::Key_Up || key == Qt::Key_Down);
 	const auto horizontal = (key == Qt::Key_Left || key == Qt::Key_Right);
-
 	if (!vertical && !horizontal) {
 		return Checkbox::keyPressEvent(e);
 	}
 
-	const auto &buttons = _group->_buttons;
-	if (buttons.size() < 2) {
-		e->ignore();
-		return;
-	}
-
-	const auto i = ranges::find(buttons, not_null(this));
-	if (i == end(buttons)) {
-		e->ignore();
-		return;
-	}
-
-	const auto currentIndex = std::distance(begin(buttons), i);
-	const auto neighbor = (currentIndex > 0)
-		? buttons[currentIndex - 1]
-		: buttons[currentIndex + 1];
-
-	const auto deltaY = std::abs(neighbor->y() - y());
-	const auto deltaX = std::abs(neighbor->x() - x());
-	const auto orientation = (deltaY > deltaX)
-		? Qt::Vertical
-		: Qt::Horizontal;
-
-	if ((orientation == Qt::Vertical && !vertical)
-		|| (orientation == Qt::Horizontal && !horizontal)) {
-		e->ignore();
-		return;
-	}
-
-	const auto step = (key == Qt::Key_Down || key == Qt::Key_Right) ? 1 : -1;
-	const auto nextIndex = currentIndex + step;
-
-	if (nextIndex >= 0 && nextIndex < buttons.size()) {
-		const auto nextButton = buttons[nextIndex];
-		const auto weak = base::make_weak(nextButton);
-		_group->setValue(nextButton->_value);
-		if (const auto strong = weak.get()) {
-			strong->setFocus(Qt::OtherFocusReason);
+	// Quiz answers can be inserted between existing rows in separate wraps.
+	const auto outer = window();
+	const auto position = [=](not_null<Radiobutton*> button) {
+		const auto check = button->myrtlrect(button->checkRect());
+		return button->mapTo(outer, check.center());
+	};
+	const auto origin = position(this);
+	const auto forward = (key == Qt::Key_Down || key == Qt::Key_Right);
+	auto next = (Radiobutton*)nullptr;
+	auto best = std::pair<int, int>();
+	for (const auto &button : _group->_buttons) {
+		if (button == this
+			|| !button->isVisible()
+			|| button->window() != outer
+			|| !RadioActivationTarget(button)) {
+			continue;
 		}
+		const auto delta = position(button) - origin;
+		const auto along = vertical ? delta.y() : delta.x();
+		const auto across = std::abs(vertical ? delta.x() : delta.y());
+		const auto distance = forward ? along : -along;
+		if (distance <= 0 || distance < across) {
+			continue;
+		}
+		const auto score = std::pair(distance, across);
+		if (!next || score < best) {
+			next = button;
+			best = score;
+		}
+	}
+	if (!next) {
+		e->ignore();
+		return;
+	}
+
+	const auto weak = base::make_weak(next);
+	next->handlePress();
+	if (weak && weak->checkbox()->checked()) {
+		weak->setFocus(Qt::OtherFocusReason);
 	}
 }
 
