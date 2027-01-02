@@ -288,7 +288,7 @@ AccessibilitySetPosition Menu::accessibilityChildSetPosition(
 	auto result = AccessibilitySetPosition();
 	for (auto i = 0, count = int(_items.size()); i != count; ++i) {
 		const auto item = _items[i].get();
-		if (item->isSeparator() || !item->isVisible()) {
+		if (item->isSeparator() || !item->isVisible() || item->height() == 0) {
 			continue;
 		}
 		++result.size;
