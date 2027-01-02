@@ -206,7 +206,9 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
 			.position = { _st.textSkip, _st.textTop },
 			.availableWidth = (width() - 2 * _st.textSkip),
 			.align = style::al_top,
+			.spoiler = Text::DefaultSpoilerCache(),
 			.pausedEmoji = _paused && _paused(),
+			.pausedSpoiler = true,
 			.elisionLines = kMaxLabelLines,
 		});
 	}

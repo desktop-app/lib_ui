@@ -105,12 +105,14 @@ void Action::paintBackground(QPainter &p, bool selected) {
 }
 
 void Action::paintText(QPainter &p) {
-	_text.drawLeftElided(
-		p,
-		_st.itemPadding.left(),
-		_st.itemPadding.top(),
-		_textWidth,
-		width());
+	_text.draw(p, {
+		.position = { _st.itemPadding.left(), _st.itemPadding.top() },
+		.outerWidth = width(),
+		.availableWidth = _textWidth,
+		.spoiler = Text::DefaultSpoilerCache(),
+		.pausedSpoiler = true,
+		.elisionLines = 1,
+	});
 }
 
 void Action::paint(QPainter &p) {
