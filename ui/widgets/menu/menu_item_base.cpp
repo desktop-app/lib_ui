@@ -10,6 +10,7 @@
 #include "ui/widgets/menu/menu.h"
 #include "ui/widgets/popup_menu.h"
 
+#include <QtGui/QAccessible>
 #include <QtGui/QtEvents>
 
 namespace Ui::Menu {
@@ -35,6 +36,7 @@ void ItemBase::setSelected(
 			&& focusPolicy() == Qt::NoFocus
 			&& ScreenReaderModeActive()
 			&& accessibilityFocusPolicy() != Qt::NoFocus) {
+			// A dropdown inside the window may not have been queried yet.
 			// A new row's accessible interface installs its focus policy.
 			QAccessible::queryAccessibleInterface(this);
 			if (!guard) {
@@ -55,6 +57,17 @@ void ItemBase::setSelected(
 		}
 		update();
 		if (focus && isSelected() && !(_submenu && _submenu->isVisible())) {
+			QAccessibleEvent event(this, QAccessible::Focus);
+			QAccessible::updateAccessibility(&event);
+		}
+	}
+}
+
+void ItemBase::takeAccessibilityFocus() {
+	if (focusPolicy() != Qt::NoFocus && !(_submenu && _submenu->isVisible())) {
+		const auto guard = QPointer(this);
+		setFocus();
+		if (guard && isSelected() && !(_submenu && _submenu->isVisible())) {
 			QAccessibleEvent event(this, QAccessible::Focus);
 			QAccessible::updateAccessibility(&event);
 		}
