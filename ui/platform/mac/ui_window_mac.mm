@@ -412,6 +412,10 @@ void WindowHelper::Private::initCustomTitle() {
 }
 
 void WindowHelper::Private::init() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
+	// Qt rebuilds the NSWindow style mask from the window flags.
+	_owner->window()->setWindowFlag(Qt::ExpandedClientAreaHint);
+#endif
 	initOpenGL();
 	// If set after winId(), Qt 6.12 later re-applies it as opaque on x86_64.
 	_owner->window()->setWindowFlag(Qt::NoTitleBarBackgroundHint);
