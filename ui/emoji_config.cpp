@@ -9,6 +9,7 @@
 #include "ui/widgets/fields/input_field.h"
 #include "emoji_suggestions_helper.h"
 #include "base/bytes.h"
+#include "base/flat_map.h"
 #include "base/openssl_help.h"
 #include "base/parse_helper.h"
 #include "base/debug_log.h"
