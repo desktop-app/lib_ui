@@ -7,7 +7,6 @@
 #pragma once
 
 #include "base/flat_set.h"
-#include "base/timer.h"
 #include "base/weak_qptr.h"
 #include "ui/emoji_config.h"
 #include "ui/rp_widget.h"
@@ -19,10 +18,9 @@
 #include <QtGui/QTextCursor>
 #include <QShortcut>
 
-#include <any>
+#include <optional>
 
 class QMenu;
-class QShortcut;
 class QTextEdit;
 class QTextBlock;
 class QContextMenuEvent;
