@@ -3968,15 +3968,12 @@ void InputField::processFormatting(
 					cursor.setPosition(
 						action.intervalStart + 1,
 						QTextCursor::KeepAnchor);
-					cursor.insertText(
-						QString(QChar(kHardLine)),
-						_defaultCharFormat);
 				} else {
-					cursor.insertBlock(
-						PrepareBlockFormat(_st),
-						_defaultCharFormat);
 					++insertEnd;
 				}
+				cursor.insertBlock(
+					PrepareBlockFormat(_st),
+					_defaultCharFormat);
 				continue;
 			} else if (action.type == ActionType::RemoveBlockquote) {
 				cursor.setBlockFormat(PrepareBlockFormat(_st));
@@ -5565,6 +5562,11 @@ bool InputField::commitMarkdownReplacement(
 auto InputField::addMarkdownTag(TextRange range, const QString &tag)
 -> TextRange {
 	auto current = getTextWithTagsPart(range.from, range.till);
+	if (IsBlockTag(tag)
+		&& current.text.size() <= 2
+		&& ranges::all_of(current.text, IsNewline)) {
+		return range; // Line breaks at the edges don't belong to a block.
+	}
 	auto filled = 0;
 	auto tags = TextWithTags::Tags();
 	if (!TextUtilities::IsSeparateTag(tag)) {
@@ -5597,12 +5599,12 @@ auto InputField::addMarkdownTag(TextRange range, const QString &tag)
 
 auto InputField::insertWithTags(TextRange range, TextWithTags text)
 -> TextRange {
+	text = ShiftLeftBlockTag(std::move(text));
+	text = ShiftRightBlockTag(std::move(text));
 	if (text.empty() || text.tags.isEmpty()) {
 		finishMarkdownTagChange(range, PrepareForInsert(std::move(text)));
 		return range;
 	}
-	text = ShiftLeftBlockTag(std::move(text));
-	text = ShiftRightBlockTag(std::move(text));
 	auto result = range;
 	const auto firstTag = text.tags.front();
 	const auto lastTag = text.tags.back();
