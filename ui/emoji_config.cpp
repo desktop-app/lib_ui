@@ -157,6 +157,7 @@ void SwitchToSetPrepared(int id, std::shared_ptr<UniversalImages> images) {
 		stream.setVersion(QDataStream::Qt_5_1);
 		stream << qint32(id);
 	}
+	InstanceLarge = nullptr;
 	ApplyUniversalImages(std::move(images));
 }
 
@@ -375,11 +376,11 @@ void DrawFromSprite(
 }
 
 void ClearUniversalChecked() {
-	Expects(InstanceNormal != nullptr && InstanceLarge != nullptr);
+	Expects(InstanceNormal != nullptr);
 
 	if (Universal
 		&& InstanceNormal->cached()
-		&& InstanceLarge->cached()) {
+		&& (!InstanceLarge || InstanceLarge->cached())) {
 		if (CanClearUniversal) {
 			Universal->clear();
 		}
@@ -515,7 +516,6 @@ void Init() {
 	CanClearUniversal = false;
 
 	InstanceNormal = std::make_unique<Instance>(SizeNormal);
-	InstanceLarge = std::make_unique<Instance>(SizeLarge);
 }
 
 void Clear() {
@@ -779,6 +779,9 @@ void Draw(QPainter &p, EmojiPtr emoji, int size, int x, int y) {
 	if (size == SizeNormal) {
 		InstanceNormal->draw(p, emoji, x, y);
 	} else if (size == SizeLarge) {
+		if (!InstanceLarge) {
+			InstanceLarge = std::make_unique<Instance>(SizeLarge);
+		}
 		InstanceLarge->draw(p, emoji, x, y);
 	} else {
 		Unexpected("Size in Ui::Emoji::Draw.");
