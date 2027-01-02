@@ -397,19 +397,19 @@ auto PanelAnimation::paintFrame(
 		p.setOpacity(opacity);
 		auto painterFrameLeft = frameLeft / pixelRatio;
 		auto painterFrameTop = frameTop / pixelRatio;
+		auto painterFrameWidth = frameWidth / pixelRatio;
 		auto painterFadeBottom = fadeBottom / pixelRatio;
 		p.drawPixmap(painterFrameLeft, painterFrameTop, _finalImage, frameLeft, frameTop, frameWidth, frameHeight);
 		if (_fadeHeight) {
 			if (frameTop != fadeTop) {
-				p.fillRect(painterFrameLeft, painterFrameTop, frameWidth, fadeTop - frameTop, _fadeFirst);
+				p.fillRect(painterFrameLeft, painterFrameTop, painterFrameWidth, (fadeTop - frameTop) / pixelRatio, _fadeFirst);
 			}
 			if (fadeTop != fadeBottom) {
 				auto painterFadeTop = fadeTop / pixelRatio;
-				auto painterFrameWidth = frameWidth / pixelRatio;
 				p.drawPixmap(painterFrameLeft, painterFadeTop, painterFrameWidth, painterFadeBottom - painterFadeTop, _fadeMask, 0, fadeSkipLines, pixelRatio, fadeBottom - fadeTop);
 			}
 			if (fadeBottom != frameBottom) {
-				p.fillRect(painterFrameLeft, painterFadeBottom, frameWidth, frameBottom - fadeBottom, _fadeLast);
+				p.fillRect(painterFrameLeft, painterFadeBottom, painterFrameWidth, (frameBottom - fadeBottom) / pixelRatio, _fadeLast);
 			}
 		}
 	}
