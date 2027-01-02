@@ -2259,6 +2259,7 @@ void InputField::updatePalette() {
 	const auto document = _inner->document();
 	auto block = document->begin();
 	const auto end = document->end();
+	_correcting = true;
 	for (; block != end; block = block.next()) {
 		auto till = block.position();
 		for (auto i = block.begin(); !i.atEnd();) {
@@ -2295,6 +2296,7 @@ void InputField::updatePalette() {
 			}
 		}
 	}
+	_correcting = false;
 
 	cursor = textCursor();
 	if (!cursor.hasSelection()) {
@@ -3637,11 +3639,19 @@ void InputField::performUndoRedo(bool redo) {
 	const auto guard = gsl::finally([&] {
 		_performingUndoRedo = wasPerformingUndoRedo;
 	});
-	if (redo) {
-		_inner->redo();
-	} else {
-		_inner->undo();
-	}
+	const auto document = _inner->document();
+	// A refused letter and its removal are two steps, don't stop between.
+	do {
+		if (redo) {
+			_inner->redo();
+		} else {
+			_inner->undo();
+		}
+	} while (_maxLength > 0
+		&& document->characterCount() - 1 > _maxLength
+		&& (redo
+			? document->isRedoAvailable()
+			: document->isUndoAvailable()));
 
 	// Our contentsChange handler skips corrections while undo/redo
 	// is performed, so the document layout was not yet updated when
@@ -4130,6 +4140,11 @@ void InputField::documentContentsChanged(
 		? _realCharsAdded
 		: charsAdded;
 
+	if (!position && !charsRemoved && !charsAdded) {
+		// Undo of a refused paste, the same as for the refusal below.
+		document->markContentsDirty(0, 1);
+	}
+
 	auto publish = true;
 	if (!_performingUndoRedo) {
 		const auto uncorrected = document->toRawText();
@@ -4139,15 +4154,11 @@ void InputField::documentContentsChanged(
 		const auto countBefore = document->characterCount();
 		chopByMaxLength(insertPosition, insertLength);
 		const auto chopped = countBefore - document->characterCount();
-		const auto inserted = (_maxLength > 0)
-			? (std::max(
-				std::min(insertPosition + insertLength, _maxLength),
-				insertPosition) - insertPosition)
-			: insertLength;
-		const auto exact = (rawInserted > 0) && (insertLength == rawInserted)
+		const auto inserted = std::max(insertLength - chopped, 0);
+		const auto exact = (rawInserted > 0)
+			&& (insertLength == rawInserted)
 			&& (insertPosition == rawPosition)
-			&& (rawInserted <= countBefore - 1 - rawPosition)
-			&& (inserted == std::max(rawInserted - chopped, 0));
+			&& (rawInserted <= countBefore - 1 - rawPosition);
 		const auto pageSize = document->pageSize();
 		processFormatting(insertPosition, insertPosition + inserted, exact);
 		if (document->pageSize() != pageSize) {
@@ -6159,6 +6170,16 @@ void InputField::contextMenuEventInner(QContextMenuEvent *e) {
 	if (!menu) {
 		return;
 	}
+	const auto replace = [&](const QString &name, bool redo) {
+		if (const auto action = menu->findChild<QAction*>(name)) {
+			disconnect(action, &QAction::triggered, nullptr, nullptr);
+			connect(action, &QAction::triggered, this, [=] {
+				performUndoRedo(redo);
+			});
+		}
+	};
+	replace(u"edit-undo"_q, false);
+	replace(u"edit-redo"_q, true);
 	addMarkdownActions(menu, e);
 
 	// The menu may be shown asynchronously: a hook (spell checking) can defer
