@@ -10,6 +10,7 @@
 #include "ui/widgets/shadow.h"
 #include "ui/effects/panel_animation.h"
 #include "ui/image/image_prepare.h"
+#include "ui/integration.h"
 #include "ui/ui_utility.h"
 
 namespace Ui {
@@ -132,6 +133,7 @@ void InnerDropdown::paintEvent(QPaintEvent *e) {
 }
 
 void InnerDropdown::enterEventHook(QEnterEvent *e) {
+	Integration::Instance().registerLeaveSubscription(this);
 	if (_autoHiding) {
 		showAnimated(_origin);
 	}
@@ -139,6 +141,7 @@ void InnerDropdown::enterEventHook(QEnterEvent *e) {
 }
 
 void InnerDropdown::leaveEventHook(QEvent *e) {
+	Integration::Instance().unregisterLeaveSubscription(this);
 	if (_autoHiding) {
 		if (_a_show.animating() || _a_opacity.animating()) {
 			hideAnimated();
